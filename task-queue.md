@@ -48,15 +48,7 @@ proper time, four-momentum, and EM invariants are computed in Python and arrive 
 manifest/trajectory schema and renderer hints. Each task names the backend export it
 consumes and may only start after that export has landed and validated._
 
-1. **FE-068: Surface proper-time vs coordinate-time and the invariant interval readout (consumes BE-118/BE-119)**
-   - Goal: Show an honest, qualitative readout of accumulated proper time vs coordinate
-     time and the conserved (measured) invariant interval along the worldline.
-   - Scope: Systems-domain readout panel/legend, viewer data plumbing, visual test.
-   - Acceptance: the interval is shown as a measured conserved quantity;
-     proper vs coordinate time are visually distinct; `npm run build` and the visual
-     test pass.
-
-2. **FE-069: Render the twin-paradox dual-worldline comparison (consumes BE-120)**
+1. **FE-069: Render the twin-paradox dual-worldline comparison (consumes BE-120)**
    - Goal: Draw both twin worldlines between shared endpoints with their measured
      proper-time totals contrasted.
    - Scope: reuse the FE-067 spacetime renderer for two worldlines, comparison readout,
@@ -64,7 +56,7 @@ consumes and may only start after that export has landed and validated._
    - Acceptance: the accelerated twin's shorter proper time is visible and labeled
      measured; both worldlines share one diagram; `npm run build` and the visual test pass.
 
-3. **FE-070: Render the relativistic charged-particle / cyclotron / E×B trajectories with field glyphs (consumes BE-128/BE-129/BE-130)**
+2. **FE-070: Render the relativistic charged-particle / cyclotron / E×B trajectories with field glyphs (consumes BE-128/BE-129/BE-130)**
    - Goal: Draw the relativistic charged-particle trajectories alongside the static
      E/B field using the existing vector-glyph/field-line rendering vocabulary.
    - Scope: Systems-domain renderer for `system_kind="covariant-em"`, reuse of existing
@@ -73,14 +65,14 @@ consumes and may only start after that export has landed and validated._
      backend export; the viewer does not recompute the trajectory or fields; `npm run
      build` and the visual test pass.
 
-4. **FE-071: Surface the Faraday invariants and mass-shell as qualitative readouts (consumes BE-125/BE-131)**
+3. **FE-071: Surface the Faraday invariants and mass-shell as qualitative readouts (consumes BE-125/BE-131)**
    - Goal: Show the EM invariants (`F_mu_nu F^mu_nu`, `E·B`) and the mass-shell residual
      as measured, qualitative on-stage readouts with no raw decimal dumps.
    - Scope: Systems-domain legend/readout, viewer data plumbing, visual test.
    - Acceptance: invariants render as measured conserved quantities; nothing reads as
      stronger than measured evidence; `npm run build` and the visual test pass.
 
-5. **FE-072: Render the scalar field-density mode/surface and its measured conservation readout (consumes BE-134)**
+4. **FE-072: Render the scalar field-density mode/surface and its measured conservation readout (consumes BE-134)**
    - Goal: Draw the scalar field-density configuration (mode surface) and surface the
      measured stress-energy conservation residual honestly.
    - Scope: Systems-domain renderer for `system_kind="field-density"`, reuse of existing

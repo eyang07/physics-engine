@@ -22,6 +22,7 @@ import { StructurePanel } from "./structurePanel";
 import { DiagnosticsPanel } from "./diagnosticsPanel";
 import { drawWavefrontScene } from "./wavefrontCanvas";
 import { drawSpacetimeScene } from "./spacetimeCanvas";
+import { createSpacetimeReadout, spacetimeReadoutSnapshot } from "./spacetimeReadout";
 import { drawPoincareSectionScene } from "./poincareSectionCanvas";
 import { drawNormalModeScene } from "./normalModeCanvas";
 import { drawScalarFieldScene, fieldPlotArea } from "./scalarFieldCanvas";
@@ -132,6 +133,11 @@ stage.appendChild(magnitudeLegend.element);
 // orbit-trail palette; the N-body orbit lens reveals it, others keep it hidden.
 const bodyLegend = createBodyLegend({ title: "bodies", corner: "top-left" });
 stage.appendChild(bodyLegend.element);
+
+// FE-068: measured spacetime readout for the relativistic-worldline lens. The
+// bars and interval label read backend-exported series/residual metadata only.
+const spacetimeReadout = createSpacetimeReadout();
+stage.appendChild(spacetimeReadout.element);
 
 const trajectorySource = new StaticSource();
 const structurePanel = new StructurePanel(principlesPanel, invariantsPanel, parametersPanel, loopPhaseArc);
@@ -656,6 +662,7 @@ function render(now: number) {
   // Loop continuously: wrap the elapsed time so a finished run restarts instead
   // of dead-ending at the final sample.
   const current = sampleTrajectory(trajectory, duration > 0 ? time % duration : time);
+  spacetimeReadout.hide();
   if (isFallbackMode(selectedVisualization.id)) {
     resize2dCanvas();
     drawFallbackStage(selectedVisualization.title, canvas.clientWidth, canvas.clientHeight);
@@ -699,6 +706,7 @@ function render(now: number) {
   } else if (selectedVisualization.id === "relativisticWorldline") {
     resize2dCanvas();
     drawSpacetimeScene(ctx, trajectory, current, canvas.clientWidth, canvas.clientHeight);
+    spacetimeReadout.update(spacetimeReadoutSnapshot(trajectory, current));
   } else if (selectedVisualization.id === "henonHeilesPoincare") {
     drawPoincareSectionScene(ctx, trajectory, current, canvas.clientWidth, canvas.clientHeight);
   } else if (isCanvasMode(selectedVisualization.id) && selectedVisualization.kind === "field-evolution") {

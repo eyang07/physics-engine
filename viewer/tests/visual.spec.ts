@@ -507,6 +507,14 @@ for (const viewport of [
     await page.waitForSelector("#scene.stage__canvas--active");
     await page.waitForTimeout(500);
     await expectCanvasNonBlank(page, "#scene");
+    const spacetimeReadout = page.locator(".spacetime-readout");
+    await expect(spacetimeReadout).toBeVisible();
+    await expect(spacetimeReadout).toContainText("Invariant interval");
+    await expect(spacetimeReadout.locator(".spacetime-readout__measured")).toHaveText(
+      "measured conserved",
+    );
+    await expect(spacetimeReadout).toContainText("coordinate time");
+    await expect(spacetimeReadout).toContainText("proper time");
     await page.screenshot({ path: testInfo.outputPath(`${viewport.name}-relativistic-worldline.png`) });
   });
 
