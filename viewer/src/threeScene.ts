@@ -32,7 +32,8 @@ export type ThreeMode =
   | "symmetricTopAxis"
   | "freeRigidBodyPolhode"
   | "nBodyOrbits"
-  | "membraneModes";
+  | "membraneModes"
+  | "droneGeofence";
 
 /**
  * FE-084 — `ThreeScene` is now a thin facade over the render stage and the

@@ -47,22 +47,17 @@ BE-109, BE-110) follow once their dependencies land.
 
 ## Frontend Queue
 
-1. **FE-090: 3D drone geofence adapter (flagship)**
-    - Goal: Add `render/adapters/drone.ts` — geofence box + obstacle cylinder as
-      translucent region meshes, the drone as a live glowing body with a trail,
-      guard-band thrust arrows when firing, a per-axis safety-margin HUD, and a
-      cinematic flythrough camera. Ties Systems + Verification together.
-    - Scope: `viewer/src/render/adapters/drone.ts` (new),
-      `viewer/src/render/RegionMesh.ts` (new).
-    - Acceptance: renders exported region geometry + rollout; labels read
-      "safe set (measured)"; nothing reads as "proved"; links to the existing
-      obligation table / certification scale.
-    - Type: frontend/demo. Deps: FE-084, FE-085, FE-088, BE-108, BE-109. Risk:
-      medium. Reviewer: stronger (honesty review required).
+1. **FE-092: Drone flagship stretch — disturbance fan + obligation sync**
+    - Goal: Extend the FE-090 drone lens with the Tier-3 disturbance "fan" of
+      successor states and synced 3D ↔ 2D-phase ↔ obligation-table selection
+      (the deferred FE-090 stretch items; the MVP + thrust glyphs + measured
+      margin HUD landed with FE-090).
+    - Scope: `viewer/src/render/adapters/drone.ts`, verification selection
+      plumbing; may need a backend export for the disturbance successors.
+    - Acceptance: fan renders only backend-exported successor sets (labeled
+      measured); selecting an obligation highlights the matching geometry.
+    - Type: frontend/demo. Deps: FE-090 (done), backend successor export.
     - Check: `cd viewer && npm run build && npm run test:visual`.
-    - MVP: static geofence box + obstacle + drone trail on the nominal rollout.
-      Stretch: Tier-3 disturbance "fan" of successors, thrust glyphs, synced
-      3D ↔ 2D-phase ↔ obligation selection.
 
 2. **FE-091 (DOC): Flagship demo READMEs + presentation notes**
     - Goal: Write `docs/demos/*.md` for drone / kepler / double-pendulum /

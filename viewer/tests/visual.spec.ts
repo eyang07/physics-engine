@@ -64,6 +64,8 @@ const threeJsSystems = [
   "free-rigid-body",
   "n-body-gravity",
   "membrane",
+  // FE-090: the geofenced-drone flagship (BE-108 exported geometry + rollout).
+  "drone",
 ];
 
 for (const viewport of [

@@ -1,6 +1,7 @@
 import type { SystemAdapter } from "../SystemAdapter";
 import { BeadHoopAdapter } from "./beadHoop";
 import { ChargedParticleAdapter } from "./chargedParticle";
+import { DroneGeofenceAdapter } from "./drone";
 import { FreeRigidBodyAdapter } from "./freeRigidBody";
 import { HenonHeilesAdapter } from "./henonHeiles";
 import { IdealSpringAdapter } from "./idealSpring";
@@ -38,6 +39,7 @@ const ADAPTER_FACTORIES = new Map<string, () => SystemAdapter>([
   ["freeRigidBodyPolhode", () => new FreeRigidBodyAdapter()],
   ["nBodyOrbits", () => new NBodyOrbitsAdapter()],
   ["membraneModes", () => new MembraneModesAdapter()],
+  ["droneGeofence", () => new DroneGeofenceAdapter()],
 ]);
 
 export function systemAdapterFor(mode: string): (() => SystemAdapter) | undefined {

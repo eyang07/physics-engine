@@ -63,6 +63,7 @@ export const THREE_LENS_IDS = new Set<string>([
   "freeRigidBodyPolhode",
   "nBodyOrbits",
   "membraneModes",
+  "droneGeofence",
 ]);
 
 /** Resolve which stage primitive renders a lens, or `fallback` if none yet. */
