@@ -7,6 +7,7 @@ from typing import Sequence
 import numpy as np
 
 from engine.export import Trajectory
+from engine.export.render_hints import bounds, camera, reference_geometry, renderer_hints
 from scripts.example_specs import BEAD_ON_HOOP
 from scripts.generation import (
     generate_lagrangian_trajectory,
@@ -36,35 +37,28 @@ def embed_rotating_hoop(
 def bead_renderer_hints(radius: float) -> dict[str, object]:
     """Return scene metadata for the rotating-hoop renderer."""
 
-    return {
-        "bounds": {
-            "x": [-radius, radius],
-            "y": [-radius, radius],
-            "z": [-radius, radius],
-        },
-        "camera": {
-            "position": [2.35 * radius, 1.35 * radius, 2.65 * radius],
-            "target": [0.0, 0.0, 0.0],
-        },
-        "referenceGeometry": [
-            {
-                "kind": "constraintHoop",
-                "radius": radius,
-                "axis": [0.0, 1.0, 0.0],
-                "echoAngles": [
-                    float(np.pi / 5),
-                    float(2 * np.pi / 5),
-                    float(3 * np.pi / 5),
-                    float(4 * np.pi / 5),
-                ],
-            },
-            {
-                "kind": "rotationAxis",
-                "start": [0.0, -1.18 * radius, 0.0],
-                "end": [0.0, 1.18 * radius, 0.0],
-            },
+    return renderer_hints(
+        bounds=bounds(x=(-radius, radius), y=(-radius, radius), z=(-radius, radius)),
+        camera=camera(position=(2.35 * radius, 1.35 * radius, 2.65 * radius)),
+        reference_geometry=[
+            reference_geometry(
+                "constraintHoop",
+                radius=radius,
+                axis=(0.0, 1.0, 0.0),
+                echoAngles=(
+                    np.pi / 5,
+                    2 * np.pi / 5,
+                    3 * np.pi / 5,
+                    4 * np.pi / 5,
+                ),
+            ),
+            reference_geometry(
+                "rotationAxis",
+                start=(0.0, -1.18 * radius, 0.0),
+                end=(0.0, 1.18 * radius, 0.0),
+            ),
         ],
-    }
+    )
 
 
 def generate_bead_on_hoop_trajectory(

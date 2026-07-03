@@ -36,6 +36,7 @@ export type ReferenceGeometryHint = {
 };
 
 export type RendererHints = {
+  schemaVersion?: "render-hints/v1" | string;
   bounds?: AxisBounds;
   viewportBounds?: AxisBounds;
   camera?: {
@@ -1239,6 +1240,7 @@ export function rendererHints(trajectory: Trajectory): RendererHints {
       ? transform.scale
       : undefined;
   return {
+    schemaVersion: typeof candidate.schemaVersion === "string" ? candidate.schemaVersion : undefined,
     bounds: isBounds(candidate.bounds) ? candidate.bounds : undefined,
     viewportBounds: isBounds(candidate.viewportBounds) ? candidate.viewportBounds : undefined,
     camera: {

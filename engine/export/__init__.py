@@ -20,6 +20,14 @@ from engine.export.field_export import (
     vector_field_grid,
 )
 from engine.export.trajectory import Trajectory
+from engine.export.render_hints import (
+    RENDER_HINTS_SCHEMA_VERSION,
+    bounds,
+    camera,
+    flow,
+    reference_geometry,
+    renderer_hints,
+)
 from engine.export.verification_contract import (
     validate_viewer_verification_export,
     validate_viewer_verification_index,
@@ -86,6 +94,7 @@ __all__ = [
     "PACKAGE_SUMMARY_FILENAME",
     "REGIME_DISTURBANCE_ROBUST",
     "REGIME_NOMINAL",
+    "RENDER_HINTS_SCHEMA_VERSION",
     "PackageComponent",
     "PackageIndex",
     "PackageIndexEntry",
@@ -102,13 +111,18 @@ __all__ = [
     "build_manifest",
     "build_package_index",
     "build_package_manifest",
+    "bounds",
+    "camera",
     "field_lines",
+    "flow",
     "scalar_field_grid",
     "vector_field_grid",
     "read_package",
     "read_package_index",
     "read_package_summaries",
     "render_package_summary_markdown",
+    "reference_geometry",
+    "renderer_hints",
     "summarize_packages",
     "validate_certified_status_coverage",
     "system_entry",

@@ -8,6 +8,7 @@ import numpy as np
 
 from engine.dynamics import classify_kepler_orbit, kepler_effective_potential_values
 from engine.export import Trajectory
+from engine.export.render_hints import bounds, camera, flow, reference_geometry, renderer_hints
 from scripts.example_specs import KEPLER
 from scripts.generation import (
     generate_lagrangian_trajectory,
@@ -27,44 +28,34 @@ def kepler_renderer_hints(states: np.ndarray) -> dict[str, object]:
     ring_radii = np.linspace(plane_radius * 0.28, plane_radius * 0.9, 4)
     flow_radius = plane_radius * 0.9
 
-    return {
-        "bounds": {
-            "x": [float(np.min(x)), float(np.max(x))],
-            "y": [0.0, 0.0],
-            "z": [float(np.min(y)), float(np.max(y))],
-        },
-        "camera": {
-            "position": [plane_radius * 1.35, plane_radius * 0.9, plane_radius * 1.65],
-            "target": [0.0, 0.0, 0.0],
-        },
-        "referenceGeometry": [
-            {
-                "kind": "centralBody",
-                "position": [0.0, 0.0, 0.0],
-                "radius": plane_radius * 0.061,
-            },
-            {
-                "kind": "orbitalPlane",
-                "radius": plane_radius,
-            },
-            {
-                "kind": "radialRings",
-                "radii": [float(radius) for radius in ring_radii],
-            },
-            {
-                "kind": "centralForceSamples",
-                "radii": [float(radius) for radius in np.linspace(flow_radius * 0.36, flow_radius, 3)],
-                "angles": 8,
-            },
+    return renderer_hints(
+        bounds=bounds(
+            x=(float(np.min(x)), float(np.max(x))),
+            y=(0.0, 0.0),
+            z=(float(np.min(y)), float(np.max(y))),
+        ),
+        camera=camera(
+            position=(plane_radius * 1.35, plane_radius * 0.9, plane_radius * 1.65),
+        ),
+        reference_geometry=[
+            reference_geometry(
+                "centralBody",
+                position=(0.0, 0.0, 0.0),
+                radius=plane_radius * 0.061,
+            ),
+            reference_geometry("orbitalPlane", radius=plane_radius),
+            reference_geometry("radialRings", radii=ring_radii),
+            reference_geometry(
+                "centralForceSamples",
+                radii=np.linspace(flow_radius * 0.36, flow_radius, 3),
+                angles=8,
+            ),
         ],
-        "flow": {
-            "kind": "centralAttraction",
-            "bounds": {
-                "x": [-flow_radius, flow_radius],
-                "z": [-flow_radius, flow_radius],
-            },
-        },
-    }
+        flow=flow(
+            "centralAttraction",
+            bounds=bounds(x=(-flow_radius, flow_radius), z=(-flow_radius, flow_radius)),
+        ),
+    )
 
 
 def kepler_effective_potential_plot(
