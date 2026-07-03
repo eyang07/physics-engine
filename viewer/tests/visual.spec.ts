@@ -73,7 +73,7 @@ for (const viewport of [
   test(`renders all example systems at ${viewport.name}`, async ({ page }, testInfo) => {
     // This test walks the full example gallery, so it runs longer than the
     // 30s default; give it headroom as more systems land.
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/");
     // Boot straight into the Systems workbench — no splash gate, no gallery page.
@@ -545,8 +545,37 @@ for (const viewport of [
       await page.waitForSelector("#scene.stage__canvas--active");
       await page.waitForTimeout(500);
       await expectCanvasNonBlank(page, "#scene");
+      const emReadout = page.locator(".covariant-em-readout");
+      await expect(emReadout).toBeVisible();
+      await expect(emReadout).toContainText("EM invariants");
+      await expect(emReadout.locator(".covariant-em-readout__measured")).toHaveText(
+        "measured conserved",
+      );
+      await expect(emReadout).toContainText("rollout evidence only");
+      await expect(emReadout).toContainText("mass shell residual");
+      await expect(emReadout).toContainText("F_mu_nu F^mu_nu");
+      await expect(emReadout).toContainText("E dot B");
       await page.screenshot({ path: testInfo.outputPath(`${viewport.name}-${screenshotName}.png`) });
     }
+
+    // FE-072: scalar field-density renders the exported mode surface and labels
+    // the stress-energy conservation residual as measured evidence only.
+    await page.locator("#systemSelect").selectOption("scalar-field-density");
+    await page.waitForSelector("#scene.stage__canvas--active");
+    await page.waitForTimeout(500);
+    await expectCanvasNonBlank(page, "#scene");
+    const fieldDensityReadout = page.locator(".field-density-readout");
+    await expect(fieldDensityReadout).toBeVisible();
+    await expect(fieldDensityReadout).toContainText("Stress-energy residual");
+    await expect(fieldDensityReadout.locator(".field-density-readout__measured")).toHaveText(
+      "measured evidence",
+    );
+    await expect(fieldDensityReadout).toContainText("not a proof or certificate");
+    await expect(fieldDensityReadout).toContainText("stress energy divergence");
+    await expect(page.locator("#systemsDomain .scalar-legend--top-right")).toContainText(
+      "field amplitude",
+    );
+    await page.screenshot({ path: testInfo.outputPath(`${viewport.name}-scalar-field-density.png`) });
   });
 
   test(`fit-to-system reset preserves Three.js rendering at ${viewport.name}`, async ({ page }) => {

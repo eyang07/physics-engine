@@ -478,6 +478,205 @@ select {
   color: var(--accent-strong);
 }
 
+/* FE-071: measured-only qualitative EM invariant readout. */
+.covariant-em-readout {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2;
+  display: grid;
+  gap: var(--space-2);
+  width: min(392px, calc(100% - 40px));
+  padding: 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: rgba(13, 17, 23, 0.76);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(18px);
+}
+
+.covariant-em-readout[hidden] {
+  display: none;
+}
+
+.covariant-em-readout__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.covariant-em-readout__title,
+.covariant-em-readout__note {
+  margin: 0;
+}
+
+.covariant-em-readout__title {
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.covariant-em-readout__measured {
+  flex: none;
+  padding: 3px 7px;
+  border: 1px solid var(--cool);
+  border-radius: var(--radius-pill);
+  color: var(--cool);
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.covariant-em-readout__note {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.covariant-em-readout__rows {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.covariant-em-readout__row {
+  display: grid;
+  grid-template-columns: minmax(112px, 0.9fr) minmax(136px, 1.1fr);
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  padding-top: 7px;
+  border-top: 1px solid var(--hairline);
+}
+
+.covariant-em-readout__label,
+.covariant-em-readout__state {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.covariant-em-readout__label {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.covariant-em-readout__state {
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.covariant-em-readout__row--flat .covariant-em-readout__state,
+.covariant-em-readout__row--steady .covariant-em-readout__state {
+  color: var(--cool);
+}
+
+.covariant-em-readout__row--drift .covariant-em-readout__state {
+  color: var(--accent-strong);
+}
+
+.field-density-readout {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  z-index: 2;
+  display: grid;
+  gap: var(--space-2);
+  width: min(360px, calc(100% - 40px));
+  padding: 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: rgba(13, 17, 23, 0.76);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(18px);
+}
+
+.field-density-readout[hidden] {
+  display: none;
+}
+
+.field-density-readout__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.field-density-readout__title,
+.field-density-readout__state,
+.field-density-readout__operator,
+.field-density-readout__note {
+  margin: 0;
+}
+
+.field-density-readout__title {
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.field-density-readout__measured {
+  flex: none;
+  padding: 3px 7px;
+  border: 1px solid var(--cool);
+  border-radius: var(--radius-pill);
+  color: var(--cool);
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.field-density-readout__state {
+  color: var(--cool);
+  font-size: var(--text-xs);
+}
+
+.field-density-readout__operator {
+  padding-top: 7px;
+  border-top: 1px solid var(--hairline);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.field-density-readout__note {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 540px) {
+  .covariant-em-readout {
+    right: 16px;
+    bottom: 16px;
+    width: calc(100% - 32px);
+  }
+
+  .covariant-em-readout__row {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .covariant-em-readout__state {
+    text-align: left;
+  }
+
+  .field-density-readout {
+    left: 16px;
+    bottom: 16px;
+    width: calc(100% - 32px);
+  }
+}
+
 .panel {
   display: flex;
   flex-direction: column;

@@ -22,12 +22,18 @@ import { StructurePanel } from "./structurePanel";
 import { DiagnosticsPanel } from "./diagnosticsPanel";
 import { drawWavefrontScene } from "./wavefrontCanvas";
 import { drawCovariantEmScene } from "./covariantEmCanvas";
+import { createCovariantEmReadout, covariantEmReadoutSnapshot } from "./covariantEmReadout";
 import { drawSpacetimeScene, drawTwinParadoxScene } from "./spacetimeCanvas";
 import { createSpacetimeReadout, spacetimeReadoutSnapshot } from "./spacetimeReadout";
 import { createTwinReadout, twinReadoutSnapshot } from "./twinReadout";
 import { drawPoincareSectionScene } from "./poincareSectionCanvas";
 import { drawNormalModeScene } from "./normalModeCanvas";
 import { drawScalarFieldScene, fieldPlotArea } from "./scalarFieldCanvas";
+import { drawScalarFieldDensityScene } from "./scalarFieldDensityCanvas";
+import {
+  createScalarFieldDensityReadout,
+  scalarFieldDensityReadoutSnapshot,
+} from "./scalarFieldDensityReadout";
 import { drawVectorFieldOverlay, robustMagnitudeMax } from "./vectorFieldCanvas";
 import { drawWaveScene } from "./waveCanvas";
 import { resolveRendererSurface } from "./rendererRegistry";
@@ -69,7 +75,8 @@ type CanvasMode =
   | "twinParadoxWorldlines"
   | "relativisticCyclotron"
   | "crossedEbDrift"
-  | "relativisticChargedParticle";
+  | "relativisticChargedParticle"
+  | "scalarFieldDensity";
 
 function requireElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -148,6 +155,14 @@ stage.appendChild(spacetimeReadout.element);
 // FE-069: dual-worldline proper-time comparison readout for the twin paradox.
 const twinReadout = createTwinReadout();
 stage.appendChild(twinReadout.element);
+
+// FE-071: qualitative, measured-only invariant readout for covariant EM lenses.
+const covariantEmReadout = createCovariantEmReadout();
+stage.appendChild(covariantEmReadout.element);
+
+// FE-072: measured stress-energy residual readout for scalar field-density data.
+const scalarFieldDensityReadout = createScalarFieldDensityReadout();
+stage.appendChild(scalarFieldDensityReadout.element);
 
 const trajectorySource = new StaticSource();
 const structurePanel = new StructurePanel(principlesPanel, invariantsPanel, parametersPanel, loopPhaseArc);
@@ -539,6 +554,9 @@ function applyVisualization() {
     // keys the viridis ramp qualitatively (saddle K<0 → dome K>0, flat in between).
     scalarLegend.setColormap(viridis, "Gaussian curvature", "saddle", "dome");
     scalarLegend.show();
+  } else if (selectedVisualization.kind === "field-density") {
+    scalarLegend.setColormap(viridis, "field amplitude", "trough", "crest");
+    scalarLegend.show();
   } else {
     scalarLegend.hide();
   }
@@ -674,6 +692,8 @@ function render(now: number) {
   const current = sampleTrajectory(trajectory, duration > 0 ? time % duration : time);
   spacetimeReadout.hide();
   twinReadout.hide();
+  covariantEmReadout.hide();
+  scalarFieldDensityReadout.hide();
   if (isFallbackMode(selectedVisualization.id)) {
     resize2dCanvas();
     drawFallbackStage(selectedVisualization.title, canvas.clientWidth, canvas.clientHeight);
@@ -725,6 +745,16 @@ function render(now: number) {
   } else if (selectedVisualization.kind === "covariant-em-trajectory") {
     resize2dCanvas();
     drawCovariantEmScene(ctx, trajectory, current, canvas.clientWidth, canvas.clientHeight);
+    covariantEmReadout.update(covariantEmReadoutSnapshot(trajectory));
+  } else if (selectedVisualization.kind === "field-density") {
+    resize2dCanvas();
+    const series = scalarFieldSeriesList(trajectory)[0];
+    if (series) {
+      drawScalarFieldDensityScene(ctx, series, current, canvas.clientWidth, canvas.clientHeight);
+      scalarFieldDensityReadout.update(scalarFieldDensityReadoutSnapshot(trajectory));
+    } else {
+      drawFallbackStage(selectedVisualization.title, canvas.clientWidth, canvas.clientHeight);
+    }
   } else if (selectedVisualization.id === "henonHeilesPoincare") {
     drawPoincareSectionScene(ctx, trajectory, current, canvas.clientWidth, canvas.clientHeight);
   } else if (isCanvasMode(selectedVisualization.id) && selectedVisualization.kind === "field-evolution") {
