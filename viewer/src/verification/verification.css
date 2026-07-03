@@ -557,3 +557,107 @@
   font-family: var(--font-mono);
   color: var(--text-muted);
 }
+
+/* ---- Certificate traces (FE-077) ---- */
+.verif-certificate-traces {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+}
+
+.diagnostic-empty {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.diagnostic-intersection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-frost);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.diagnostic-intersection__lead {
+  color: var(--text-primary);
+}
+
+.diagnostic-intersection__math {
+  font-family: var(--font-mono);
+}
+
+.diagnostic-intersection__tail {
+  font-style: italic;
+}
+
+.diagnostic {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.diagnostic__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-frost);
+}
+
+.diagnostic__symbol {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.diagnostic__caption {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.diagnostic__barrier {
+  font-size: var(--text-xs);
+  color: var(--candidate);
+  background: var(--candidate-tint);
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.diagnostic__residual {
+  display: block;
+  width: 100%;
+}
+
+.diagnostic__certificate {
+  height: 72px;
+}
+
+.diagnostic__margin {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--hairline);
+  font-size: var(--text-xs);
+}
+
+.diagnostic__margin-label {
+  color: var(--text-muted);
+}
+
+.diagnostic__margin-value {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}

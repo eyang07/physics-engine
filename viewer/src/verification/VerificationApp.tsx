@@ -16,6 +16,7 @@ import { Masthead } from "./Masthead";
 import { StateSpaceFigure } from "./StateSpaceFigure";
 import { PlaybackBar } from "./PlaybackBar";
 import { ObligationTable } from "./ObligationTable";
+import { CertificateTraces } from "./CertificateTraces";
 import { PlaybackClock } from "./playback";
 
 const REGEN_CMD = "python -m scripts.generate_verification_problems";
@@ -130,6 +131,11 @@ export function VerificationApp(): JSX.Element {
               problem={selectedProblem}
               selectedObligationId={selectedObligationId}
               onSelectObligation={setSelectedObligationId}
+            />
+            <CertificateTraces
+              problem={selectedProblem}
+              clock={clock}
+              selectedObligationId={selectedObligationId}
             />
           </>
         ) : (

@@ -63,19 +63,6 @@ Reusable pre-removal code lives at `git show fb7f980^:<path>` — notably
 `render/certificateLanes.ts`, and `viewer/src/design/dossier.ts` (restore the
 render modules as pure draw functions taking the palette as a parameter)._
 
-4. **FE-077: Render certificate-trace small multiples on the shared playhead**
-   - Goal: Each exported certificate series renders as a compact labeled
-     sparkline lane with its `≤ 0` baseline, synchronized to the figure's
-     playhead, with obligation selection drawing the worst-margin level on the
-     lanes that bear it.
-   - Scope: restore `viewer/src/verification/render/certificateLanes.ts` from
-     fb7f980^ (palette-parameterized), `CertificateTraces.tsx`, `TraceLane.tsx`,
-     shared-clock and `selectedObligationId` wiring.
-   - Acceptance: one lane per `certificateSeries` entry labeled with its symbol
-     and kind; traces that cross positive do so visibly (honestly); playhead
-     stays synchronized with the figure; problems without certificate series
-     state that explicitly; `npm run build` green.
-
 6. **FE-078: Add the appendix — IR detail, certified enclosures, package downloads**
    - Goal: A collapsed typeset appendix exposes dynamics, regions, candidates,
      assumptions, certified-numeric enclosure records, and working package/IR
