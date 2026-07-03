@@ -38,6 +38,7 @@ from systems.crossed_eb_drift import (
     p_z_expression as crossed_eb_p_z,
 )
 from systems.double_pendulum import build_system as build_double_pendulum
+from systems.drone_point_mass import closed_loop as build_drone_closed_loop
 from systems.electromagnetic_field import build_system as build_electromagnetic_field
 from systems.free_rigid_body import (
     angular_momentum_magnitude as free_rigid_body_angular_momentum_magnitude,
@@ -559,6 +560,15 @@ LENSES: tuple[Lens, ...] = (
         kind="attractor-3d",
         description="Dissipative flow converging onto the Lorenz strange attractor.",
         projections=("embedding3d",),
+    ),
+    Lens(
+        id="droneGeofence",
+        title="Geofence Rollout",
+        kind="drone-geofence",
+        description=(
+            "Measured guard-band rollout with shared geofence and obstacle region geometry."
+        ),
+        projections=("embedding3d", "horizontalPlane"),
     ),
     Lens(
         id="henonHeilesFlow",
@@ -1348,6 +1358,43 @@ _SUN_TWO_PLANETS_PARAMETERS = {
     "vx3_0": 0.0,
     "vy3_0": 0.78,
 }
+
+
+DRONE = SystemSpec(
+    id="drone",
+    title="Geofenced Drone",
+    category="Dynamical Systems",
+    description=(
+        "A guard-band controlled point-mass drone rollout with measured geofence "
+        "and obstacle geometry shared with the verification view."
+    ),
+    build=build_drone_closed_loop,
+    parameters=(
+        Parameter("q1_0", "q_{1,0}", -0.7, -1.0, 1.0, role="initial"),
+        Parameter("q2_0", "q_{2,0}", 0.6, -1.0, 1.0, role="initial"),
+        Parameter("q3_0", "q_{3,0}", 1.0, 0.0, 2.0, role="initial"),
+        Parameter("v1_0", "v_{1,0}", 0.25, -0.5, 0.5, role="initial"),
+        Parameter("v2_0", "v_{2,0}", 0.0, -0.5, 0.5, role="initial"),
+        Parameter("v3_0", "v_{3,0}", 0.0, -0.5, 0.5, role="initial"),
+    ),
+    state=(
+        StateVar("q1", "q_1", "coordinate"),
+        StateVar("q2", "q_2", "coordinate"),
+        StateVar("q3", "q_3", "coordinate"),
+        StateVar("v1", "v_1", "velocity"),
+        StateVar("v2", "v_2", "velocity"),
+        StateVar("v3", "v_3", "velocity"),
+    ),
+    projections={
+        "embedding3d": ("q1", "q2", "q3"),
+        "horizontalPlane": ("q1", "q2"),
+        "verticalPhase": ("q3", "v3"),
+    },
+    conserved=(),
+    lenses=("droneGeofence",),
+    data_path="/data/drone.json",
+    system_kind="discrete-controlled",
+)
 
 
 N_BODY_GRAVITY = SystemSpec(
@@ -2357,6 +2404,7 @@ SPECS: tuple[SystemSpec, ...] = (
     WORMHOLE,
     BEAD_ON_HOOP,
     DOUBLE_PENDULUM,
+    DRONE,
     N_BODY_GRAVITY,
     FREE_RIGID_BODY,
     SYMMETRIC_TOP,

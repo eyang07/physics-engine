@@ -170,19 +170,7 @@ BE-109, BE-110) follow once their dependencies land.
 
 ## Backend Queue
 
-1. **BE-108: Export drone viewer trajectory + region geometry for Systems**
-   - Goal: Emit a Systems-consumable drone trajectory plus 3D geofence/obstacle
-     geometry, reusing the verification `regionGeometry` (grids + boundary
-     polylines) so Systems and Verification share one artifact
-     (`VISION.md` §11.3).
-   - Scope: `scripts/` (new drone systems generator), an export helper in
-     `engine/export/`.
-   - Acceptance: deterministic JSON; round-trip/validation test; rigor labeled
-     `measured`.
-   - Type: backend/schema. Deps: BE-107. Risk: medium. Reviewer: stronger.
-   - Check: `pytest -q` + `python -m scripts.generate_all_examples`.
-
-2. **BE-109: Optional derived series (margin, control, energy split) + events**
+1. **BE-109: Optional derived series (margin, control, energy split) + events**
    - Goal: Let generators optionally sample safety margin (signed distance to
      unsafe set), control-input magnitude (drone), kinetic/potential energy
      split, and an `metadata.events` marker list (unsafe-set entry / Poincaré
@@ -194,7 +182,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Type: backend. Deps: none. Risk: low–medium. Reviewer: stronger.
    - Check: `pytest -q tests/test_manifest.py`.
 
-3. **BE-110: Export phase-flow fields as hints (retire TS-side ODEs)**
+2. **BE-110: Export phase-flow fields as hints (retire TS-side ODEs)**
    - Goal: Export the advected vector field for the pendulum / charged-particle /
      Kepler flows as a `flow` hint (bounds + sampled field or a closed-form
      descriptor tagged `evaluation: symbolic`) so the viewer stops hardcoding the

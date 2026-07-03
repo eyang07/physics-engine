@@ -12,6 +12,7 @@ from scripts.generate_double_pendulum import (
     write_double_pendulum_trajectory,
     write_double_pendulum_variant_trajectories,
 )
+from scripts.generate_drone import write_drone_trajectory
 from scripts.generate_electromagnetic_field import write_electromagnetic_field
 from scripts.generate_free_rigid_body import write_free_rigid_body_trajectory
 from scripts.generate_henon_heiles import write_henon_heiles_trajectory
@@ -118,6 +119,10 @@ def main() -> None:
     write_double_pendulum_variant_trajectories(
         Path("data/generated"),
         viewer_output_dir=Path("viewer/public/data"),
+    )
+    write_drone_trajectory(
+        Path("data/generated/drone.json"),
+        viewer_output=Path("viewer/public/data/drone.json"),
     )
     write_n_body_trajectory(
         Path("data/generated/n_body_gravity.json"),

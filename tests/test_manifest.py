@@ -15,7 +15,7 @@ import pytest
 
 from engine.export import Trajectory, validate_viewer_verification_problems
 from engine.export.manifest import SystemSpec, build_manifest, system_entry
-from engine.dynamics import CotangentHamiltonianSystem
+from engine.dynamics import CotangentHamiltonianSystem, DiscreteSystem
 from engine.mechanics.lagrangian import LagrangianSystem
 from scripts.example_specs import (
     DOUBLE_PENDULUM,
@@ -227,6 +227,12 @@ def test_physical_parameters_appear_in_lagrangian(spec) -> None:
     elif isinstance(system, CotangentHamiltonianSystem):
         expressions = system.rhs()
         free_names = {symbol.name for symbol in set().union(*(expr.free_symbols for expr in expressions))}
+    elif isinstance(system, DiscreteSystem):
+        expressions = system.update
+        free_names = {
+            symbol.name
+            for symbol in set().union(*(expr.free_symbols for expr in expressions))
+        }
     else:
         expressions = tuple(system.rhs)
         free_names = {symbol.name for symbol in set().union(*(expr.free_symbols for expr in expressions))}
@@ -407,10 +413,15 @@ def test_entry_carries_symbolic_physics(spec) -> None:
 
     if entry.get("dynamics"):
         dynamics = entry["dynamics"]
-        assert dynamics["vector_field"] and all(
-            equation["equation_latex"] for equation in dynamics["vector_field"]
-        )
-        assert isinstance(dynamics["divergence_latex"], str) and dynamics["divergence_latex"]
+        if dynamics.get("kind") == "discrete-map":
+            assert dynamics["update_map"] and all(
+                equation["equation_latex"] for equation in dynamics["update_map"]
+            )
+        else:
+            assert dynamics["vector_field"] and all(
+                equation["equation_latex"] for equation in dynamics["vector_field"]
+            )
+            assert isinstance(dynamics["divergence_latex"], str) and dynamics["divergence_latex"]
         assert isinstance(dynamics["jacobian_latex"], str) and dynamics["jacobian_latex"]
         assert entry["lenses"], "every system needs at least one visualization lens"
         assert entry["dataPath"].startswith("/data/")

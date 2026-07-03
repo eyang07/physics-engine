@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import json
+
+import numpy as np
+
+from engine.export import DRONE_SYSTEMS_SCHEMA_VERSION, validate_drone_systems_trajectory
+from engine.verification.ir import RegionGeometrySpec
+from scripts.example_specs import DRONE
+from scripts.generate_drone import generate_drone_trajectory, write_drone_trajectory
+from engine.export.manifest import system_entry
+
+
+def test_drone_systems_trajectory_exports_measured_geometry() -> None:
+    trajectory = generate_drone_trajectory()
+
+    assert trajectory.state_names == ("q1", "q2", "q3", "v1", "v2", "v3")
+    assert trajectory.states.shape == (17, 6)
+    assert np.allclose(np.diff(trajectory.time), 0.25)
+    assert trajectory.metadata is not None
+    assert trajectory.metadata["rigor"] == "measured"
+    assert trajectory.metadata["rendererHints"]["schemaVersion"] == "render-hints/v1"
+    assert trajectory.metadata["rendererHints"]["referenceGeometry"][0]["kind"] == (
+        "droneGeofenceBox"
+    )
+    assert trajectory.metadata["rendererHints"]["referenceGeometry"][1]["kind"] == (
+        "droneObstacleCylinder"
+    )
+
+    geometry = trajectory.metadata["droneGeometry"]
+    assert geometry["schemaVersion"] == DRONE_SYSTEMS_SCHEMA_VERSION
+    assert geometry["rigor"] == "measured"
+    assert geometry["geofence"]["bounds"] == {
+        "q1": [-1.0, 1.0],
+        "q2": [-1.0, 1.0],
+        "q3": [0.0, 2.0],
+    }
+    assert geometry["obstacle"]["rigor"] == "measured"
+    assert len(geometry["regionGeometry"]) == 4
+    assert {item["regionId"] for item in geometry["regionGeometry"]} == {
+        "safe-geofence-and-keepout",
+        "initial-inner-and-standoff",
+        "domain-geofence-box",
+        "domain-keep-out",
+    }
+    assert all(item["rigor"] == "measured" for item in geometry["regionGeometry"])
+
+    validate_drone_systems_trajectory(trajectory)
+
+
+def test_drone_region_geometry_round_trips_through_json(tmp_path) -> None:
+    output = tmp_path / "drone.json"
+    viewer_output = tmp_path / "viewer" / "drone.json"
+    trajectory = write_drone_trajectory(output, viewer_output=viewer_output)
+
+    assert output.exists()
+    assert viewer_output.exists()
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    region_geometry = payload["metadata"]["droneGeometry"]["regionGeometry"]
+    parsed = tuple(RegionGeometrySpec.from_dict(item) for item in region_geometry)
+
+    assert len(parsed) == len(trajectory.metadata["droneGeometry"]["regionGeometry"])
+    assert all(geometry.rigor == "measured" for geometry in parsed)
+
+
+def test_drone_manifest_registration() -> None:
+    entry = system_entry(DRONE)
+
+    assert entry["id"] == "drone"
+    assert entry["systemKind"] == "discrete-controlled"
+    assert entry["dataPath"] == "/data/drone.json"
+    assert entry["lenses"] == ["droneGeofence"]
+    assert entry["projections"]["embedding3d"] == ["q1", "q2", "q3"]

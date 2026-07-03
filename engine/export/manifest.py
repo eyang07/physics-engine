@@ -28,7 +28,7 @@ from typing import Any, Callable, Mapping, Sequence
 import numpy as np
 import sympy as sp
 
-from engine.dynamics import CotangentHamiltonianSystem, FirstOrderSystem
+from engine.dynamics import CotangentHamiltonianSystem, DiscreteSystem, FirstOrderSystem
 from engine.mechanics.coordinates import acceleration_symbol, momentum_symbol
 from engine.mechanics.hamiltonian import legendre_transform
 from engine.mechanics.lagrangian import LagrangianSystem
@@ -299,6 +299,16 @@ def _dynamics_symbol_latex(system: FirstOrderSystem, spec: SystemSpec) -> dict[s
     return mapping
 
 
+def _discrete_symbol_latex(system: DiscreteSystem, spec: SystemSpec) -> dict[sp.Symbol, str]:
+    names = _latex_by_name(spec)
+    mapping = {
+        symbol: names.get(symbol.name, sp.latex(symbol))
+        for symbol in (*system.state, *system.parameters)
+    }
+    mapping[system.step] = "k"
+    return mapping
+
+
 def derivation_entry(
     spec: SystemSpec,
     system: LagrangianSystem,
@@ -418,6 +428,8 @@ def system_entry(spec: SystemSpec) -> dict[str, Any]:
         return first_order_system_entry(spec, system)
     if isinstance(system, CotangentHamiltonianSystem):
         return first_order_system_entry(spec, system.first_order_system())
+    if isinstance(system, DiscreteSystem):
+        return discrete_system_entry(spec, system)
 
     symbol_latex = _symbol_latex(system, spec)
 
@@ -483,6 +495,56 @@ def system_entry(spec: SystemSpec) -> dict[str, Any]:
             "euler_lagrange": [latex(equation) for equation in system.euler_lagrange_equations()],
         },
         "derivation": derivation_entry(spec, system, transform, latex),
+    }
+    if spec.normal_modes is not None:
+        entry["normalModes"] = dict(spec.normal_modes(system))
+    if spec.geometry is not None:
+        entry["geometry"] = dict(spec.geometry(system))
+    if spec.orientation is not None:
+        entry["orientation"] = dict(spec.orientation)
+    if spec.domain is not None:
+        entry["domain"] = dict(spec.domain)
+    if spec.fields:
+        entry["fields"] = [dict(channel) for channel in spec.fields]
+    if spec.variants:
+        entry["variants"] = [variant.to_dict() for variant in spec.variants]
+    if spec.verification_problems:
+        entry["verificationProblems"] = list(spec.verification_problems)
+    return entry
+
+
+def discrete_system_entry(spec: SystemSpec, system: DiscreteSystem) -> dict[str, Any]:
+    symbol_latex = _discrete_symbol_latex(system, spec)
+
+    def latex(expr: sp.Expr) -> str:
+        return sp.latex(expr, symbol_names=symbol_latex)
+
+    update_map = [
+        {
+            "state": symbol.name,
+            "equation_latex": latex(sp.Eq(sp.Symbol(f"{symbol.name}_next", real=True), expression)),
+            "expression_latex": latex(expression),
+        }
+        for symbol, expression in zip(system.state, system.update, strict=True)
+    ]
+    entry = {
+        "id": spec.id,
+        "title": spec.title,
+        "category": spec.category,
+        "description": spec.description,
+        "dataPath": spec.data_path,
+        "systemKind": spec.system_kind,
+        "parameters": [parameter.to_dict() for parameter in spec.parameters],
+        "state": [variable.to_dict() for variable in spec.state],
+        "projections": {name: list(group) for name, group in spec.projections.items()},
+        "conserved": [],
+        "effectivePotentials": [],
+        "lenses": list(spec.lenses),
+        "dynamics": {
+            "kind": "discrete-map",
+            "update_map": update_map,
+            "jacobian_latex": latex(system.jacobian()),
+        },
     }
     if spec.normal_modes is not None:
         entry["normalModes"] = dict(spec.normal_modes(system))

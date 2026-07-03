@@ -19,6 +19,13 @@ from engine.export.field_export import (
     scalar_field_grid,
     vector_field_grid,
 )
+from engine.export.drone_systems import (
+    DRONE_STATE_NAMES,
+    DRONE_SYSTEMS_SCHEMA_VERSION,
+    drone_region_geometry,
+    drone_systems_metadata,
+    validate_drone_systems_trajectory,
+)
 from engine.export.trajectory import Trajectory
 from engine.export.render_hints import (
     RENDER_HINTS_SCHEMA_VERSION,
@@ -80,6 +87,8 @@ __all__ = [
     "COMPONENT_REACHABILITY",
     "COMPONENT_TRAJECTORY",
     "Conserved",
+    "DRONE_STATE_NAMES",
+    "DRONE_SYSTEMS_SCHEMA_VERSION",
     "EffectivePotential",
     "FIELD_LINES_HINT",
     "Lens",
@@ -113,6 +122,8 @@ __all__ = [
     "build_package_manifest",
     "bounds",
     "camera",
+    "drone_region_geometry",
+    "drone_systems_metadata",
     "field_lines",
     "flow",
     "scalar_field_grid",
@@ -132,6 +143,7 @@ __all__ = [
     "validate_viewer_verification_problems",
     "validate_viewer_verification_trajectory",
     "validate_drone_flagship_package_consistency",
+    "validate_drone_systems_trajectory",
     "write_manifest",
     "write_package",
     "write_package_index",
