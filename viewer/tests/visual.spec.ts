@@ -579,6 +579,11 @@ for (const viewport of [
   });
 
   test(`fit-to-system reset preserves Three.js rendering at ${viewport.name}`, async ({ page }) => {
+    // This sweeps every Three.js system, clicking fit and reading back the full
+    // canvas for each. Since FE-082 added the bloom/SMAA post-processing composer
+    // each frame is heavier under CPU-based headless WebGL, so the sweep needs the
+    // same headroom the sibling "renders all example systems" sweep already uses.
+    test.setTimeout(60_000);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/");
     await page.waitForSelector("#systemsDomain.domain--active");

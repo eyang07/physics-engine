@@ -1411,6 +1411,20 @@ export class ThreeScene {
     }
   }
 
+  // FE-082 — toggle the bloom/SMAA post-processing composer. Off restores the
+  // plain renderer path (same single ACES tone map, no bloom); the cinematic
+  // mode (FE-089) drives this.
+  setQuality(on: boolean) {
+    this.stage.setQuality(on);
+    if (this.active) {
+      this.stage.render();
+    }
+  }
+
+  get qualityEnabled(): boolean {
+    return this.stage.qualityEnabled;
+  }
+
   setVisualization(mode: ThreeMode, data: Trajectory) {
     this.mode = mode;
     const hints = rendererHints(data);

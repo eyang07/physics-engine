@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { theme } from "../design/theme";
 import { buildEnvironmentMap } from "./environment";
+import { PostPipeline, prefersReducedMotion } from "./post";
 
 /**
  * FE-080 — the renderer "stage": the shared WebGL renderer, scene, camera,
@@ -21,7 +22,13 @@ export class Stage {
   readonly camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
   readonly controls: OrbitControls;
 
+  // FE-082: optional bloom + SMAA composer, built lazily on first use and only
+  // when the quality flag is on (off by default under prefers-reduced-motion).
+  private post: PostPipeline | null = null;
+  private quality: boolean;
+
   constructor(private readonly canvas: HTMLCanvasElement) {
+    this.quality = !prefersReducedMotion();
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -76,13 +83,41 @@ export class Stage {
 
     if (this.canvas.width !== drawingWidth || this.canvas.height !== drawingHeight) {
       this.renderer.setSize(width, height, false);
+      this.post?.setSize(width, height);
       this.camera.aspect = width / Math.max(1, height);
       this.camera.updateProjectionMatrix();
     }
   }
 
-  /** Draw the scene from the current camera. */
+  /** Draw the scene from the current camera, through the composer when on. */
   render(): void {
-    this.renderer.render(this.scene, this.camera);
+    if (this.quality) {
+      this.ensurePost().render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+
+  /** Whether the bloom/SMAA composer is currently driving the render. */
+  get qualityEnabled(): boolean {
+    return this.quality;
+  }
+
+  /**
+   * FE-082 — toggle post-processing. Off restores the plain renderer path (the
+   * same single ACES tone map, minus bloom/SMAA), which the cinematic/reduced
+   * quality modes rely on.
+   */
+  setQuality(on: boolean): void {
+    this.quality = on;
+  }
+
+  private ensurePost(): PostPipeline {
+    if (!this.post) {
+      this.resize();
+      this.post = new PostPipeline(this.renderer, this.scene, this.camera);
+      this.post.setSize(this.canvas.clientWidth, this.canvas.clientHeight);
+    }
+    return this.post;
   }
 }

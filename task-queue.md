@@ -47,20 +47,7 @@ BE-109, BE-110) follow once their dependencies land.
 
 ## Frontend Queue
 
-1. **FE-082: Bloom + SMAA post-processing composer**
-   - Goal: Add an `EffectComposer` with `RenderPass` + a low-strength/low-threshold
-     `UnrealBloomPass` + `SMAAPass` (or FXAA), behind a quality flag; respect
-     `prefers-reduced-motion`. This is the "beautiful" look from the reference
-     video. All passes are already vendored under
-     `node_modules/three/examples/jsm/postprocessing/`.
-   - Scope: `viewer/src/render/stage.ts`, `viewer/src/render/post.ts` (new).
-   - Acceptance: emissive marker/central body glow subtly; FPS acceptable at
-     `dpr ≤ 2`; toggling quality off restores the plain render.
-   - Type: frontend. Deps: FE-081. Risk: medium. Reviewer: stronger.
-   - Check: `cd viewer && npm run build && npm run test:visual` + manual FPS
-     sanity.
-
-2. **FE-085: Reusable Trail primitive**
+1. **FE-085: Reusable Trail primitive**
    - Goal: Add `render/Trail.ts` — a fat-line (`Line2`/`LineMaterial`) or
      additive-glow trail with head fade, replacing `makeFadingTrail`
      (`LineBasicMaterial.linewidth` is ignored on most platforms, so current
@@ -72,7 +59,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Check: `cd viewer && npm run build && npm run test:visual` + a unit test on
      trail buffer length/fade.
 
-3. **FE-083: System visual-adapter interface + registry**
+2. **FE-083: System visual-adapter interface + registry**
    - Goal: Define a `SystemAdapter` interface (`build(ctx)`, `update(frame)`,
      `cameraDefault()`, `dispose()`) and convert the 13-branch `if/else` on
      `ThreeMode` (in both `setVisualization()` and `render()`) into a registry
@@ -86,7 +73,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Type: frontend. Deps: FE-080. Risk: medium. Reviewer: stronger.
    - Check: `cd viewer && npm run build && npm run test:visual`.
 
-4. **FE-088: Invariant HUD from exported series**
+3. **FE-088: Invariant HUD from exported series**
    - Goal: Add `render/InvariantHUD.ts` — a compact, collapsible corner HUD
      (energy/invariant/margin) driven entirely by `Trajectory.series` (already
      exported). Honest overlays, no backend change.
@@ -97,7 +84,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Type: frontend. Deps: FE-080. Risk: low. Reviewer: cheap.
    - Check: `cd viewer && npm run build && npm run test:visual`.
 
-5. **FE-087: Shared Timeline (scrub + time readout) in Systems view**
+4. **FE-087: Shared Timeline (scrub + time readout) in Systems view**
    - Goal: Add `playback/Timeline.ts` — a scrubber + time readout wired to
      `sampleTrajectory`, plus a slow-mo (0.25×) toggle and speed ramping.
      Promotes the Verification `PlaybackBar` concept into a shared engine.
@@ -109,7 +96,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Check: `cd viewer && npm run build` + a `viewer/tests/domain-switch.spec.ts`
      style spec.
 
-6. **FE-084: Port remaining visual adapters**
+5. **FE-084: Port remaining visual adapters**
    - Goal: Move each remaining `make*Group` + its `render()` branch into a
      `SystemAdapter`, deleting the `if/else` chain from `threeScene.ts`. Splittable
      per-system so cheap workers can take one adapter at a time.
@@ -119,7 +106,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Type: frontend. Deps: FE-083. Risk: low–medium. Reviewer: cheap per adapter.
    - Check: `cd viewer && npm run build && npm run test:visual`.
 
-7. **FE-086: CameraRig with cinematic presets + remove sway hack**
+6. **FE-086: CameraRig with cinematic presets + remove sway hack**
    - Goal: Add `render/CameraRig.ts` with named presets (`hero`, `top`, `phase`,
      `follow`) and smooth tweened (damped) transitions; replace the per-mode
      `this.root.rotation.y = Math.sin(elapsed…)` idle sway with an optional slow
@@ -131,7 +118,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Type: frontend. Deps: FE-080, FE-083. Risk: medium. Reviewer: stronger.
    - Check: `cd viewer && npm run build && npm run test:visual`.
 
-8. **FE-089: Screenshot + cinematic mode**
+7. **FE-089: Screenshot + cinematic mode**
     - Goal: Add `render/capture.ts` — PNG screenshot (uses the already-set
       `preserveDrawingBuffer: true`) and an optional `MediaRecorder` WebM capture,
       plus a debug↔cinematic toggle that hides HUD/labels/controls for capture.
@@ -142,7 +129,7 @@ BE-109, BE-110) follow once their dependencies land.
     - Type: frontend. Deps: FE-082, FE-088. Risk: low. Reviewer: cheap.
     - Check: `cd viewer && npm run build` + manual.
 
-9. **FE-090: 3D drone geofence adapter (flagship)**
+8. **FE-090: 3D drone geofence adapter (flagship)**
     - Goal: Add `render/adapters/drone.ts` — geofence box + obstacle cylinder as
       translucent region meshes, the drone as a live glowing body with a trail,
       guard-band thrust arrows when firing, a per-axis safety-margin HUD, and a
@@ -159,7 +146,7 @@ BE-109, BE-110) follow once their dependencies land.
       Stretch: Tier-3 disturbance "fan" of successors, thrust glyphs, synced
       3D ↔ 2D-phase ↔ obligation selection.
 
-10. **FE-091 (DOC): Flagship demo READMEs + presentation notes**
+9. **FE-091 (DOC): Flagship demo READMEs + presentation notes**
     - Goal: Write `docs/demos/*.md` for drone / kepler / double-pendulum /
       geodesic: what each shows, MVP vs stretch, and rigor labels.
     - Scope: `docs/demos/*.md` (new), `docs/FRONTEND.md` ("Next Work" update).
