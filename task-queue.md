@@ -37,13 +37,12 @@ schema channels, no heavy new dependencies (three.js post-processing is already
 vendored), and existing examples must keep working (visual-regression parity
 before any intentional re-baseline).
 
-## Recommended First Batch
+## Recommended Order
 
-Assign these first (biggest visual gain, lowest backend risk, no speculative
-black-hole physics). Order matters — later items depend on earlier ones:
-**FE-080 → FE-081 → FE-082 → FE-085 → FE-083 → FE-088 → FE-087 → BE-107.**
-The remaining tasks (FE-084, FE-086, FE-089, FE-090, FE-091/DOC, BE-108,
-BE-109, BE-110) follow once their dependencies land.
+The render-pipeline program (FE-080–FE-091, BE-107–BE-109) is complete. The
+remaining work: **BE-110 → BE-111** (flow hints, then the FE follow-up that
+deletes the last TS-side fallbacks), BE-112 docs, and FE-092 (drone stretch)
+once its backend successor export exists.
 
 ## Frontend Queue
 
@@ -58,15 +57,6 @@ BE-109, BE-110) follow once their dependencies land.
       measured); selecting an obligation highlights the matching geometry.
     - Type: frontend/demo. Deps: FE-090 (done), backend successor export.
     - Check: `cd viewer && npm run build && npm run test:visual`.
-
-2. **FE-091 (DOC): Flagship demo READMEs + presentation notes**
-    - Goal: Write `docs/demos/*.md` for drone / kepler / double-pendulum /
-      geodesic: what each shows, MVP vs stretch, and rigor labels.
-    - Scope: `docs/demos/*.md` (new), `docs/FRONTEND.md` ("Next Work" update).
-    - Acceptance: each doc cites real files; `docs/FRONTEND.md` reflects this
-      program.
-    - Type: docs. Deps: FE-090. Risk: low. Reviewer: cheap.
-    - Check: docs review.
 
 ## Backend Queue
 

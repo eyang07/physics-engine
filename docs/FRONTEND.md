@@ -31,6 +31,38 @@ and trajectory data; it must not re-derive physics.
 - Playwright visual regression coverage for all examples and fit-to-system
   behavior on desktop/mobile.
 
+### Render pipeline & presentation (FE-080–FE-090)
+
+- **Stage core** (`render/stage.ts`): the shared renderer/scene/camera/
+  controls/lights, with ACES filmic tone mapping, explicit sRGB output, and
+  image-based lighting from a PMREM'd RoomEnvironment
+  (`render/environment.ts`) balanced against the analytic lights.
+- **Post-processing** (`render/post.ts`): half-resolution UnrealBloom (high
+  threshold — only emissive elements glow) + FXAA + OutputPass + a
+  premultiply-alpha pass that keeps the transparent stage compositing
+  correctly; toggleable quality flag, off under `prefers-reduced-motion`.
+- **System adapters** (`render/SystemAdapter.ts`, `render/adapters/*`): every
+  Three.js lens is one adapter behind a registry; `threeScene.ts` is a thin
+  facade over the stage and shared marker/trail/flow plumbing.
+- **Fat-line trails** (`render/Trail.ts`): pixel-width Line2 motion trails
+  with quadratic head fade; per-body N-body trails; node-side unit tests.
+- **Camera rig** (`render/CameraRig.ts`): hero/top/phase/follow presets with
+  damped transitions, plus a slow idle auto-orbit that user interaction
+  disarms (replaces the old per-mode sway hack).
+- **Invariant HUD** (`render/InvariantHUD.ts`): collapsible corner readout of
+  every exported `Trajectory.series` channel — sparkline, playhead dot, live
+  value; nothing recomputed.
+- **Timeline** (`playback/Timeline.ts`): scrubber + wrapped-time readout over
+  the exported span, 0.25× slow-mo, ramped clock speed.
+- **Capture + cinematic** (`render/capture.ts`): PNG screenshot and WebM
+  recording of the live canvas; a chrome-off cinematic mode (Esc exits).
+- **Drone flagship** (`render/adapters/drone.ts`, `render/RegionMesh.ts`):
+  exported geofence/keep-out region meshes labeled "measured", guard-band
+  rollout + thrust-event glyphs, margin HUD. See `docs/demos/drone.md`.
+
+Flagship demo notes live in `docs/demos/` (drone, kepler, double-pendulum,
+geodesic), each stating what is shown, its rigor labels, and MVP vs stretch.
+
 ## Verification Dossier
 
 The Verification domain is a clean React island mounted behind a single boundary
@@ -98,7 +130,20 @@ The Vite main-bundle chunk-size warning is known and non-fatal.
 
 ## Next Work
 
-Continue Systems-domain renderer work against backend-generated relativity and
-electrodynamics exports. The Verification dossier rebuild (FE-073–FE-079) is
-complete; further verification frontend work should be driven by new backend
-export contracts or Playwright-caught regressions.
+The render-pipeline/presentation program (FE-080–FE-090) is complete: stage
+core, ACES+IBL, bloom/FXAA composer, adapter registry (no mode `if/else`
+remains), fat-line trails, camera rig, invariant HUD, timeline, capture/
+cinematic mode, and the geofenced-drone flagship MVP.
+
+Remaining, tracked in `task-queue.md`:
+
+- **FE-092** — drone flagship stretch: Tier-3 disturbance fan (needs a
+  backend successor export) and synced 3D ↔ 2D-phase ↔ obligation selection.
+- Consume BE-110/BE-111 as they land: prefer exported flow/potential
+  descriptors everywhere and delete the remaining TS-side fallbacks (pendulum
+  H surface, Hénon potential lift).
+- Fill the remaining graceful fallbacks when their exports justify them:
+  `doublePendulumMotion`, `schwarzschildOrbit` (see `docs/demos/`).
+
+Verification frontend work stays driven by new backend export contracts or
+Playwright-caught regressions.
