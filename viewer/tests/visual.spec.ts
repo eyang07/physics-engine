@@ -516,6 +516,37 @@ for (const viewport of [
     await expect(spacetimeReadout).toContainText("coordinate time");
     await expect(spacetimeReadout).toContainText("proper time");
     await page.screenshot({ path: testInfo.outputPath(`${viewport.name}-relativistic-worldline.png`) });
+
+    // FE-069: the twin paradox renders both endpoint-sharing worldlines in one
+    // spacetime diagram and labels the backend-computed proper-time comparison as
+    // measured evidence. The traveling twin's proper-time total is the shorter bar.
+    await page.locator("#systemSelect").selectOption("twin-paradox");
+    await page.waitForSelector("#scene.stage__canvas--active");
+    await page.waitForTimeout(500);
+    await expectCanvasNonBlank(page, "#scene");
+    const twinReadout = page.locator(".twin-readout");
+    await expect(twinReadout).toBeVisible();
+    await expect(twinReadout).toContainText("Proper-time totals");
+    await expect(twinReadout.locator(".twin-readout__measured")).toHaveText("measured");
+    await expect(twinReadout).toContainText("traveling twin shorter proper time");
+    await expect(twinReadout).toContainText("Inertial twin");
+    await expect(twinReadout).toContainText("Traveling twin");
+    await page.screenshot({ path: testInfo.outputPath(`${viewport.name}-twin-paradox.png`) });
+
+    // FE-070: covariant-EM systems render exported charged-particle worldlines
+    // against static E/B field glyphs. The viewer consumes backend points and
+    // field vectors only; no field or trajectory integration happens here.
+    for (const [systemId, screenshotName] of [
+      ["relativistic-cyclotron", "relativistic-cyclotron"],
+      ["crossed-eb-drift", "crossed-eb-drift"],
+      ["relativistic-charged-particle", "relativistic-charged-particle"],
+    ] as const) {
+      await page.locator("#systemSelect").selectOption(systemId);
+      await page.waitForSelector("#scene.stage__canvas--active");
+      await page.waitForTimeout(500);
+      await expectCanvasNonBlank(page, "#scene");
+      await page.screenshot({ path: testInfo.outputPath(`${viewport.name}-${screenshotName}.png`) });
+    }
   });
 
   test(`fit-to-system reset preserves Three.js rendering at ${viewport.name}`, async ({ page }) => {

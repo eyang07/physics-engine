@@ -39,6 +39,10 @@ export const CANVAS_LENS_IDS = new Set<string>([
   "vibratingString",
   "wavePacket",
   "relativisticWorldline",
+  "twinParadoxWorldlines",
+  "relativisticCyclotron",
+  "crossedEbDrift",
+  "relativisticChargedParticle",
 ]);
 
 /** Lens ids drawn by a Three.js scene (`ThreeScene.setVisualization`). */

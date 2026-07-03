@@ -18,6 +18,7 @@ import type { Sample } from "./playback";
 import { clamp } from "./util";
 
 type Vec3 = [number, number, number];
+type Vec2 = [number, number];
 
 type LightConeHint = {
   kind: string;
@@ -37,10 +38,31 @@ type SpacetimeWorldline = {
   lightCone: LightConeHint;
 };
 
+type TwinWorldline = {
+  id: string;
+  label: string;
+  points: Vec2[];
+};
+
+type TwinSpacetimeComparison = {
+  timeBounds: [number, number];
+  spaceBounds: [number, number];
+  worldlines: TwinWorldline[];
+  lightCone: { apex: Vec2; speed: number };
+};
+
 function isVec3(value: unknown): value is Vec3 {
   return (
     Array.isArray(value) &&
     value.length === 3 &&
+    value.every((item) => typeof item === "number")
+  );
+}
+
+function isVec2(value: unknown): value is Vec2 {
+  return (
+    Array.isArray(value) &&
+    value.length === 2 &&
     value.every((item) => typeof item === "number")
   );
 }
@@ -91,6 +113,79 @@ export function spacetimeWorldline(data: Trajectory): SpacetimeWorldline | null 
     : { kind: "lightCone", apex: points[0], speed: 1 };
 
   return { timeBounds, timeLabel, spaceLabels, points, lightCone };
+}
+
+/** Read the exported twin-paradox dual-worldline payload, or null when absent. */
+export function twinSpacetimeComparison(data: Trajectory): TwinSpacetimeComparison | null {
+  const meta = data.metadata as Record<string, unknown> | undefined;
+  const worldlineRecords = Array.isArray(meta?.worldlines)
+    ? (meta.worldlines as Record<string, unknown>[])
+    : [];
+  if (worldlineRecords.length < 2) {
+    return null;
+  }
+
+  const worldlines = worldlineRecords.flatMap((record, recordIndex) => {
+    const points = Array.isArray(record.points) ? record.points.filter(isVec2) : [];
+    if (points.length < 2) {
+      return [];
+    }
+    return [
+      {
+        id: typeof record.id === "string" ? record.id : `worldline-${recordIndex}`,
+        label: typeof record.label === "string" ? record.label : "Worldline",
+        points,
+      },
+    ];
+  });
+  if (worldlines.length < 2) {
+    return null;
+  }
+
+  const hints = meta?.rendererHints as Record<string, unknown> | undefined;
+  const bounds = hints?.bounds as Record<string, unknown> | undefined;
+  const timeRange = bounds?.time;
+  const xRange = bounds?.x;
+  const allPoints = worldlines.flatMap((worldline) => worldline.points);
+  const timeBounds: [number, number] =
+    Array.isArray(timeRange) &&
+    timeRange.length === 2 &&
+    timeRange.every((item) => typeof item === "number")
+      ? [timeRange[0] as number, timeRange[1] as number]
+      : [
+          Math.min(...allPoints.map((point) => point[0])),
+          Math.max(...allPoints.map((point) => point[0])),
+        ];
+  const spaceBounds: [number, number] =
+    Array.isArray(xRange) && xRange.length === 2 && xRange.every((item) => typeof item === "number")
+      ? [xRange[0] as number, xRange[1] as number]
+      : [
+          Math.min(...allPoints.map((point) => point[1])),
+          Math.max(...allPoints.map((point) => point[1])),
+        ];
+
+  if (spaceBounds[1] - spaceBounds[0] < 1e-9) {
+    spaceBounds[0] -= 1;
+    spaceBounds[1] += 1;
+  }
+
+  const cone = Array.isArray(hints?.referenceGeometry)
+    ? (hints.referenceGeometry as Record<string, unknown>[]).find(
+        (item) => item.kind === "lightCone" && isVec2(item.apex),
+      )
+    : undefined;
+
+  return {
+    timeBounds,
+    spaceBounds,
+    worldlines,
+    lightCone: cone
+      ? {
+          apex: cone.apex as Vec2,
+          speed: typeof cone.speed === "number" ? (cone.speed as number) : 1,
+        }
+      : { apex: worldlines[0].points[0], speed: 1 },
+  };
 }
 
 function setupCanvas(ctx: CanvasRenderingContext2D, width: number, height: number): void {
@@ -201,6 +296,24 @@ function project(frame: Frame, h: number, t: number): { x: number; y: number } {
   return {
     x: area.left + ((h + halfWidth) / (2 * halfWidth)) * area.width,
     y: area.bottom - ((t - t0) / tSpan) * area.height,
+  };
+}
+
+type TwinFrame = {
+  timeBounds: [number, number];
+  spaceBounds: [number, number];
+  area: ReturnType<typeof plotArea>;
+};
+
+function projectTwin(frame: TwinFrame, point: Vec2): { x: number; y: number } {
+  const { area, timeBounds, spaceBounds } = frame;
+  const [t0, t1] = timeBounds;
+  const [x0, x1] = spaceBounds;
+  const tSpan = Math.max(1e-9, t1 - t0);
+  const xSpan = Math.max(1e-9, x1 - x0);
+  return {
+    x: area.left + ((point[1] - x0) / xSpan) * area.width,
+    y: area.bottom - ((point[0] - t0) / tSpan) * area.height,
   };
 }
 
@@ -358,6 +471,155 @@ function drawLegend(ctx: CanvasRenderingContext2D, frame: Frame): void {
   row(theme.cool, true, "light cone");
 }
 
+function drawTwinAxes(ctx: CanvasRenderingContext2D, frame: TwinFrame): void {
+  const { area } = frame;
+  const originX = projectTwin(frame, [frame.timeBounds[0], 0]).x;
+  const originY = projectTwin(frame, [frame.timeBounds[0], 0]).y;
+
+  ctx.strokeStyle = theme.hairlineStrong;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(originX, area.top);
+  ctx.lineTo(originX, area.bottom);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(area.left, originY);
+  ctx.lineTo(area.right, originY);
+  ctx.stroke();
+
+  ctx.fillStyle = theme.textMuted;
+  ctx.font = '13px "IBM Plex Sans", system-ui, sans-serif';
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("time ↑", originX + 8, area.top + 8);
+  ctx.fillText("x⁰", originX + 8, area.top + 26);
+  ctx.textAlign = "right";
+  ctx.fillText("space →", area.right, originY - 12);
+}
+
+function drawTwinLightCone(
+  ctx: CanvasRenderingContext2D,
+  frame: TwinFrame,
+  comparison: TwinSpacetimeComparison,
+): void {
+  const apex = comparison.lightCone.apex;
+  const speed = Math.max(1e-9, comparison.lightCone.speed);
+  const [spaceMin, spaceMax] = frame.spaceBounds;
+  const [timeMin, timeMax] = frame.timeBounds;
+  const apexPixel = projectTwin(frame, apex);
+
+  ctx.strokeStyle = theme.cool;
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([6, 5]);
+  for (const sign of [-1, 1]) {
+    const spaceLimit = sign > 0 ? spaceMax : spaceMin;
+    const dtToSpaceEdge = Math.abs(spaceLimit - apex[1]) / speed;
+    const t = Math.min(timeMax, Math.max(timeMin, apex[0] + dtToSpaceEdge));
+    const x = apex[1] + sign * speed * (t - apex[0]);
+    const end = projectTwin(frame, [t, x]);
+    ctx.beginPath();
+    ctx.moveTo(apexPixel.x, apexPixel.y);
+    ctx.lineTo(end.x, end.y);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
+function drawTwinWorldlines(
+  ctx: CanvasRenderingContext2D,
+  frame: TwinFrame,
+  comparison: TwinSpacetimeComparison,
+  currentIndex: number,
+): void {
+  const colors = [theme.cool, theme.accentStrong];
+  comparison.worldlines.forEach((worldline, lineIndex) => {
+    const color = colors[lineIndex % colors.length];
+    const points = worldline.points.map((point) => projectTwin(frame, point));
+    if (points.length < 2) {
+      return;
+    }
+
+    ctx.save();
+    ctx.strokeStyle = theme.textFaint;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    points.forEach((point, index) => {
+      if (index === 0) {
+        ctx.moveTo(point.x, point.y);
+      } else {
+        ctx.lineTo(point.x, point.y);
+      }
+    });
+    ctx.stroke();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineIndex === 0 ? 2.4 : 3.2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.shadowColor = color;
+    ctx.shadowBlur = lineIndex === 0 ? 4 : 10;
+    ctx.beginPath();
+    for (let index = 0; index <= currentIndex && index < points.length; index += 1) {
+      const point = points[index];
+      if (index === 0) {
+        ctx.moveTo(point.x, point.y);
+      } else {
+        ctx.lineTo(point.x, point.y);
+      }
+    }
+    ctx.stroke();
+
+    const marker = points[Math.min(currentIndex, points.length - 1)];
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(marker.x, marker.y, lineIndex === 0 ? 4.5 : 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  const start = projectTwin(frame, comparison.worldlines[0].points[0]);
+  const firstWorldline = comparison.worldlines[0].points;
+  const end = projectTwin(frame, firstWorldline[firstWorldline.length - 1]);
+  ctx.fillStyle = theme.textPrimary;
+  for (const point of [start, end]) {
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawTwinLegend(
+  ctx: CanvasRenderingContext2D,
+  frame: TwinFrame,
+  comparison: TwinSpacetimeComparison,
+): void {
+  const x = frame.area.left + 14;
+  let y = frame.area.top + 14;
+  ctx.font = '12px "IBM Plex Sans", system-ui, sans-serif';
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+
+  const rows = [
+    { color: theme.cool, dashed: false, label: comparison.worldlines[0]?.label ?? "Inertial twin" },
+    { color: theme.accentStrong, dashed: false, label: comparison.worldlines[1]?.label ?? "Traveling twin" },
+    { color: theme.cool, dashed: true, label: "light cone" },
+  ];
+
+  for (const row of rows) {
+    ctx.strokeStyle = row.color;
+    ctx.lineWidth = row.dashed ? 1.4 : 3;
+    ctx.setLineDash(row.dashed ? [6, 5] : []);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 22, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = theme.textMuted;
+    ctx.fillText(row.label, x + 30, y);
+    y += 20;
+  }
+}
+
 export function drawSpacetimeScene(
   ctx: CanvasRenderingContext2D,
   data: Trajectory,
@@ -386,4 +648,43 @@ export function drawSpacetimeScene(
   drawAxes(ctx, frame);
   drawWorldline(ctx, frame, model, currentIndex);
   drawLegend(ctx, frame);
+}
+
+export function drawTwinParadoxScene(
+  ctx: CanvasRenderingContext2D,
+  data: Trajectory,
+  sample: Sample,
+  width: number,
+  height: number,
+): void {
+  setupCanvas(ctx, width, height);
+  drawBackground(ctx, width, height);
+
+  const comparison = twinSpacetimeComparison(data);
+  if (!comparison) {
+    ctx.fillStyle = theme.textMuted;
+    ctx.font = '16px "IBM Plex Sans", system-ui, sans-serif';
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText("Twin worldline data unavailable.", 32, 48);
+    return;
+  }
+
+  const area = plotArea(width, height);
+  const xPad = Math.max(0.2, (comparison.spaceBounds[1] - comparison.spaceBounds[0]) * 0.08);
+  const frame: TwinFrame = {
+    timeBounds: comparison.timeBounds,
+    spaceBounds: [comparison.spaceBounds[0] - xPad, comparison.spaceBounds[1] + xPad],
+    area,
+  };
+  const currentIndex = clamp(
+    sample.index,
+    0,
+    Math.max(...comparison.worldlines.map((worldline) => worldline.points.length - 1)),
+  );
+
+  drawTwinLightCone(ctx, frame, comparison);
+  drawTwinAxes(ctx, frame);
+  drawTwinWorldlines(ctx, frame, comparison, currentIndex);
+  drawTwinLegend(ctx, frame, comparison);
 }

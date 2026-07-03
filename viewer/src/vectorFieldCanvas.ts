@@ -65,7 +65,7 @@ function drawFieldLines(
   ctx.restore();
 }
 
-function drawGlyph(
+export function drawVectorGlyph(
   ctx: CanvasRenderingContext2D,
   baseX: number,
   baseY: number,
@@ -145,7 +145,7 @@ export function drawVectorFieldOverlay(
       const base = project(field.axes[0][i], field.axes[1][j]);
       const ratio = scaleMax > 0 ? Math.min(1, magnitude / scaleMax) : 0;
       const length = minLength + ratio * (maxLength - minLength);
-      drawGlyph(ctx, base.x, base.y, u / norm, v / norm, length, magnitudeScale.css(magnitude));
+      drawVectorGlyph(ctx, base.x, base.y, u / norm, v / norm, length, magnitudeScale.css(magnitude));
     }
   }
   ctx.restore();

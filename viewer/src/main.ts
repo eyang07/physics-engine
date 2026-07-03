@@ -21,8 +21,10 @@ import { drawPhaseScene, drawPotentialContourScene, drawPotentialScene } from ".
 import { StructurePanel } from "./structurePanel";
 import { DiagnosticsPanel } from "./diagnosticsPanel";
 import { drawWavefrontScene } from "./wavefrontCanvas";
-import { drawSpacetimeScene } from "./spacetimeCanvas";
+import { drawCovariantEmScene } from "./covariantEmCanvas";
+import { drawSpacetimeScene, drawTwinParadoxScene } from "./spacetimeCanvas";
 import { createSpacetimeReadout, spacetimeReadoutSnapshot } from "./spacetimeReadout";
+import { createTwinReadout, twinReadoutSnapshot } from "./twinReadout";
 import { drawPoincareSectionScene } from "./poincareSectionCanvas";
 import { drawNormalModeScene } from "./normalModeCanvas";
 import { drawScalarFieldScene, fieldPlotArea } from "./scalarFieldCanvas";
@@ -63,7 +65,11 @@ type CanvasMode =
   | "electromagneticField"
   | "vibratingString"
   | "wavePacket"
-  | "relativisticWorldline";
+  | "relativisticWorldline"
+  | "twinParadoxWorldlines"
+  | "relativisticCyclotron"
+  | "crossedEbDrift"
+  | "relativisticChargedParticle";
 
 function requireElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -138,6 +144,10 @@ stage.appendChild(bodyLegend.element);
 // bars and interval label read backend-exported series/residual metadata only.
 const spacetimeReadout = createSpacetimeReadout();
 stage.appendChild(spacetimeReadout.element);
+
+// FE-069: dual-worldline proper-time comparison readout for the twin paradox.
+const twinReadout = createTwinReadout();
+stage.appendChild(twinReadout.element);
 
 const trajectorySource = new StaticSource();
 const structurePanel = new StructurePanel(principlesPanel, invariantsPanel, parametersPanel, loopPhaseArc);
@@ -663,6 +673,7 @@ function render(now: number) {
   // of dead-ending at the final sample.
   const current = sampleTrajectory(trajectory, duration > 0 ? time % duration : time);
   spacetimeReadout.hide();
+  twinReadout.hide();
   if (isFallbackMode(selectedVisualization.id)) {
     resize2dCanvas();
     drawFallbackStage(selectedVisualization.title, canvas.clientWidth, canvas.clientHeight);
@@ -707,6 +718,13 @@ function render(now: number) {
     resize2dCanvas();
     drawSpacetimeScene(ctx, trajectory, current, canvas.clientWidth, canvas.clientHeight);
     spacetimeReadout.update(spacetimeReadoutSnapshot(trajectory, current));
+  } else if (selectedVisualization.id === "twinParadoxWorldlines") {
+    resize2dCanvas();
+    drawTwinParadoxScene(ctx, trajectory, current, canvas.clientWidth, canvas.clientHeight);
+    twinReadout.update(twinReadoutSnapshot(trajectory));
+  } else if (selectedVisualization.kind === "covariant-em-trajectory") {
+    resize2dCanvas();
+    drawCovariantEmScene(ctx, trajectory, current, canvas.clientWidth, canvas.clientHeight);
   } else if (selectedVisualization.id === "henonHeilesPoincare") {
     drawPoincareSectionScene(ctx, trajectory, current, canvas.clientWidth, canvas.clientHeight);
   } else if (isCanvasMode(selectedVisualization.id) && selectedVisualization.kind === "field-evolution") {
