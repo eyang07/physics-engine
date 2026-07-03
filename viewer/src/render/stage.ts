@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { theme } from "../design/theme";
+import { buildEnvironmentMap } from "./environment";
 
 /**
  * FE-080 — the renderer "stage": the shared WebGL renderer, scene, camera,
@@ -29,6 +30,18 @@ export class Stage {
     });
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+    // FE-081: filmic tone mapping + explicit sRGB output so the HDR-ish lighting
+    // from IBL/emissives lands in a calibrated display range instead of clipping.
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
+
+    // FE-081: image-based lighting. The PMREM'd RoomEnvironment gives
+    // MeshStandardMaterial surfaces something to reflect (soft sheen on
+    // reference geometry, specular on the live metallic markers). It lights
+    // materials only — the background stays transparent.
+    this.scene.environment = buildEnvironmentMap(this.renderer);
 
     this.scene.fog = new THREE.Fog(new THREE.Color(theme.ink800), 8, 18);
     this.camera.position.set(4.3, 2.55, 5.3);
