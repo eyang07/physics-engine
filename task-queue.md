@@ -145,19 +145,7 @@ BE-109, BE-110) follow once their dependencies land.
 
 ## Backend Queue
 
-1. **BE-110: Export phase-flow fields as hints (retire TS-side ODEs)**
-   - Goal: Export the advected vector field for the pendulum / charged-particle /
-     Kepler flows as a `flow` hint (bounds + sampled field or a closed-form
-     descriptor tagged `evaluation: symbolic`) so the viewer stops hardcoding the
-     ODE (`threeScene.ts:290`, `pendulumHamiltonian`/`PENDULUM_GRAVITY` at
-     `threeScene.ts:48,220`, `henonPotential` at `threeScene.ts:1002`).
-   - Scope: `scripts/generate_*`, `engine/export/render_hints.py`.
-   - Acceptance: viewer flow reads the hint; the follow-up FE task removes the
-     hardcoded ODE/potential from `threeScene.ts`.
-   - Type: schema. Deps: BE-107. Risk: medium. Reviewer: stronger.
-   - Check: `pytest -q` + `cd viewer && npm run build`.
-
-2. **BE-111: Migrate remaining renderer hints to `render-hints/v1`**
+1. **BE-111: Migrate remaining renderer hints to `render-hints/v1`**
    - Goal: Convert the remaining generator-owned `metadata.rendererHints`
      payloads to the backend `engine.export.render_hints` builders so all new
      hints carry one schema tag and validation path.
@@ -168,7 +156,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Check: `pytest -q tests/test_manifest.py tests/test_render_hints.py` + `cd
      viewer && npm run build`.
 
-3. **BE-112: Document derived series and event metadata contract**
+2. **BE-112: Document derived series and event metadata contract**
    - Goal: Record the measured `seriesMetadata` and `metadata.events` conventions
      so frontend consumers know these channels are backend-sampled evidence, not
      recomputed physics or proof.

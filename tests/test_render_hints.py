@@ -135,6 +135,17 @@ def test_kepler_renderer_hints_match_legacy_payload_with_schema_tag() -> None:
         ],
         "flow": {
             "kind": "centralAttraction",
+            "evaluation": "symbolic",
+            "variables": ["x", "z"],
+            "components": [
+                "-mu * x / (x^2 + z^2 + softening)^exponent",
+                "-mu * z / (x^2 + z^2 + softening)^exponent",
+            ],
+            "parameters": {
+                "mu": 1.0,
+                "softening": 0.18,
+                "exponent": 1.25,
+            },
             "bounds": {
                 "x": [-flow_radius, flow_radius],
                 "z": [-flow_radius, flow_radius],

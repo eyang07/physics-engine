@@ -115,5 +115,12 @@ def test_series_survives_json_roundtrip() -> None:
     trajectory = generate_kepler_trajectory()
     payload = trajectory.to_dict()
     assert "series" in payload
-    assert set(payload["series"]) == {"H", "ell"}
+    assert set(payload["series"]) == {
+        "H",
+        "ell",
+        "kinetic_energy",
+        "potential_energy",
+    }
     assert all(isinstance(value, float) for value in payload["series"]["ell"])
+    assert all(isinstance(value, float) for value in payload["series"]["kinetic_energy"])
+    assert all(isinstance(value, float) for value in payload["series"]["potential_energy"])

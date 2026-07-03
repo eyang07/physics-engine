@@ -7,6 +7,7 @@ from typing import Sequence
 import numpy as np
 
 from engine.export import Trajectory
+from engine.export.render_hints import bounds, flow, renderer_hints
 from scripts.example_specs import PENDULUM
 from scripts.generation import (
     generate_lagrangian_trajectory,
@@ -14,6 +15,19 @@ from scripts.generation import (
     write_trajectory_outputs,
 )
 from systems.pendulum import build_system
+
+
+def pendulum_renderer_hints(*, gravity: float) -> dict[str, object]:
+    return renderer_hints(
+        flow=flow(
+            "pendulumHamiltonian",
+            bounds=bounds(x=(-2.9, 2.9), z=(-3.05, 3.05)),
+            evaluation="symbolic",
+            variables=("theta", "p_theta"),
+            components=("p_theta", "-g * sin(theta)"),
+            parameters={"g": gravity},
+        )
+    )
 
 
 def generate_pendulum_trajectory(
@@ -42,6 +56,7 @@ def generate_pendulum_trajectory(
     )
     assert trajectory.series is not None
     metadata = dict(trajectory.metadata or {})
+    metadata["rendererHints"] = pendulum_renderer_hints(gravity=gravity)
     metadata["potentialPlots"] = [
         potential_plot_metadata(
             name="pendulum_potential",

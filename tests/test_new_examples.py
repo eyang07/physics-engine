@@ -111,6 +111,8 @@ def test_charged_particle_generated_motion_conserves_speed_and_z_velocity():
     hints = trajectory.metadata["rendererHints"]
     assert hints["referenceGeometry"][0]["kind"] == "magneticField"
     assert hints["flow"]["kind"] == "magneticRotation"
+    assert hints["flow"]["evaluation"] == "symbolic"
+    assert hints["flow"]["parameters"] == {"omega": 1.0}
 
 
 def test_new_example_scripts_write_primary_and_viewer_outputs(tmp_path):

@@ -32,6 +32,11 @@ def test_generated_pendulum_trajectory_has_small_energy_drift():
 
     assert trajectory.state_names == ("theta", "theta_dot")
     assert np.max(np.abs(energy - energy[0])) < 1e-7
+    assert trajectory.metadata is not None
+    flow = trajectory.metadata["rendererHints"]["flow"]
+    assert flow["kind"] == "pendulumHamiltonian"
+    assert flow["evaluation"] == "symbolic"
+    assert flow["parameters"] == {"g": 9.81}
 
 
 def test_gallery_pendulum_is_pure_physics():

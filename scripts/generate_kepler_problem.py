@@ -18,7 +18,11 @@ from scripts.generation import (
 from systems.kepler_problem import build_system
 
 
-def kepler_renderer_hints(states: np.ndarray) -> dict[str, object]:
+def kepler_renderer_hints(
+    states: np.ndarray,
+    *,
+    gravitational_parameter: float = 1.0,
+) -> dict[str, object]:
     """Return scene metadata that describes how to frame the rendered orbit."""
 
     x = states[:, 4]
@@ -54,6 +58,17 @@ def kepler_renderer_hints(states: np.ndarray) -> dict[str, object]:
         flow=flow(
             "centralAttraction",
             bounds=bounds(x=(-flow_radius, flow_radius), z=(-flow_radius, flow_radius)),
+            evaluation="symbolic",
+            variables=("x", "z"),
+            components=(
+                "-mu * x / (x^2 + z^2 + softening)^exponent",
+                "-mu * z / (x^2 + z^2 + softening)^exponent",
+            ),
+            parameters={
+                "mu": gravitational_parameter,
+                "softening": 0.18,
+                "exponent": 1.25,
+            },
         ),
     )
 
@@ -139,7 +154,10 @@ def generate_kepler_trajectory(
         ),
     )
     metadata = dict(trajectory.metadata or {})
-    metadata["rendererHints"] = kepler_renderer_hints(trajectory.states)
+    metadata["rendererHints"] = kepler_renderer_hints(
+        trajectory.states,
+        gravitational_parameter=gravitational_parameter,
+    )
     potential_plot, orbit_classification = kepler_effective_potential_plot(
         trajectory=trajectory,
         mass=mass,

@@ -12,7 +12,13 @@ from scripts.generation import generate_lagrangian_trajectory, write_trajectory_
 from systems.charged_particle import build_uniform_magnetic_field_system
 
 
-def charged_particle_renderer_hints(states: np.ndarray) -> dict[str, object]:
+def charged_particle_renderer_hints(
+    states: np.ndarray,
+    *,
+    mass: float,
+    charge: float,
+    magnetic_field_z: float,
+) -> dict[str, object]:
     """Return renderer metadata for the magnetic-field scene."""
 
     x = states[:, 0]
@@ -44,6 +50,12 @@ def charged_particle_renderer_hints(states: np.ndarray) -> dict[str, object]:
         ],
         "flow": {
             "kind": "magneticRotation",
+            "evaluation": "symbolic",
+            "variables": ["x", "z"],
+            "components": ["-omega * z", "omega * x"],
+            "parameters": {
+                "omega": abs(charge * magnetic_field_z / mass),
+            },
             "bounds": {
                 "x": [-x_extent, x_extent],
                 "z": [-y_extent, y_extent],
@@ -82,7 +94,12 @@ def generate_charged_particle_trajectory(
         },
     )
     metadata = dict(trajectory.metadata or {})
-    metadata["rendererHints"] = charged_particle_renderer_hints(trajectory.states)
+    metadata["rendererHints"] = charged_particle_renderer_hints(
+        trajectory.states,
+        mass=mass,
+        charge=charge,
+        magnetic_field_z=magnetic_field_z,
+    )
     return Trajectory.from_arrays(
         time=trajectory.time,
         states=trajectory.states,

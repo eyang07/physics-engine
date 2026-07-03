@@ -143,6 +143,12 @@ def test_kepler_generated_motion_conserves_energy_and_angular_momentum():
     assert hints["camera"]["position"][1] > 0
     assert hints["referenceGeometry"][0]["kind"] == "centralBody"
     assert hints["flow"]["kind"] == "centralAttraction"
+    assert hints["flow"]["evaluation"] == "symbolic"
+    assert hints["flow"]["parameters"] == {
+        "mu": 1.0,
+        "softening": 0.18,
+        "exponent": 1.25,
+    }
     classification = trajectory.metadata["orbitClassification"]
     assert classification["classification"] == "bound"
     assert {record["name"] for record in trajectory.metadata["seriesMetadata"]} == {

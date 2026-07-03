@@ -46,6 +46,10 @@ export type RendererHints = {
   referenceGeometry?: ReferenceGeometryHint[];
   flow?: {
     kind?: string;
+    evaluation?: string;
+    variables?: string[];
+    components?: string[];
+    parameters?: Record<string, number>;
     bounds?: AxisBounds;
   };
   transform?: {
@@ -209,6 +213,23 @@ function isBounds(value: unknown): value is AxisBounds {
       range.length === 2 &&
       range.every((item) => typeof item === "number"),
   );
+}
+
+function stringArray(value: unknown): string[] | undefined {
+  return Array.isArray(value) && value.every((item) => typeof item === "string")
+    ? value
+    : undefined;
+}
+
+function numericParameters(value: unknown): Record<string, number> | undefined {
+  if (!value || typeof value !== "object") {
+    return undefined;
+  }
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (!entries.every((entry): entry is [string, number] => typeof entry[1] === "number")) {
+    return undefined;
+  }
+  return Object.fromEntries(entries);
 }
 
 function referenceGeometryHint(value: unknown): ReferenceGeometryHint | null {
@@ -1255,6 +1276,10 @@ export function rendererHints(trajectory: Trajectory): RendererHints {
       : undefined,
     flow: {
       kind: typeof flow.kind === "string" ? flow.kind : undefined,
+      evaluation: typeof flow.evaluation === "string" ? flow.evaluation : undefined,
+      variables: stringArray(flow.variables),
+      components: stringArray(flow.components),
+      parameters: numericParameters(flow.parameters),
       bounds: isBounds(flow.bounds) ? flow.bounds : undefined,
     },
     transform: {
