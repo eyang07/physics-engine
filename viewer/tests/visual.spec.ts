@@ -593,4 +593,77 @@ for (const viewport of [
     }
   });
 
+  // FE-076: obligation table renders rows derived from deriveObligationStanding;
+  // clicking a row selects it, emphasises its marker on the figure (canvas stays
+  // non-blank), and drone-obstacle-keepout-violation shows "violated (sampled)".
+  test(`verification obligation table selection links to figure at ${viewport.name}`, async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto("/");
+    await page.waitForSelector("#systemsDomain.domain--active");
+
+    await page.locator("#domainVerification").click();
+    await page.waitForSelector(".v-docket-rail", { timeout: 10_000 });
+    await page.waitForSelector(".v-obl-table", { timeout: 10_000 });
+    await page.waitForTimeout(400);
+
+    // Row count must be > 0 for the first loaded problem.
+    const rows = page.locator(".v-obl-row");
+    expect(await rows.count()).toBeGreaterThan(0);
+
+    // Clicking a row selects it (aria-expanded="true") and marks it selected.
+    const firstRow = rows.first();
+    await firstRow.click();
+    await expect(firstRow).toHaveAttribute("aria-expanded", "true");
+    await expect(firstRow).toHaveClass(/v-obl-row--selected/);
+    await page.waitForTimeout(100);
+    await expectCanvasNonBlank(page, ".v-state-space__canvas");
+    await page.screenshot({ path: testInfo.outputPath(`${viewport.name}-obligation-selected.png`) });
+
+    // Clicking again deselects.
+    await firstRow.click();
+    await expect(firstRow).toHaveAttribute("aria-expanded", "false");
+
+    // Navigate to drone-obstacle-keepout-violation; badge must read "violated (sampled)".
+    await page.locator(".v-docket-item").filter({ hasText: "drone obstacle keepout violation" }).click();
+    await page.waitForSelector(".v-obl-table", { timeout: 6_000 });
+    await page.waitForTimeout(200);
+    const violatedBadge = page.locator(".v-obl-row__badge--violated");
+    await expect(violatedBadge).toHaveText("violated (sampled)");
+    // Row count must match counts.obligations = 2 for this problem.
+    await expect(page.locator(".v-obl-row")).toHaveCount(2);
+    await page.screenshot({ path: testInfo.outputPath(`${viewport.name}-obligation-violation.png`) });
+  });
+
+  // FE-075: state-space figure renders non-blank for all 12 verification problems.
+  // The 200-pixel threshold is validated against drone-obstacle-keepout-violation,
+  // the sparsest problem (9-point rollout), which still passes due to region washes.
+  test(`verification state-space figures non-blank for all problems at ${viewport.name}`, async ({ page }, testInfo) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto("/");
+    await page.waitForSelector("#systemsDomain.domain--active");
+
+    await page.locator("#domainVerification").click();
+    await page.waitForSelector(".v-docket-rail", { timeout: 10000 });
+    await page.waitForSelector(".v-masthead", { timeout: 8000 });
+    await page.waitForSelector(".v-state-space__canvas", { timeout: 8000 });
+    await page.waitForTimeout(600);
+
+    const docketItems = page.locator(".v-docket-item");
+    const count = await docketItems.count();
+
+    for (let i = 0; i < count; i++) {
+      await docketItems.nth(i).click();
+      await page.waitForSelector(".v-state-space__canvas", { timeout: 6000 });
+      // Allow up to two rAF frames for the ResizeObserver + clock to draw.
+      await page.waitForTimeout(200);
+      await expectCanvasNonBlank(page, ".v-state-space__canvas");
+      const name = await docketItems.nth(i).locator(".v-docket-item__name").textContent();
+      await page.screenshot({
+        path: testInfo.outputPath(`${viewport.name}-verification-${String(i).padStart(2, "0")}-${(name ?? "problem").replace(/\s+/g, "-")}.png`),
+      });
+    }
+  });
+
 }
