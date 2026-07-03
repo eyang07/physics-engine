@@ -7,6 +7,7 @@ from typing import Sequence
 import numpy as np
 
 from engine.export import SCALAR_FIELD_HINT, Trajectory
+from engine.export.render_hints import renderer_hints
 from scripts.generation import write_trajectory_outputs
 from systems.scalar_field_density import build_system
 
@@ -16,6 +17,15 @@ DEFAULT_PARAMETERS = {
     "k": 1.25,
     "m": 1.0,
 }
+
+
+def scalar_field_density_renderer_hints() -> dict[str, object]:
+    return renderer_hints(
+        fieldSurface="trajectory.metadata.fields.fieldConfiguration",
+        stressEnergyResidual=(
+            "trajectory.metadata.diagnostics.stressEnergyConservation"
+        ),
+    )
 
 
 def _field_surface_payload(
@@ -88,12 +98,7 @@ def generate_scalar_field_density(
         "diagnostics": {
             "stressEnergyConservation": residual_payload,
         },
-        "rendererHints": {
-            "fieldSurface": "trajectory.metadata.fields.fieldConfiguration",
-            "stressEnergyResidual": (
-                "trajectory.metadata.diagnostics.stressEnergyConservation"
-            ),
-        },
+        "rendererHints": scalar_field_density_renderer_hints(),
     }
     return Trajectory.from_arrays(
         time=time,

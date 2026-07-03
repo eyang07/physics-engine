@@ -8,6 +8,7 @@ import numpy as np
 
 from engine.export import Trajectory
 from engine.export.manifest import ParameterVariant
+from engine.export.render_hints import renderer_hints
 from scripts.example_specs import DOUBLE_PENDULUM
 from scripts.generation import (
     generate_lagrangian_trajectory,
@@ -35,12 +36,12 @@ def double_pendulum_embedding(
 
 def double_pendulum_renderer_hints(length1: float, length2: float) -> dict[str, object]:
     radius = length1 + length2
-    return {
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "x": [-radius, radius],
             "y": [-radius, radius],
         },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "pivot",
                 "position": [0.0, 0.0],
@@ -50,7 +51,7 @@ def double_pendulum_renderer_hints(length1: float, length2: float) -> dict[str, 
                 "lengths": [length1, length2],
             },
         ],
-    }
+    )
 
 
 def generate_double_pendulum_trajectory(

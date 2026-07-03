@@ -12,6 +12,7 @@ from engine.dynamics import (
     schwarzschild_equatorial_metric,
 )
 from engine.export import Trajectory
+from engine.export.render_hints import renderer_hints
 from engine.numerics import integrate_fixed_step
 from scripts.generation import invariant_residual_records, write_trajectory_outputs
 from systems.schwarzschild import (
@@ -36,17 +37,17 @@ from systems.schwarzschild import (
 def schwarzschild_renderer_hints(states: np.ndarray, *, schwarzschild_radius: float) -> dict[str, object]:
     positions = states[:, 6:8]
     extent = float(max(np.max(np.abs(positions)), 4.0 * schwarzschild_radius))
-    return {
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "x": [-extent, extent],
             "y": [0.0, 0.0],
             "z": [-extent, extent],
         },
-        "camera": {
+        camera={
             "position": [1.25 * extent, 0.9 * extent, 1.5 * extent],
             "target": [0.0, 0.0, 0.0],
         },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "eventHorizon",
                 "radius": schwarzschild_radius,
@@ -56,7 +57,7 @@ def schwarzschild_renderer_hints(states: np.ndarray, *, schwarzschild_radius: fl
                 "radius": 1.5 * schwarzschild_radius,
             },
         ],
-    }
+    )
 
 
 def _potential_plot(

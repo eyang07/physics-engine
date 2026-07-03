@@ -10,6 +10,7 @@ import sympy as sp
 from engine.dynamics import finite_time_lyapunov
 from engine.export import Trajectory
 from engine.export.manifest import ParameterVariant
+from engine.export.render_hints import renderer_hints
 from engine.numerics import integrate_adaptive
 from scripts.example_specs import LORENZ
 from scripts.generation import (
@@ -45,21 +46,21 @@ def lorenz_renderer_hints(states: np.ndarray) -> dict[str, object]:
     transformed_min = (scene_min - center) * scale
     transformed_max = (scene_max - center) * scale
 
-    return {
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "x": [float(transformed_min[0]), float(transformed_max[0])],
             "y": [float(transformed_min[1]), float(transformed_max[1])],
             "z": [float(transformed_min[2]), float(transformed_max[2])],
         },
-        "camera": {
+        camera={
             "position": [3.0, 2.05, 4.4],
             "target": [0.0, 0.05, 0.0],
         },
-        "transform": {
+        transform={
             "center": [float(center[0]), float(center[1]), float(center[2])],
             "scale": scale,
         },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "guideRings",
                 "radius": float(max(size[0], size[2]) * scale * 0.36),
@@ -71,7 +72,7 @@ def lorenz_renderer_hints(states: np.ndarray) -> dict[str, object]:
                 "radius": 0.04,
             },
         ],
-    }
+    )
 
 
 def generate_lorenz_trajectory(

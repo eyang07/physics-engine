@@ -7,6 +7,7 @@ from typing import Sequence
 import numpy as np
 
 from engine.export import Trajectory
+from engine.export.render_hints import renderer_hints
 from engine.mechanics import (
     InertiaTensor,
     angular_momentum_magnitude,
@@ -76,13 +77,13 @@ def rigid_body_geometry(inertia: InertiaTensor, angular_velocity: np.ndarray) ->
 
 
 def free_rigid_body_renderer_hints() -> dict[str, object]:
-    return {
-        "kind": "rigid-body-polhode",
-        "geometry": "rigidBodyGeometry",
-        "state": "angularVelocity",
-        "orientation": "trajectory.orientation",
-        "invariantRigor": "measured",
-    }
+    return renderer_hints(
+        kind="rigid-body-polhode",
+        geometry="rigidBodyGeometry",
+        state="angularVelocity",
+        orientation="trajectory.orientation",
+        invariantRigor="measured",
+    )
 
 
 def generate_free_rigid_body_trajectory(

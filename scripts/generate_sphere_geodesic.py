@@ -7,6 +7,7 @@ from typing import Sequence
 import numpy as np
 
 from engine.export import Trajectory
+from engine.export.render_hints import renderer_hints
 from scripts.example_specs import SPHERE_GEODESIC
 from scripts.generation import generate_lagrangian_trajectory, write_trajectory_outputs
 from systems.sphere_geodesic import build_system
@@ -25,17 +26,17 @@ def embed_sphere(radius: float, theta: np.ndarray, phi: np.ndarray) -> np.ndarra
 def sphere_renderer_hints(radius: float) -> dict[str, object]:
     """Return renderer metadata for the sphere scene."""
 
-    return {
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "x": [-radius, radius],
             "y": [-radius, radius],
             "z": [-radius, radius],
         },
-        "camera": {
+        camera={
             "position": [2.5 * radius, 1.6 * radius, 3.2 * radius],
             "target": [0.0, 0.0, 0.0],
         },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "sphere",
                 "radius": radius,
@@ -45,7 +46,7 @@ def sphere_renderer_hints(radius: float) -> dict[str, object]:
                 "position": [0.0, 1.28 * radius, 0.0],
             },
         ],
-    }
+    )
 
 
 def generate_sphere_geodesic_trajectory(

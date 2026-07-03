@@ -7,6 +7,7 @@ from typing import Sequence
 import numpy as np
 
 from engine.export import Trajectory
+from engine.export.render_hints import renderer_hints
 from scripts.example_specs import UNIFORM_GRAVITY
 from scripts.generation import (
     generate_lagrangian_trajectory,
@@ -21,17 +22,17 @@ def uniform_gravity_renderer_hints(states: np.ndarray) -> dict[str, object]:
 
     scene_x = states[:, 0] - 0.9
     scene_y = states[:, 1] * 0.42 - 0.65
-    return {
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "x": [float(scene_x.min()), float(scene_x.max())],
             "y": [float(scene_y.min()), float(scene_y.max())],
             "z": [0.0, 0.0],
         },
-        "camera": {
+        camera={
             "position": [2.65, 1.65, 3.25],
             "target": [0.25, 0.1, 0.0],
         },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "groundPlane",
                 "scale": [3.8, 1.4, 1.0],
@@ -42,14 +43,14 @@ def uniform_gravity_renderer_hints(states: np.ndarray) -> dict[str, object]:
                 "length": 0.42,
             },
         ],
-        "flow": {
+        flow={
             "kind": "uniformGravity",
             "bounds": {
                 "x": [-1.45, 1.95],
                 "z": [-0.56, 1.1],
             },
         },
-    }
+    )
 
 
 def generate_uniform_gravity_trajectory(

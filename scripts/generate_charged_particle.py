@@ -7,6 +7,7 @@ from typing import Sequence
 import numpy as np
 
 from engine.export import Trajectory
+from engine.export.render_hints import renderer_hints
 from scripts.example_specs import CHARGED_PARTICLE
 from scripts.generation import generate_lagrangian_trajectory, write_trajectory_outputs
 from systems.charged_particle import build_uniform_magnetic_field_system
@@ -29,17 +30,17 @@ def charged_particle_renderer_hints(
     z_min = float(min(z.min(), -1.05))
     z_max = float(max(z.max(), 1.05))
 
-    return {
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "x": [float(x.min()), float(x.max())],
             "y": [z_min, z_max],
             "z": [float(y.min()), float(y.max())],
         },
-        "camera": {
+        camera={
             "position": [3.0, 2.0, 3.4],
             "target": [0.0, 0.0, 0.0],
         },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "magneticField",
                 "radii": [0.86],
@@ -48,7 +49,7 @@ def charged_particle_renderer_hints(
                 "end": [0.0, 1.05, 0.0],
             }
         ],
-        "flow": {
+        flow={
             "kind": "magneticRotation",
             "evaluation": "symbolic",
             "variables": ["x", "z"],
@@ -61,7 +62,7 @@ def charged_particle_renderer_hints(
                 "z": [-y_extent, y_extent],
             },
         },
-    }
+    )
 
 
 def generate_charged_particle_trajectory(

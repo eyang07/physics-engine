@@ -145,18 +145,7 @@ BE-109, BE-110) follow once their dependencies land.
 
 ## Backend Queue
 
-1. **BE-111: Migrate remaining renderer hints to `render-hints/v1`**
-   - Goal: Convert the remaining generator-owned `metadata.rendererHints`
-     payloads to the backend `engine.export.render_hints` builders so all new
-     hints carry one schema tag and validation path.
-   - Scope: `scripts/generate_*`, `engine/export/render_hints.py`, `tests/`.
-   - Acceptance: migrated hints preserve their existing payload shape aside from
-     the intentional schema tag; representative tests cover every hint kind.
-   - Type: schema. Deps: BE-107, BE-110. Risk: medium. Reviewer: stronger.
-   - Check: `pytest -q tests/test_manifest.py tests/test_render_hints.py` + `cd
-     viewer && npm run build`.
-
-2. **BE-112: Document derived series and event metadata contract**
+1. **BE-112: Document derived series and event metadata contract**
    - Goal: Record the measured `seriesMetadata` and `metadata.events` conventions
      so frontend consumers know these channels are backend-sampled evidence, not
      recomputed physics or proof.

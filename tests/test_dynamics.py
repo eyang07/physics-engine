@@ -108,8 +108,9 @@ def test_lorenz_export_metadata_and_series() -> None:
     assert lyapunov["finalEstimate"] == trajectory.series["ftle"][-1]
     hints = assert_renderer_hint_keys(
         metadata,
-        {"bounds", "camera", "transform", "referenceGeometry"},
+        {"schemaVersion", "bounds", "camera", "transform", "referenceGeometry"},
     )
+    assert hints["schemaVersion"] == "render-hints/v1"
     assert hints["transform"]["scale"] > 0
     assert hints["referenceGeometry"][0]["kind"] == "guideRings"
     assert hints["referenceGeometry"][1]["kind"] == "fixedPointMarkers"
@@ -173,7 +174,7 @@ def test_lorenz_variant_generation_matches_manifest(tmp_path) -> None:
         assert lyapunov["localGrowthSeries"] == "lyapunov_local_growth"
         assert_renderer_hint_keys(
             metadata,
-            {"bounds", "camera", "transform", "referenceGeometry"},
+            {"schemaVersion", "bounds", "camera", "transform", "referenceGeometry"},
         )
         assert trajectory.states.shape[1] == 3
         assert trajectory.series is not None

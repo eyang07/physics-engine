@@ -7,6 +7,7 @@ import sympy as sp
 
 from engine.dynamics import FirstOrderSystem
 from engine.electrodynamics import electromagnetic_invariants, lorentz_force_system
+from engine.export.render_hints import renderer_hints
 from engine.relativity import ProperTimeWorldline
 
 
@@ -165,20 +166,13 @@ def spacetime_renderer_hints(states: Sequence[Sequence[float]]) -> dict[str, obj
     extent = float(max(np.max(np.abs(x1)), np.max(np.abs(x2)), 1.0))
     z_min = float(min(np.min(x3), -1.0))
     z_max = float(max(np.max(x3), 1.0))
-    return {
-        "diagram": "covariant-em-general-charged-particle",
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "x": [-extent, extent],
             "y": [-extent, extent],
             "z": [z_min, z_max],
         },
-        "axes": {
-            "space": ["x1", "x2", "x3"],
-            "momentum": ["p_x1", "p_x2", "p_x3"],
-            "parameter": "tau",
-            "coordinateTime": "x0",
-        },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "uniformElectricField",
                 "source": "trajectory.metadata.fields.electric",
@@ -188,7 +182,14 @@ def spacetime_renderer_hints(states: Sequence[Sequence[float]]) -> dict[str, obj
                 "source": "trajectory.metadata.fields.magnetic",
             },
         ],
-    }
+        diagram="covariant-em-general-charged-particle",
+        axes={
+            "space": ["x1", "x2", "x3"],
+            "momentum": ["p_x1", "p_x2", "p_x3"],
+            "parameter": "tau",
+            "coordinateTime": "x0",
+        },
+    )
 
 
 def worldline_payload(

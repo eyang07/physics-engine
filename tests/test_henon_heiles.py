@@ -75,8 +75,9 @@ def test_henon_heiles_generated_energy_and_potential_surface() -> None:
     assert first_point["extra"]["p_x"] == first_point["coordinates"]["x_dot"]
     hints = assert_renderer_hint_keys(
         metadata,
-        {"bounds", "camera", "flow", "referenceGeometry"},
+        {"schemaVersion", "bounds", "camera", "flow", "referenceGeometry"},
     )
+    assert hints["schemaVersion"] == "render-hints/v1"
     assert hints["referenceGeometry"][0]["kind"] == "potentialSurface"
     assert hints["flow"]["kind"] == "potentialGradient"
     assert set(hints["bounds"]) == {"x", "y", "z"}

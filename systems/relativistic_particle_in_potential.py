@@ -6,6 +6,7 @@ import numpy as np
 import sympy as sp
 
 from engine.dynamics import FirstOrderSystem
+from engine.export.render_hints import renderer_hints
 from engine.mechanics.coordinates import coordinate_symbols, momentum_symbol, time_symbol
 
 
@@ -217,18 +218,12 @@ def spacetime_renderer_hints(states: Sequence[Sequence[float]]) -> dict[str, obj
     x1 = state_array[:, 1]
     spatial_extent = float(max(np.max(np.abs(x1)), 1.0))
     time_extent = float(max(np.max(x0), 1.0))
-    return {
-        "diagram": "minkowski-1-plus-1-potential",
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "time": [0.0, time_extent],
             "x": [-spatial_extent, spatial_extent],
         },
-        "axes": {
-            "time": "x0",
-            "space": ["x1"],
-            "parameter": "t",
-        },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "lightCone",
                 "apex": [0.0, 0.0],
@@ -239,7 +234,13 @@ def spacetime_renderer_hints(states: Sequence[Sequence[float]]) -> dict[str, obj
                 "potential": "V(x1) = k x1^2 / 2",
             },
         ],
-    }
+        diagram="minkowski-1-plus-1-potential",
+        axes={
+            "time": "x0",
+            "space": ["x1"],
+            "parameter": "t",
+        },
+    )
 
 
 def worldline_payload(

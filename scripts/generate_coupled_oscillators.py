@@ -7,10 +7,21 @@ from typing import Sequence
 import numpy as np
 
 from engine.export import Trajectory
+from engine.export.render_hints import renderer_hints
 from engine.mechanics import normal_modes
 from scripts.example_specs import COUPLED_OSCILLATORS
 from scripts.generation import generate_lagrangian_trajectory, write_trajectory_outputs
 from systems.coupled_oscillators import build_system
+
+
+def coupled_oscillator_renderer_hints(body_count: int) -> dict[str, object]:
+    return renderer_hints(
+        kind="normal-mode-chain",
+        bodyCount=body_count,
+        equilibriumPositions=[
+            float(index) for index in np.linspace(-1.5, 1.5, body_count)
+        ],
+    )
 
 
 def coupled_mode_metadata(mass: float, spring_constant: float) -> dict[str, object]:
@@ -51,14 +62,7 @@ def generate_coupled_oscillator_trajectory(
             "mass": mass,
             "springConstant": spring_constant,
             "normalModes": coupled_mode_metadata(mass, spring_constant),
-            "rendererHints": {
-                "kind": "normal-mode-chain",
-                "bodyCount": len(coordinate_names),
-                "equilibriumPositions": [
-                    float(index)
-                    for index in np.linspace(-1.5, 1.5, len(coordinate_names))
-                ],
-            },
+            "rendererHints": coupled_oscillator_renderer_hints(len(coordinate_names)),
         },
     )
 

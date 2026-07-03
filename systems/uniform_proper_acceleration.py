@@ -6,6 +6,7 @@ import numpy as np
 import sympy as sp
 
 from engine.dynamics import FirstOrderSystem
+from engine.export.render_hints import renderer_hints
 from engine.relativity import MinkowskiMetric, ProperTimeWorldline
 
 
@@ -139,18 +140,12 @@ def spacetime_renderer_hints(
     x1 = state_array[:, 1]
     time_extent = float(max(np.max(x0), 1.0))
     spatial_max = float(max(np.max(x1), 1.0 / acceleration))
-    return {
-        "diagram": "minkowski-1-plus-1-hyperbola",
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "time": [0.0, time_extent],
             "x": [0.0, spatial_max],
         },
-        "axes": {
-            "time": "x0",
-            "space": ["x1"],
-            "parameter": "tau",
-        },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "lightCone",
                 "apex": [0.0, 0.0],
@@ -162,7 +157,13 @@ def spacetime_renderer_hints(
                 "equation": "(x1 + 1/a)^2 - x0^2 = 1/a^2",
             },
         ],
-    }
+        diagram="minkowski-1-plus-1-hyperbola",
+        axes={
+            "time": "x0",
+            "space": ["x1"],
+            "parameter": "tau",
+        },
+    )
 
 
 def worldline_payload(

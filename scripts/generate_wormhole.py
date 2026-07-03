@@ -9,6 +9,7 @@ import sympy as sp
 
 from engine.export import Trajectory
 from engine.export.manifest import ParameterVariant
+from engine.export.render_hints import renderer_hints
 from engine.numerics import integrate_fixed_step
 from scripts.generation import (
     invariant_residual_records,
@@ -178,23 +179,23 @@ def _potential_plot(
 def _renderer_hints(states: np.ndarray, *, throat_radius: float) -> dict[str, object]:
     positions = states[:, 6:9]
     extent = float(max(np.max(np.abs(positions)), 2.0 * throat_radius))
-    return {
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "x": [-extent, extent],
             "y": [-extent, extent],
             "z": [float(np.min(positions[:, 2])), float(np.max(positions[:, 2]))],
         },
-        "camera": {
+        camera={
             "position": [1.4 * extent, -1.6 * extent, 0.8 * extent],
             "target": [0.0, 0.0, 0.0],
         },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "wormholeThroat",
                 "radius": throat_radius,
             }
         ],
-    }
+    )
 
 
 def _throat_traversal(time: np.ndarray, intrinsic_states: np.ndarray) -> dict[str, object]:

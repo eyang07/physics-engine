@@ -8,6 +8,7 @@ import numpy as np
 import sympy as sp
 
 from engine.export import Trajectory
+from engine.export.render_hints import renderer_hints
 from engine.numerics import integrate_fixed_step
 from scripts.generation import invariant_residual_records, write_trajectory_outputs
 from systems.surface_geodesic import (
@@ -106,19 +107,19 @@ def _renderer_hints(surface: SurfaceOfRevolution, positions: np.ndarray) -> dict
     }
     center = [float(value) for value in np.mean(positions, axis=0)]
     span = max(bounds[axis][1] - bounds[axis][0] for axis in ("x", "y", "z"))
-    return {
-        "bounds": bounds,
-        "camera": {
+    return renderer_hints(
+        bounds=bounds,
+        camera={
             "position": [center[0] + 1.4 * span, center[1] - 1.6 * span, center[2] + span],
             "target": center,
         },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "surfaceOfRevolution",
                 "family": surface.family,
             }
         ],
-    }
+    )
 
 
 def _mesh_axes(

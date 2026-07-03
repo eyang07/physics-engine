@@ -9,6 +9,7 @@ import numpy as np
 
 from engine.export import Trajectory
 from engine.export.manifest import ParameterVariant
+from engine.export.render_hints import renderer_hints
 from engine.numerics import integrate_fixed_step
 from scripts.example_specs import N_BODY_GRAVITY
 from scripts.generation import (
@@ -139,16 +140,16 @@ def n_body_renderer_hints(states: np.ndarray, body_count: int) -> dict[str, obje
     center = (minimum + maximum) / 2
     span = maximum - minimum
     radius = float(max(span.max() / 2, 1.0))
-    return {
-        "kind": "n-body-orbits",
-        "centerOfMassFrame": True,
-        "bodyCount": body_count,
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "x": [float(center[0] - radius), float(center[0] + radius)],
             "y": [float(center[1] - radius), float(center[1] + radius)],
         },
-        "bodyColors": ["primary", "secondary", "accent"][:body_count],
-    }
+        kind="n-body-orbits",
+        centerOfMassFrame=True,
+        bodyCount=body_count,
+        bodyColors=["primary", "secondary", "accent"][:body_count],
+    )
 
 
 def generate_n_body_trajectory(

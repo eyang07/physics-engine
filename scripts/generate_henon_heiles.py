@@ -8,6 +8,7 @@ import numpy as np
 
 from engine.dynamics import FirstOrderSystem, finite_time_lyapunov, poincare_section_crossings
 from engine.export import Trajectory
+from engine.export.render_hints import renderer_hints
 from scripts.example_specs import HENON_HEILES
 from scripts.generation import generate_lagrangian_trajectory, write_trajectory_outputs
 from systems.henon_heiles import build_system
@@ -26,31 +27,31 @@ def henon_renderer_hints(grid_x: np.ndarray, grid_y: np.ndarray, potential: np.n
     y_max = float(grid_y.max())
     value_min = float(np.nanmin(potential))
     value_max = float(np.nanmax(potential))
-    return {
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "x": [x_min, x_max],
             "y": [value_min, value_max],
             "z": [y_min, y_max],
         },
-        "camera": {
+        camera={
             "position": [2.7, 1.75, 3.45],
             "target": [0.0, 0.05, 0.0],
         },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "potentialSurface",
                 "scale": [1.38, 0.95, 1.38],
                 "offset": [0.0, -0.36, 0.0],
             }
         ],
-        "flow": {
+        flow={
             "kind": "potentialGradient",
             "bounds": {
                 "x": [x_min * 0.78, x_max * 0.78],
                 "z": [y_min * 0.72, y_max * 0.72],
             },
         },
-    }
+    )
 
 
 def henon_poincare_section(

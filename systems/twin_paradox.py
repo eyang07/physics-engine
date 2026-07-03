@@ -6,6 +6,7 @@ import numpy as np
 import sympy as sp
 
 from engine.dynamics import FirstOrderSystem
+from engine.export.render_hints import renderer_hints
 from engine.relativity import ProperTimeWorldline
 
 
@@ -126,18 +127,13 @@ def twin_renderer_hints(samples: dict[str, object]) -> dict[str, object]:
     traveler = samples["traveler"]
     traveler_points = np.asarray(traveler["points"], dtype=float)
     extent = float(max(np.max(np.abs(traveler_points[:, 1])), 1.0))
-    return {
-        "diagram": "minkowski-1-plus-1-dual-worldline",
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "time": [0.0, float(coordinate_time[-1])],
             "x": [-extent, extent],
             "y": [0.0, 0.0],
         },
-        "axes": {
-            "time": "x0",
-            "space": ["x1"],
-        },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "lightCone",
                 "apex": [0.0, 0.0],
@@ -151,7 +147,12 @@ def twin_renderer_hints(samples: dict[str, object]) -> dict[str, object]:
                 ],
             },
         ],
-    }
+        diagram="minkowski-1-plus-1-dual-worldline",
+        axes={
+            "time": "x0",
+            "space": ["x1"],
+        },
+    )
 
 
 def worldline_records(samples: dict[str, object]) -> list[dict[str, object]]:

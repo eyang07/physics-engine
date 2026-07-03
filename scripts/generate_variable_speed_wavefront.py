@@ -15,6 +15,7 @@ from engine.dynamics import (
     wavefront_surface_payload,
 )
 from engine.export import Trajectory
+from engine.export.render_hints import renderer_hints
 from systems.variable_speed_wavefront import build_system, wave_speed
 
 
@@ -46,24 +47,24 @@ def wavefront_renderer_hints(
 ) -> dict[str, object]:
     viewport_x = [float(x0 - 0.25), float(-x0 + 0.35)]
     viewport_y = [float(y_span[0] - 0.3), float(y_span[1] + 0.3)]
-    return {
-        "bounds": ray_bundle_coordinate_bounds(rays, coordinate_count=2),
-        "viewportBounds": {
+    return renderer_hints(
+        bounds=ray_bundle_coordinate_bounds(rays, coordinate_count=2),
+        viewport_bounds={
             "x": viewport_x,
             "y": viewport_y,
             "z": [0.0, 0.0],
         },
-        "camera": {
+        camera={
             "position": [0.0, 0.0, 6.0],
             "target": [(viewport_x[0] + viewport_x[1]) / 2, (viewport_y[0] + viewport_y[1]) / 2, 0.0],
         },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "slowSpeedLens",
                 "position": [0.0, 0.0, 0.0],
             }
         ],
-    }
+    )
 
 
 def generate_variable_speed_wavefront(

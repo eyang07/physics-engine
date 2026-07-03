@@ -7,6 +7,7 @@ import sympy as sp
 
 from engine.dynamics import FirstOrderSystem
 from engine.electrodynamics import electromagnetic_invariants, lorentz_force_system
+from engine.export.render_hints import renderer_hints
 
 
 def build_system() -> FirstOrderSystem:
@@ -175,27 +176,27 @@ def spacetime_renderer_hints(states: Sequence[Sequence[float]]) -> dict[str, obj
     extent = float(max(np.max(np.abs(x1)), np.max(np.abs(x2)), 1.0))
     z_min = float(min(np.min(x3), -1.2))
     z_max = float(max(np.max(x3), 1.2))
-    return {
-        "diagram": "covariant-em-cyclotron",
-        "bounds": {
+    return renderer_hints(
+        bounds={
             "x": [-extent, extent],
             "y": [-extent, extent],
             "z": [z_min, z_max],
         },
-        "axes": {
-            "space": ["x1", "x2", "x3"],
-            "momentum": ["p_x1", "p_x2", "p_x3"],
-            "parameter": "tau",
-            "coordinateTime": "x0",
-        },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "uniformMagneticField",
                 "direction": [0.0, 0.0, 1.0],
                 "source": "trajectory.metadata.fields.magnetic",
             }
         ],
-    }
+        diagram="covariant-em-cyclotron",
+        axes={
+            "space": ["x1", "x2", "x3"],
+            "momentum": ["p_x1", "p_x2", "p_x3"],
+            "parameter": "tau",
+            "coordinateTime": "x0",
+        },
+    )
 
 
 def worldline_payload(

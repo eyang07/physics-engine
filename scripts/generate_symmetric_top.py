@@ -7,6 +7,7 @@ from typing import Sequence
 import numpy as np
 
 from engine.export import Trajectory
+from engine.export.render_hints import renderer_hints
 from engine.mechanics import orientation_series, rotation_matrix_to_quaternion
 from scripts.example_specs import SYMMETRIC_TOP
 from scripts.generation import (
@@ -89,20 +90,20 @@ def embed_symmetry_axis(ell: float, theta: np.ndarray, phi: np.ndarray) -> np.nd
 
 
 def symmetric_top_renderer_hints(ell: float) -> dict[str, object]:
-    return {
-        "bounds": {"x": [-ell, ell], "y": [-ell, ell], "z": [-ell, ell]},
-        "camera": {
+    return renderer_hints(
+        bounds={"x": [-ell, ell], "y": [-ell, ell], "z": [-ell, ell]},
+        camera={
             "position": [2.4 * ell, 1.6 * ell, 2.6 * ell],
             "target": [0.0, 0.0, 0.0],
         },
-        "referenceGeometry": [
+        reference_geometry=[
             {
                 "kind": "rotationAxis",
                 "start": [0.0, 0.0, -1.25 * ell],
                 "end": [0.0, 0.0, 1.25 * ell],
             }
         ],
-    }
+    )
 
 
 def effective_potential_values(
