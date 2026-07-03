@@ -6,7 +6,7 @@ from typing import Sequence
 
 import numpy as np
 
-from engine.export import Trajectory
+from engine.export import Trajectory, measured_series_record
 from engine.export.render_hints import bounds, camera, reference_geometry, renderer_hints
 from scripts.example_specs import BEAD_ON_HOOP
 from scripts.generation import (
@@ -114,6 +114,13 @@ def generate_bead_on_hoop_trajectory(
     )
     assert trajectory.series is not None
     metadata = dict(trajectory.metadata or {})
+    theta = trajectory.states[:, 0]
+    theta_dot = trajectory.states[:, 1]
+    kinetic_energy = 0.5 * mass * radius**2 * theta_dot**2
+    potential_energy = (
+        -mass * gravity * radius * np.cos(theta)
+        - 0.5 * mass * radius**2 * angular_speed**2 * np.sin(theta) ** 2
+    )
     metadata["potentialPlots"] = [
         potential_plot_metadata(
             name="rotating_hoop_potential",
@@ -124,12 +131,33 @@ def generate_bead_on_hoop_trajectory(
             energy_series=trajectory.series["H"],
         )
     ]
+    metadata["seriesMetadata"] = [
+        measured_series_record(
+            name="kinetic_energy",
+            kind="energy-split",
+            label="kinetic energy",
+            description="Backend-sampled bead kinetic-energy contribution.",
+        ),
+        measured_series_record(
+            name="potential_energy",
+            kind="energy-split",
+            label="potential energy",
+            description="Backend-sampled rotating-hoop potential-energy contribution.",
+        ),
+    ]
+    series = dict(trajectory.series)
+    series.update(
+        {
+            "kinetic_energy": kinetic_energy.astype(float).tolist(),
+            "potential_energy": potential_energy.astype(float).tolist(),
+        }
+    )
     return Trajectory.from_arrays(
         time=trajectory.time,
         states=trajectory.states,
         state_names=trajectory.state_names,
         metadata=metadata,
-        series=trajectory.series,
+        series=series,
     )
 
 

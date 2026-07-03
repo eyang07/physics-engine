@@ -132,6 +132,11 @@ def test_kepler_generated_motion_conserves_energy_and_angular_momentum():
 
     assert np.max(np.abs(angular_momentum - angular_momentum[0])) < 1e-8
     assert np.max(np.abs(energy - energy[0])) < 1e-8
+    assert trajectory.series is not None
+    split = np.asarray(trajectory.series["kinetic_energy"]) + np.asarray(
+        trajectory.series["potential_energy"]
+    )
+    assert np.max(np.abs(split - np.asarray(trajectory.series["H"]))) < 1e-12
     assert trajectory.metadata is not None
     hints = trajectory.metadata["rendererHints"]
     assert hints["schemaVersion"] == "render-hints/v1"
@@ -140,6 +145,11 @@ def test_kepler_generated_motion_conserves_energy_and_angular_momentum():
     assert hints["flow"]["kind"] == "centralAttraction"
     classification = trajectory.metadata["orbitClassification"]
     assert classification["classification"] == "bound"
+    assert {record["name"] for record in trajectory.metadata["seriesMetadata"]} == {
+        "kinetic_energy",
+        "potential_energy",
+    }
+    assert all(record["rigor"] == "measured" for record in trajectory.metadata["seriesMetadata"])
     plot = trajectory.metadata["potentialPlots"][0]
     assert plot["name"] == "kepler_radial"
     assert plot["rendererHint"] == "effective-potential"

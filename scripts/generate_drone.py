@@ -10,6 +10,8 @@ from engine.export import (
     DRONE_STATE_NAMES,
     Trajectory,
     drone_systems_metadata,
+    measured_event_marker,
+    measured_series_record,
     validate_drone_systems_trajectory,
 )
 from engine.export.render_hints import bounds, camera, reference_geometry, renderer_hints
@@ -32,6 +34,72 @@ def _lift_plane_rollout_to_3d(states: np.ndarray, *, altitude: float) -> np.ndar
     q3 = np.full_like(q1, float(altitude))
     v3 = np.zeros_like(q1)
     return np.column_stack([q1, q2, q3, v1, v2, v3])
+
+
+def _sample_aligned_controls(controls: np.ndarray, *, hover_thrust: float) -> np.ndarray:
+    thrust = np.column_stack(
+        [
+            controls[:, 0],
+            controls[:, 1],
+            np.full(controls.shape[0], float(hover_thrust)),
+        ]
+    )
+    return np.vstack([thrust, thrust[-1]])
+
+
+def _safety_margin(
+    states: np.ndarray,
+    *,
+    params: DroneParams,
+    obstacle: ObstacleSpec,
+) -> np.ndarray:
+    q1 = states[:, 0]
+    q2 = states[:, 1]
+    q3 = states[:, 2]
+    cx, cy = obstacle.center
+    obstacle_margin = np.sqrt((q1 - cx) ** 2 + (q2 - cy) ** 2) - obstacle.radius
+    return np.minimum.reduce(
+        [
+            q1 - params.q1_bounds[0],
+            params.q1_bounds[1] - q1,
+            q2 - params.q2_bounds[0],
+            params.q2_bounds[1] - q2,
+            q3 - params.q3_bounds[0],
+            params.q3_bounds[1] - q3,
+            obstacle_margin,
+        ]
+    )
+
+
+def _guard_band_events(
+    *,
+    time: np.ndarray,
+    controls: np.ndarray,
+    safety_margin: np.ndarray,
+) -> list[dict[str, object]]:
+    events = []
+    for index, control in enumerate(controls[:-1]):
+        if np.linalg.norm(control[:2], ord=2) <= 0.0:
+            continue
+        events.append(
+            measured_event_marker(
+                event_id=f"guard-band-control-{index:03d}",
+                kind="guard-band-control",
+                label="guard-band control",
+                time=float(time[index]),
+                sample_index=index,
+                series="control_magnitude",
+                description=(
+                    "The backend guard-band controller applied nonzero horizontal "
+                    "corrective thrust at this sample."
+                ),
+                values={
+                    "control": control.astype(float).tolist(),
+                    "safetyMargin": float(safety_margin[index]),
+                },
+            )
+        )
+    return events
 
 
 def drone_renderer_hints(
@@ -74,7 +142,7 @@ def generate_drone_trajectory(
     *,
     params: DroneParams = DroneParams(),
     obstacle: ObstacleSpec = DEFAULT_OBSTACLE,
-    step_count: int = 16,
+    step_count: int = 32,
 ) -> Trajectory:
     rollout = horizontal_plane_rollout(
         params,
@@ -86,6 +154,12 @@ def generate_drone_trajectory(
         rollout.states,
         altitude=0.5 * (params.q3_bounds[0] + params.q3_bounds[1]),
     )
+    controls = _sample_aligned_controls(
+        rollout.controls,
+        hover_thrust=params.hover_thrust,
+    )
+    safety_margin = _safety_margin(states, params=params, obstacle=obstacle)
+    control_magnitude = np.linalg.norm(controls, axis=1)
     problem = drone_geofence_obstacle_problem(params=params, obstacle=obstacle)
     q1_min, q1_max = params.q1_bounds
     q2_min, q2_max = params.q2_bounds
@@ -110,6 +184,32 @@ def generate_drone_trajectory(
                 "ceilingBand": params.ceiling_band,
             },
             "rendererHints": drone_renderer_hints(params=params, obstacle=obstacle),
+            "seriesMetadata": [
+                measured_series_record(
+                    name="safety_margin",
+                    kind="safety-margin",
+                    label="safety margin",
+                    description=(
+                        "Minimum measured distance to the geofence walls and obstacle "
+                        "keep-out boundary; positive values are inside the exported "
+                        "safe operating region."
+                    ),
+                ),
+                measured_series_record(
+                    name="control_magnitude",
+                    kind="control-magnitude",
+                    label="control magnitude",
+                    description=(
+                        "Euclidean norm of the backend-sampled thrust command aligned "
+                        "to trajectory samples."
+                    ),
+                ),
+            ],
+            "events": _guard_band_events(
+                time=time,
+                controls=controls,
+                safety_margin=safety_margin,
+            ),
             "droneGeometry": drone_systems_metadata(
                 geofence={
                     "q1": (q1_min, q1_max),
@@ -126,6 +226,10 @@ def generate_drone_trajectory(
                 },
                 region_geometry=problem.region_geometry,
             ),
+        },
+        series={
+            "safety_margin": safety_margin.astype(float).tolist(),
+            "control_magnitude": control_magnitude.astype(float).tolist(),
         },
     )
     validate_drone_systems_trajectory(trajectory)

@@ -26,6 +26,12 @@ from engine.export.drone_systems import (
     drone_systems_metadata,
     validate_drone_systems_trajectory,
 )
+from engine.export.derived_series import (
+    DERIVED_SERIES_SCHEMA_VERSION,
+    EVENT_MARKERS_SCHEMA_VERSION,
+    measured_event_marker,
+    measured_series_record,
+)
 from engine.export.trajectory import Trajectory
 from engine.export.render_hints import (
     RENDER_HINTS_SCHEMA_VERSION,
@@ -87,8 +93,10 @@ __all__ = [
     "COMPONENT_REACHABILITY",
     "COMPONENT_TRAJECTORY",
     "Conserved",
+    "DERIVED_SERIES_SCHEMA_VERSION",
     "DRONE_STATE_NAMES",
     "DRONE_SYSTEMS_SCHEMA_VERSION",
+    "EVENT_MARKERS_SCHEMA_VERSION",
     "EffectivePotential",
     "FIELD_LINES_HINT",
     "Lens",
@@ -126,6 +134,8 @@ __all__ = [
     "drone_systems_metadata",
     "field_lines",
     "flow",
+    "measured_event_marker",
+    "measured_series_record",
     "scalar_field_grid",
     "vector_field_grid",
     "read_package",

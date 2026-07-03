@@ -157,19 +157,7 @@ BE-109, BE-110) follow once their dependencies land.
 
 ## Backend Queue
 
-1. **BE-109: Optional derived series (margin, control, energy split) + events**
-   - Goal: Let generators optionally sample safety margin (signed distance to
-     unsafe set), control-input magnitude (drone), kinetic/potential energy
-     split, and an `metadata.events` marker list (unsafe-set entry / Poincaré
-     crossing times) — all tagged `measured`, via the existing
-     `Trajectory.series` channel (no contract change needed).
-   - Scope: relevant `scripts/generate_*`, `engine/export/manifest.py` usage.
-   - Acceptance: series/events present and labeled `measured`; the viewer can draw
-     them without any TS recomputation.
-   - Type: backend. Deps: none. Risk: low–medium. Reviewer: stronger.
-   - Check: `pytest -q tests/test_manifest.py`.
-
-2. **BE-110: Export phase-flow fields as hints (retire TS-side ODEs)**
+1. **BE-110: Export phase-flow fields as hints (retire TS-side ODEs)**
    - Goal: Export the advected vector field for the pendulum / charged-particle /
      Kepler flows as a `flow` hint (bounds + sampled field or a closed-form
      descriptor tagged `evaluation: symbolic`) so the viewer stops hardcoding the
@@ -180,6 +168,27 @@ BE-109, BE-110) follow once their dependencies land.
      hardcoded ODE/potential from `threeScene.ts`.
    - Type: schema. Deps: BE-107. Risk: medium. Reviewer: stronger.
    - Check: `pytest -q` + `cd viewer && npm run build`.
+
+2. **BE-111: Migrate remaining renderer hints to `render-hints/v1`**
+   - Goal: Convert the remaining generator-owned `metadata.rendererHints`
+     payloads to the backend `engine.export.render_hints` builders so all new
+     hints carry one schema tag and validation path.
+   - Scope: `scripts/generate_*`, `engine/export/render_hints.py`, `tests/`.
+   - Acceptance: migrated hints preserve their existing payload shape aside from
+     the intentional schema tag; representative tests cover every hint kind.
+   - Type: schema. Deps: BE-107, BE-110. Risk: medium. Reviewer: stronger.
+   - Check: `pytest -q tests/test_manifest.py tests/test_render_hints.py` + `cd
+     viewer && npm run build`.
+
+3. **BE-112: Document derived series and event metadata contract**
+   - Goal: Record the measured `seriesMetadata` and `metadata.events` conventions
+     so frontend consumers know these channels are backend-sampled evidence, not
+     recomputed physics or proof.
+   - Scope: `docs/BACKEND.md`, `docs/FRONTEND.md`, `engine/export/derived_series.py`.
+   - Acceptance: docs cite the drone, Kepler, and bead examples and distinguish
+     measured overlays from certified/proved results.
+   - Type: docs/schema. Deps: BE-109. Risk: low. Reviewer: cheap.
+   - Check: docs review + `pytest -q tests/test_drone_systems.py`.
 
 ---
 

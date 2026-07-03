@@ -36,9 +36,19 @@ def test_bead_on_rotating_hoop_generated_path_stays_on_constraint():
     assert trajectory.state_names == ("theta", "theta_dot", "x", "y", "z")
     assert np.max(np.abs(radius - 1.0)) < 1e-12
     assert np.max(np.abs(z + np.cos(theta))) < 1e-12
+    assert trajectory.series is not None
+    split = np.asarray(trajectory.series["kinetic_energy"]) + np.asarray(
+        trajectory.series["potential_energy"]
+    )
+    assert np.max(np.abs(split - np.asarray(trajectory.series["H"]))) < 1e-12
     assert trajectory.metadata is not None
     assert trajectory.metadata["angular_speed"] == 4.0
     assert "potentialPlots" in trajectory.metadata
+    assert {record["name"] for record in trajectory.metadata["seriesMetadata"]} == {
+        "kinetic_energy",
+        "potential_energy",
+    }
+    assert all(record["rigor"] == "measured" for record in trajectory.metadata["seriesMetadata"])
     hints = trajectory.metadata["rendererHints"]
     assert hints["schemaVersion"] == "render-hints/v1"
     assert hints["referenceGeometry"][0]["kind"] == "constraintHoop"

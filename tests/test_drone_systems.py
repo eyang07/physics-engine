@@ -15,8 +15,13 @@ def test_drone_systems_trajectory_exports_measured_geometry() -> None:
     trajectory = generate_drone_trajectory()
 
     assert trajectory.state_names == ("q1", "q2", "q3", "v1", "v2", "v3")
-    assert trajectory.states.shape == (17, 6)
+    assert trajectory.states.shape == (33, 6)
     assert np.allclose(np.diff(trajectory.time), 0.25)
+    assert trajectory.series is not None
+    assert set(trajectory.series) == {"safety_margin", "control_magnitude"}
+    assert len(trajectory.series["safety_margin"]) == len(trajectory.time)
+    assert len(trajectory.series["control_magnitude"]) == len(trajectory.time)
+    assert min(trajectory.series["safety_margin"]) > 0.0
     assert trajectory.metadata is not None
     assert trajectory.metadata["rigor"] == "measured"
     assert trajectory.metadata["rendererHints"]["schemaVersion"] == "render-hints/v1"
@@ -26,6 +31,20 @@ def test_drone_systems_trajectory_exports_measured_geometry() -> None:
     assert trajectory.metadata["rendererHints"]["referenceGeometry"][1]["kind"] == (
         "droneObstacleCylinder"
     )
+    assert {record["name"] for record in trajectory.metadata["seriesMetadata"]} == {
+        "safety_margin",
+        "control_magnitude",
+    }
+    assert all(
+        record["rigor"] == "measured"
+        for record in trajectory.metadata["seriesMetadata"]
+    )
+    assert trajectory.metadata["events"]
+    event = trajectory.metadata["events"][0]
+    assert event["kind"] == "guard-band-control"
+    assert event["rigor"] == "measured"
+    assert event["series"] == "control_magnitude"
+    assert event["sampleIndex"] == 24
 
     geometry = trajectory.metadata["droneGeometry"]
     assert geometry["schemaVersion"] == DRONE_SYSTEMS_SCHEMA_VERSION

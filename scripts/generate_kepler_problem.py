@@ -7,7 +7,7 @@ from typing import Sequence
 import numpy as np
 
 from engine.dynamics import classify_kepler_orbit, kepler_effective_potential_values
-from engine.export import Trajectory
+from engine.export import Trajectory, measured_series_record
 from engine.export.render_hints import bounds, camera, flow, reference_geometry, renderer_hints
 from scripts.example_specs import KEPLER
 from scripts.generation import (
@@ -147,12 +147,38 @@ def generate_kepler_trajectory(
     )
     metadata["potentialPlots"] = [potential_plot]
     metadata["orbitClassification"] = orbit_classification
+    r = trajectory.states[:, 0]
+    r_dot = trajectory.states[:, 2]
+    phi_dot = trajectory.states[:, 3]
+    kinetic_energy = 0.5 * mass * (r_dot**2 + r**2 * phi_dot**2)
+    potential_energy = -gravitational_parameter * mass / r
+    metadata["seriesMetadata"] = [
+        measured_series_record(
+            name="kinetic_energy",
+            kind="energy-split",
+            label="kinetic energy",
+            description="Backend-sampled Kepler kinetic-energy contribution.",
+        ),
+        measured_series_record(
+            name="potential_energy",
+            kind="energy-split",
+            label="potential energy",
+            description="Backend-sampled Kepler potential-energy contribution.",
+        ),
+    ]
+    series = dict(trajectory.series or {})
+    series.update(
+        {
+            "kinetic_energy": kinetic_energy.astype(float).tolist(),
+            "potential_energy": potential_energy.astype(float).tolist(),
+        }
+    )
     return Trajectory.from_arrays(
         time=trajectory.time,
         states=trajectory.states,
         state_names=trajectory.state_names,
         metadata=metadata,
-        series=trajectory.series,
+        series=series,
     )
 
 
