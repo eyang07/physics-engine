@@ -141,6 +141,9 @@ export class LorenzAttractorAdapter implements SystemAdapter {
   build(ctx: AdapterContext): void {
     this.ctx = ctx;
     this.transform = lorenzTransform(ctx.data, ctx.hints);
+    // The attractor's hero angle: the old sway oscillated around -0.35; the
+    // static base framing stays now that FE-086's camera rig owns idle motion.
+    ctx.root.rotation.y = -0.35;
     ctx.root.add(makeLorenzAttractorGroup(ctx.data, this.transform, ctx.hints));
     ctx.setMotionTrail(
       ctx.data.states.map((state) => lorenzPoint(state, this.transform)),
@@ -154,7 +157,6 @@ export class LorenzAttractorAdapter implements SystemAdapter {
       return;
     }
     this.ctx.marker.position.copy(lorenzPoint(frame.state, this.transform));
-    this.ctx.root.rotation.y = -0.35 + Math.sin(frame.elapsed * 0.065) * 0.08;
   }
 
   cameraDefault(): CameraDefaultSpec {

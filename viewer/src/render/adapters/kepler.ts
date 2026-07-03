@@ -142,7 +142,6 @@ export class KeplerOrbitAdapter implements SystemAdapter {
       return;
     }
     this.ctx.marker.position.set(frame.state[4], 0, frame.state[5]);
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.08) * 0.08;
   }
 
   cameraDefault(): CameraDefaultSpec {

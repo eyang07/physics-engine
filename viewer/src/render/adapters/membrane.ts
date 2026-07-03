@@ -89,7 +89,6 @@ export class MembraneModesAdapter implements SystemAdapter {
     // Loop the exported displacement frames; a slow turntable keeps the surface
     // legible without implying any motion the data does not contain.
     this.surface?.update(frame.elapsed);
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.08) * 0.18;
   }
 
   // FE-047 — switch the membrane between its exported shape families

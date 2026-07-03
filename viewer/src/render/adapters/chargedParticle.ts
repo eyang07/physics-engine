@@ -121,7 +121,6 @@ export class ChargedParticleAdapter implements SystemAdapter {
       return;
     }
     this.ctx.marker.position.set(frame.state[0], frame.state[2] * 0.62, frame.state[1]);
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.1) * 0.08;
   }
 
   cameraDefault(): CameraDefaultSpec {

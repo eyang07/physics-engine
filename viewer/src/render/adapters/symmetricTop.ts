@@ -110,7 +110,6 @@ export class SymmetricTopAdapter implements SystemAdapter {
     const index = Math.min(Math.max(0, frame.index), orientation.quaternion.length - 1);
     this.body?.setQuaternion(orientation.quaternion[index]);
     this.ctx.marker.position.copy(topAxisTip(orientation, index, this.tipRadius));
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.08) * 0.06;
   }
 
   cameraDefault(): CameraDefaultSpec {

@@ -109,7 +109,6 @@ export class UniformGravityAdapter implements SystemAdapter {
       return;
     }
     this.ctx.marker.position.set(frame.state[0] - 0.9, frame.state[1] * 0.42 - 0.65, 0);
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.1) * 0.08;
   }
 
   cameraDefault(): CameraDefaultSpec {

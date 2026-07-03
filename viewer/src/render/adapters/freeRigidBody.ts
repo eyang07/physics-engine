@@ -136,7 +136,6 @@ export class FreeRigidBodyAdapter implements SystemAdapter {
       const qIndex = Math.min(Math.max(0, frame.index), this.orientation.quaternion.length - 1);
       this.body.setQuaternion(this.orientation.quaternion[qIndex]);
     }
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.06) * 0.05;
   }
 
   cameraDefault(): CameraDefaultSpec {

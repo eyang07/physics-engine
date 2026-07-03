@@ -47,19 +47,7 @@ BE-109, BE-110) follow once their dependencies land.
 
 ## Frontend Queue
 
-1. **FE-086: CameraRig with cinematic presets + remove sway hack**
-   - Goal: Add `render/CameraRig.ts` with named presets (`hero`, `top`, `phase`,
-     `follow`) and smooth tweened (damped) transitions; replace the per-mode
-     `this.root.rotation.y = Math.sin(elapsed…)` idle sway with an optional slow
-     auto-orbit that disables on user interaction and re-arms after idle.
-   - Scope: `viewer/src/render/CameraRig.ts` (new), `viewer/src/render/stage.ts`,
-     adapters' `cameraDefault()`.
-   - Acceptance: fit-to-system reset still works; no `root.rotation.y` sway
-     remains; preset transitions are smooth.
-   - Type: frontend. Deps: FE-080, FE-083. Risk: medium. Reviewer: stronger.
-   - Check: `cd viewer && npm run build && npm run test:visual`.
-
-2. **FE-089: Screenshot + cinematic mode**
+1. **FE-089: Screenshot + cinematic mode**
     - Goal: Add `render/capture.ts` — PNG screenshot (uses the already-set
       `preserveDrawingBuffer: true`) and an optional `MediaRecorder` WebM capture,
       plus a debug↔cinematic toggle that hides HUD/labels/controls for capture.
@@ -70,7 +58,7 @@ BE-109, BE-110) follow once their dependencies land.
     - Type: frontend. Deps: FE-082, FE-088. Risk: low. Reviewer: cheap.
     - Check: `cd viewer && npm run build` + manual.
 
-3. **FE-090: 3D drone geofence adapter (flagship)**
+2. **FE-090: 3D drone geofence adapter (flagship)**
     - Goal: Add `render/adapters/drone.ts` — geofence box + obstacle cylinder as
       translucent region meshes, the drone as a live glowing body with a trail,
       guard-band thrust arrows when firing, a per-axis safety-margin HUD, and a
@@ -87,7 +75,7 @@ BE-109, BE-110) follow once their dependencies land.
       Stretch: Tier-3 disturbance "fan" of successors, thrust glyphs, synced
       3D ↔ 2D-phase ↔ obligation selection.
 
-4. **FE-091 (DOC): Flagship demo READMEs + presentation notes**
+3. **FE-091 (DOC): Flagship demo READMEs + presentation notes**
     - Goal: Write `docs/demos/*.md` for drone / kepler / double-pendulum /
       geodesic: what each shows, MVP vs stretch, and rigor labels.
     - Scope: `docs/demos/*.md` (new), `docs/FRONTEND.md` ("Next Work" update).

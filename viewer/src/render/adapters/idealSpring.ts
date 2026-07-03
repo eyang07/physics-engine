@@ -105,7 +105,6 @@ export class IdealSpringAdapter implements SystemAdapter {
       this.dynamicSpring.geometry.dispose();
       this.dynamicSpring.geometry = new THREE.BufferGeometry().setFromPoints(points);
     }
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.08) * 0.06;
   }
 
   cameraDefault(): CameraDefaultSpec {

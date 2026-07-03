@@ -236,7 +236,6 @@ export class SurfaceGeodesicAdapter implements SystemAdapter {
       this.transportArrow.position.copy(this.transportPositions[index]);
       this.transportArrow.setDirection(this.transportVectors[index].clone().normalize());
     }
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.1) * 0.12;
   }
 
   cameraDefault(): CameraDefaultSpec {

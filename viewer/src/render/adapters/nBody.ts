@@ -116,7 +116,6 @@ export class NBodyOrbitsAdapter implements SystemAdapter {
       }
       this.trails[body]?.update(frame.index);
     }
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.05) * 0.04;
   }
 
   cameraDefault(): CameraDefaultSpec {

@@ -107,7 +107,6 @@ export class WormholeGeodesicAdapter implements SystemAdapter {
     }
     const [ix, iy, iz] = this.embeddingColumns;
     this.ctx.marker.position.set(frame.state[ix], frame.state[iy], frame.state[iz]);
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.08) * 0.1;
   }
 
   cameraDefault(): CameraDefaultSpec {

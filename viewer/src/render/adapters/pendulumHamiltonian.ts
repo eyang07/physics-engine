@@ -146,7 +146,6 @@ export class PendulumHamiltonianAdapter implements SystemAdapter {
       return;
     }
     this.ctx.marker.position.copy(pendulumPoint(frame.state[0], frame.state[1], 0.22));
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.16) * 0.08;
   }
 
   cameraDefault(): CameraDefaultSpec {

@@ -150,7 +150,6 @@ export class HenonHeilesAdapter implements SystemAdapter {
       return;
     }
     this.ctx.marker.position.copy(henonPoint(frame.state, this.ctx.data, this.ctx.hints));
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.07) * 0.07;
   }
 
   cameraDefault(): CameraDefaultSpec {

@@ -71,7 +71,6 @@ export class SphereGeodesicAdapter implements SystemAdapter {
       return;
     }
     this.ctx.marker.position.set(frame.state[4], frame.state[5], frame.state[6]);
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.12) * 0.12;
   }
 
   cameraDefault(): CameraDefaultSpec {

@@ -107,7 +107,6 @@ export class BeadHoopAdapter implements SystemAdapter {
     if (this.hoop) {
       this.hoop.rotation.y = -this.omega * frame.elapsed;
     }
-    this.ctx.root.rotation.y = Math.sin(frame.elapsed * 0.08) * 0.07;
   }
 
   cameraDefault(): CameraDefaultSpec {

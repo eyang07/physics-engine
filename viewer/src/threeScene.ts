@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Stage } from "./render/stage";
 import { Trail } from "./render/Trail";
+import { CameraRig, type CameraPreset } from "./render/CameraRig";
 import { systemAdapterFor } from "./render/adapters";
 import type { SystemAdapter } from "./render/SystemAdapter";
 import { axisRange, vectorFromTuple } from "./render/primitives";
@@ -71,9 +72,15 @@ export class ThreeScene {
   private homeMaxDistance = 9.0;
   private hasHomeCamera = false;
 
+  // FE-086: preset framing + damped transitions + idle auto-orbit (replaces
+  // the old per-mode root.rotation.y sway).
+  private readonly rig: CameraRig;
+  private readonly focusScratch = new THREE.Vector3();
+
   constructor(canvas: HTMLCanvasElement) {
     this.stage = new Stage(canvas);
     this.stage.add(this.root);
+    this.rig = new CameraRig(this.stage.camera, this.stage.controls);
 
     this.marker = new THREE.Mesh(
       new THREE.SphereGeometry(0.105, 28, 18),
@@ -170,19 +177,32 @@ export class ThreeScene {
     this.homeMinDistance = this.controls.minDistance;
     this.homeMaxDistance = this.controls.maxDistance;
     this.hasHomeCamera = true;
+    this.rig.setHome(this.homeCameraPosition, this.homeTarget);
     this.controls.update();
+  }
+
+  // FE-086 — smoothly transition to a named framing derived from the scene's
+  // hero home (used by cinematic capture and future demos).
+  goToPreset(preset: CameraPreset) {
+    this.rig.goTo(preset);
+  }
+
+  // Pause/resume the ambient idle auto-orbit (cinematic capture may pin it).
+  setAutoOrbit(on: boolean) {
+    this.rig.setAutoOrbit(on);
   }
 
   // Reapply the current scene's exported camera framing and distance bounds
   // without reloading the trajectory, leaving OrbitControls interaction intact.
+  // FE-086: the return to the hero framing is a damped rig transition now,
+  // not an instant snap.
   resetCamera() {
     if (!this.hasHomeCamera) {
       return;
     }
-    this.camera.position.copy(this.homeCameraPosition);
-    this.controls.target.copy(this.homeTarget);
     this.controls.minDistance = this.homeMinDistance;
     this.controls.maxDistance = this.homeMaxDistance;
+    this.rig.goTo("hero");
     this.controls.update();
     if (this.active) {
       this.stage.render();
@@ -237,6 +257,12 @@ export class ThreeScene {
     this.motionTrail?.update(sampleIndex);
     this.updateTrailResolutions();
     this.flow?.update();
+    // FE-086: the rig eases preset transitions / follow tracking / idle orbit
+    // on wall-clock time, then OrbitControls applies its own damping.
+    if (this.marker.visible) {
+      this.rig.setFocus(this.marker.getWorldPosition(this.focusScratch));
+    }
+    this.rig.update();
     this.controls.update();
     this.stage.render();
   }
