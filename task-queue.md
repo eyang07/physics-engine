@@ -47,18 +47,7 @@ BE-109, BE-110) follow once their dependencies land.
 
 ## Frontend Queue
 
-1. **FE-080: Extract renderer stage core**
-   - Goal: Move renderer/scene/camera/controls/lights out of `threeScene.ts`
-     into a `render/stage.ts` with **no visual change yet** (pure refactor that
-     unblocks the rest of the program).
-   - Scope: `viewer/src/render/stage.ts` (new), `viewer/src/threeScene.ts`.
-   - Acceptance: `npm run build` clean; `npm run test:visual` baselines
-     unchanged; `ThreeScene.render(state, elapsed, index)` signature preserved so
-     `main.ts` is untouched.
-   - Type: frontend. Deps: none. Risk: medium. Reviewer: stronger.
-   - Check: `cd viewer && npm run build && npm run test:visual`.
-
-2. **FE-081: ACES tone mapping + IBL environment**
+1. **FE-081: ACES tone mapping + IBL environment**
    - Goal: Set `toneMapping = ACESFilmicToneMapping`, `toneMappingExposure ≈ 1.0`,
      an explicit `outputColorSpace = SRGBColorSpace`, and add image-based lighting
      via `RoomEnvironment` + `PMREMGenerator` so `MeshStandardMaterial`
@@ -70,7 +59,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Type: frontend. Deps: FE-080. Risk: medium. Reviewer: stronger.
    - Check: `cd viewer && npm run build && npm run test:visual`.
 
-3. **FE-082: Bloom + SMAA post-processing composer**
+2. **FE-082: Bloom + SMAA post-processing composer**
    - Goal: Add an `EffectComposer` with `RenderPass` + a low-strength/low-threshold
      `UnrealBloomPass` + `SMAAPass` (or FXAA), behind a quality flag; respect
      `prefers-reduced-motion`. This is the "beautiful" look from the reference
@@ -83,7 +72,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Check: `cd viewer && npm run build && npm run test:visual` + manual FPS
      sanity.
 
-4. **FE-085: Reusable Trail primitive**
+3. **FE-085: Reusable Trail primitive**
    - Goal: Add `render/Trail.ts` — a fat-line (`Line2`/`LineMaterial`) or
      additive-glow trail with head fade, replacing `makeFadingTrail`
      (`LineBasicMaterial.linewidth` is ignored on most platforms, so current
@@ -95,7 +84,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Check: `cd viewer && npm run build && npm run test:visual` + a unit test on
      trail buffer length/fade.
 
-5. **FE-083: System visual-adapter interface + registry**
+4. **FE-083: System visual-adapter interface + registry**
    - Goal: Define a `SystemAdapter` interface (`build(ctx)`, `update(frame)`,
      `cameraDefault()`, `dispose()`) and convert the 13-branch `if/else` on
      `ThreeMode` (in both `setVisualization()` and `render()`) into a registry
@@ -109,7 +98,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Type: frontend. Deps: FE-080. Risk: medium. Reviewer: stronger.
    - Check: `cd viewer && npm run build && npm run test:visual`.
 
-6. **FE-088: Invariant HUD from exported series**
+5. **FE-088: Invariant HUD from exported series**
    - Goal: Add `render/InvariantHUD.ts` — a compact, collapsible corner HUD
      (energy/invariant/margin) driven entirely by `Trajectory.series` (already
      exported). Honest overlays, no backend change.
@@ -120,7 +109,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Type: frontend. Deps: FE-080. Risk: low. Reviewer: cheap.
    - Check: `cd viewer && npm run build && npm run test:visual`.
 
-7. **FE-087: Shared Timeline (scrub + time readout) in Systems view**
+6. **FE-087: Shared Timeline (scrub + time readout) in Systems view**
    - Goal: Add `playback/Timeline.ts` — a scrubber + time readout wired to
      `sampleTrajectory`, plus a slow-mo (0.25×) toggle and speed ramping.
      Promotes the Verification `PlaybackBar` concept into a shared engine.
@@ -132,7 +121,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Check: `cd viewer && npm run build` + a `viewer/tests/domain-switch.spec.ts`
      style spec.
 
-8. **FE-084: Port remaining visual adapters**
+7. **FE-084: Port remaining visual adapters**
    - Goal: Move each remaining `make*Group` + its `render()` branch into a
      `SystemAdapter`, deleting the `if/else` chain from `threeScene.ts`. Splittable
      per-system so cheap workers can take one adapter at a time.
@@ -142,7 +131,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Type: frontend. Deps: FE-083. Risk: low–medium. Reviewer: cheap per adapter.
    - Check: `cd viewer && npm run build && npm run test:visual`.
 
-9. **FE-086: CameraRig with cinematic presets + remove sway hack**
+8. **FE-086: CameraRig with cinematic presets + remove sway hack**
    - Goal: Add `render/CameraRig.ts` with named presets (`hero`, `top`, `phase`,
      `follow`) and smooth tweened (damped) transitions; replace the per-mode
      `this.root.rotation.y = Math.sin(elapsed…)` idle sway with an optional slow
@@ -154,7 +143,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Type: frontend. Deps: FE-080, FE-083. Risk: medium. Reviewer: stronger.
    - Check: `cd viewer && npm run build && npm run test:visual`.
 
-10. **FE-089: Screenshot + cinematic mode**
+9. **FE-089: Screenshot + cinematic mode**
     - Goal: Add `render/capture.ts` — PNG screenshot (uses the already-set
       `preserveDrawingBuffer: true`) and an optional `MediaRecorder` WebM capture,
       plus a debug↔cinematic toggle that hides HUD/labels/controls for capture.
@@ -165,7 +154,7 @@ BE-109, BE-110) follow once their dependencies land.
     - Type: frontend. Deps: FE-082, FE-088. Risk: low. Reviewer: cheap.
     - Check: `cd viewer && npm run build` + manual.
 
-11. **FE-090: 3D drone geofence adapter (flagship)**
+10. **FE-090: 3D drone geofence adapter (flagship)**
     - Goal: Add `render/adapters/drone.ts` — geofence box + obstacle cylinder as
       translucent region meshes, the drone as a live glowing body with a trail,
       guard-band thrust arrows when firing, a per-axis safety-margin HUD, and a
@@ -182,7 +171,7 @@ BE-109, BE-110) follow once their dependencies land.
       Stretch: Tier-3 disturbance "fan" of successors, thrust glyphs, synced
       3D ↔ 2D-phase ↔ obligation selection.
 
-12. **FE-091 (DOC): Flagship demo READMEs + presentation notes**
+11. **FE-091 (DOC): Flagship demo READMEs + presentation notes**
     - Goal: Write `docs/demos/*.md` for drone / kepler / double-pendulum /
       geodesic: what each shows, MVP vs stretch, and rigor labels.
     - Scope: `docs/demos/*.md` (new), `docs/FRONTEND.md` ("Next Work" update).

@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import type { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { AttitudeBody } from "./attitudeBody";
+import { Stage } from "./render/stage";
 import { bodyColor, scalarScale, viridis } from "./design/colormaps";
 import { theme } from "./design/theme";
 import { FieldSurface } from "./fieldSurface";
@@ -1337,10 +1338,19 @@ function makeMembraneSurface(series: SurfaceFieldSeries): FieldSurface {
 }
 
 export class ThreeScene {
-  private readonly renderer: THREE.WebGLRenderer;
-  private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-  private readonly controls: OrbitControls;
+  // FE-080: the renderer/scene/camera/controls/lights now live in Stage; these
+  // getters keep the per-system scene-graph code below reaching through to them
+  // unchanged while the shared pipeline evolves in one place.
+  private readonly stage: Stage;
+  private get scene(): THREE.Scene {
+    return this.stage.scene;
+  }
+  private get camera(): THREE.PerspectiveCamera {
+    return this.stage.camera;
+  }
+  private get controls(): OrbitControls {
+    return this.stage.controls;
+  }
   private readonly root = new THREE.Group();
   private readonly marker: THREE.Mesh;
   private dynamicSpring: THREE.Line | null = null;
@@ -1377,31 +1387,9 @@ export class ThreeScene {
   private homeMaxDistance = 9.0;
   private hasHomeCamera = false;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: true,
-      preserveDrawingBuffer: true,
-    });
-    this.renderer.setClearColor(0x000000, 0);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-
-    this.scene.fog = new THREE.Fog(new THREE.Color(theme.ink800), 8, 18);
-    this.camera.position.set(4.3, 2.55, 5.3);
-    this.camera.lookAt(0, 0.72, 0);
-    this.controls = new OrbitControls(this.camera, canvas);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.08;
-    this.controls.enablePan = false;
-    this.controls.minDistance = 2.8;
-    this.controls.maxDistance = 9.0;
-    this.controls.target.set(0, 0.72, 0);
-
-    const ambient = new THREE.HemisphereLight(0xffffff, 0xd7c7aa, 2.1);
-    const key = new THREE.DirectionalLight(0xffffff, 1.7);
-    key.position.set(3.2, 6.5, 4.4);
-    this.scene.add(ambient, key, this.root);
+  constructor(canvas: HTMLCanvasElement) {
+    this.stage = new Stage(canvas);
+    this.stage.add(this.root);
 
     this.marker = new THREE.Mesh(
       new THREE.SphereGeometry(0.105, 28, 18),
@@ -1419,7 +1407,7 @@ export class ThreeScene {
     this.active = active;
     if (active) {
       this.resize();
-      this.renderer.render(this.scene, this.camera);
+      this.stage.render();
     }
   }
 
@@ -1673,7 +1661,7 @@ export class ThreeScene {
     this.controls.maxDistance = this.homeMaxDistance;
     this.controls.update();
     if (this.active) {
-      this.renderer.render(this.scene, this.camera);
+      this.stage.render();
     }
   }
 
@@ -1700,7 +1688,7 @@ export class ThreeScene {
       this.root.add(this.membraneSurface.object);
     }
     if (this.active) {
-      this.renderer.render(this.scene, this.camera);
+      this.stage.render();
     }
   }
 
@@ -1726,17 +1714,7 @@ export class ThreeScene {
   }
 
   resize() {
-    const width = this.canvas.clientWidth;
-    const height = this.canvas.clientHeight;
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-    const drawingWidth = Math.max(1, Math.floor(width * pixelRatio));
-    const drawingHeight = Math.max(1, Math.floor(height * pixelRatio));
-
-    if (this.canvas.width !== drawingWidth || this.canvas.height !== drawingHeight) {
-      this.renderer.setSize(width, height, false);
-      this.camera.aspect = width / Math.max(1, height);
-      this.camera.updateProjectionMatrix();
-    }
+    this.stage.resize();
   }
 
   render(state: number[], elapsed: number, sampleIndex: number) {
@@ -1843,7 +1821,7 @@ export class ThreeScene {
     this.updateMotionTrail(sampleIndex);
     this.flow?.update();
     this.controls.update();
-    this.renderer.render(this.scene, this.camera);
+    this.stage.render();
   }
 
   private setMotionTrail(points: THREE.Vector3[], length: number) {
