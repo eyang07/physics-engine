@@ -72,8 +72,10 @@ for (const viewport of [
 ]) {
   test(`renders all example systems at ${viewport.name}`, async ({ page }, testInfo) => {
     // This test walks the full example gallery, so it runs longer than the
-    // 30s default; give it headroom as more systems land.
-    test.setTimeout(90_000);
+    // 30s default; give it headroom as more systems land. 120s: the gallery
+    // keeps growing, frames are heavier under the FE-082 composer, and the
+    // suite shares the machine with the backend agent's generation runs.
+    test.setTimeout(120_000);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/");
     // Boot straight into the Systems workbench — no splash gate, no gallery page.
