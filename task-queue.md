@@ -145,15 +145,7 @@ BE-109, BE-110) follow once their dependencies land.
 
 ## Backend Queue
 
-1. **BE-112: Document derived series and event metadata contract**
-   - Goal: Record the measured `seriesMetadata` and `metadata.events` conventions
-     so frontend consumers know these channels are backend-sampled evidence, not
-     recomputed physics or proof.
-   - Scope: `docs/BACKEND.md`, `docs/FRONTEND.md`, `engine/export/derived_series.py`.
-   - Acceptance: docs cite the drone, Kepler, and bead examples and distinguish
-     measured overlays from certified/proved results.
-   - Type: docs/schema. Deps: BE-109. Risk: low. Reviewer: cheap.
-   - Check: docs review + `pytest -q tests/test_drone_systems.py`.
+_No open backend tasks._
 
 ---
 

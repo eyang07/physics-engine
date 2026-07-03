@@ -27,6 +27,14 @@ and trajectory data; it must not re-derive physics.
   center-of-mass data, with backend-generated variants loading in place.
 - Normal-mode lens: exported mode shapes, frequencies, and superposition scrub
   are rendered without solving the eigenproblem in the browser.
+- Measured overlay channels: derived-series lanes (extra `trajectory.series`
+  entries described by `metadata.seriesMetadata`, e.g. the drone's
+  `safety_margin` / `control_magnitude` and the Kepler / bead-on-hoop
+  `kinetic_energy` / `potential_energy`) and `metadata.events` markers (e.g. the
+  drone's guard-band-firing events) are backend-sampled evidence tagged
+  `rigor="measured"`. The viewer renders these verbatim: it must not recompute
+  them and must never present them as certified or proved. Contract in
+  `docs/BACKEND.md`.
 - Renderer-hint-based camera framing and a fit-to-system reset control.
 - Playwright visual regression coverage for all examples and fit-to-system
   behavior on desktop/mobile.

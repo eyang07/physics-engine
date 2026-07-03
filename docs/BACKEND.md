@@ -131,6 +131,25 @@ artifacts.
     channels (name/kind/rendererHint/source). Sampled values are exact
     evaluations of the symbolic field (`evaluation: symbolic-exact`), not measured
     evidence.
+  - Derived-series and event metadata contract
+    (`engine/export/derived_series.py`): measured overlay channels that ride
+    alongside a trajectory so the viewer can label them without re-deriving
+    physics. Each extra `trajectory.series[name]` numeric lane is described by a
+    `metadata.seriesMetadata[]` record (schema `derived-series/v1`: `name`,
+    `kind`, `label`, `description`, optional `units`, `rigor="measured"`, and
+    `source="trajectory.series.{name}"`). Discrete happenings are declared as
+    `metadata.events[]` markers (schema `event-markers/v1`: `id`, `kind`,
+    `label`, `time`, `sampleIndex`, `description`, `rigor="measured"`, and
+    optional linked `series` / `values`). The drone export
+    (`scripts/generate_drone.py`) records `safety_margin` / `control_magnitude`
+    series plus guard-band-firing events; the Kepler
+    (`scripts/generate_kepler_problem.py`) and bead-on-rotating-hoop
+    (`scripts/generate_bead_on_hoop.py`) exports record backend-sampled
+    `kinetic_energy` / `potential_energy` energy-split series. These are
+    backend-sampled evidence aligned to the trajectory samples; the
+    `rigor="measured"` tag keeps them distinct from certified-numeric enclosures
+    and proved results. They are never recomputed physics in the viewer and never
+    a proof or certification.
   - Effective-potential manifest entries may declare `plotSource`,
     `turningPointsSource`, and `classificationSource` when a generator exports
     the corresponding backend-owned payload. The Kepler example uses this for
