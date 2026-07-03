@@ -31,16 +31,42 @@ and trajectory data; it must not re-derive physics.
 - Playwright visual regression coverage for all examples and fit-to-system
   behavior on desktop/mobile.
 
-## Removed Verification Frontend
+## Verification Dossier
 
-The previous frontend Verification workbench has been stripped pending a
-redesign. This removes the old React/Radix/Tailwind shell, verification catalog,
-state-space stage, certificate lanes, frontend verification data loaders, and
-visual tests for that UI.
+The Verification domain is a clean React island mounted behind a single boundary
+at `#verificationDomain` (lazy chunk, no Systems bundle impact). It renders all
+12 exported verification problems from the `verification-problem/v3` schema under
+`viewer/public/data/verification/`, regenerable via
+`python -m scripts.generate_verification_problems`.
 
-Backend verification IR/export support remains documented in `docs/BACKEND.md`.
-Generated verification artifacts may still exist under ignored data paths, but
-the viewer does not load or render them.
+Capabilities shipped (FE-073–FE-079):
+
+- **Docket rail** — typeset catalog of all problems with rung glyphs and
+  obligation/candidate counts; collapses to a horizontal scroll strip below
+  1040 px.
+- **Masthead** — problem title, model-id, claim-status line, and the
+  **certification scale** (horizontal four-rung rigor gauge from ① measured to
+  ④ proved, with the gap to higher rungs drawn explicitly).
+- **State-space figure** — light-paper canvas showing the safe set, barrier
+  sublevel contours, controlled rollout, and worst sampled point; driven by a
+  shared `PlaybackClock`; selected obligation is highlighted.
+- **Playback bar** — shared scrubber that drives the figure and certificate
+  traces.
+- **Obligation table** — theorem-environment rows: claim as math (KaTeX),
+  assumptions, signed margin, and status badge in its semantic hue; row
+  selection links to the figure.
+- **Certificate traces** — small-multiple sparklines per candidate on a shared
+  playhead.
+- **Appendix** — collapsed `<details>` IR: dynamics, regions, candidates,
+  assumptions, certified enclosures with rational strings verbatim, and
+  package download links.
+- **Honesty spine** — `status.ts` is the single source of claim/obligation
+  standing, rung, and copy; claim status is the minimum across obligations;
+  nothing reads as "proved" or "guaranteed" from the current data.
+- **Quality floor** — AA contrast on paper, visible keyboard focus rings,
+  `prefers-reduced-motion` applied to all CSS transitions.
+
+Backend verification IR/export support is documented in `docs/BACKEND.md`.
 
 ## Scope
 
@@ -72,7 +98,7 @@ The Vite main-bundle chunk-size warning is known and non-fatal.
 
 ## Next Work
 
-1. Continue Systems-domain renderer work against backend-generated relativity and
-   electrodynamics exports.
-2. Keep the redesign surface clear: do not add frontend Verification code back
-   until the replacement information architecture and contracts are chosen.
+Continue Systems-domain renderer work against backend-generated relativity and
+electrodynamics exports. The Verification dossier rebuild (FE-073–FE-079) is
+complete; further verification frontend work should be driven by new backend
+export contracts or Playwright-caught regressions.

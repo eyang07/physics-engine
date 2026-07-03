@@ -1,7 +1,10 @@
 # Verification View Redesign — Design Plan
 
-> Status: **implemented** (light dossier direction approved). This document is the
-> design record: the brief, token system, layout, and signature it was built to.
+> Status: **complete** (FE-073–FE-079). This document is the design record: the
+> brief, token system, layout, and signature it was built to. All 12 problems
+> render at desktop and mobile; full Playwright visual matrix passes; quality
+> floor met (responsive collapse ≤ 1039 px, visible focus rings, reduced-motion,
+> AA contrast on paper).
 
 ## 1. Brief & subject grounding
 

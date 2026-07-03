@@ -11,6 +11,10 @@
         <span class="app-bar__mark" aria-hidden="true">◆</span>
         <span class="app-bar__title">physics-engine</span>
       </div>
+      <nav class="domain-switch" aria-label="Workbench domain">
+        <button id="domainSystems" class="domain-switch__button domain-switch__button--active" type="button">Systems</button>
+        <button id="domainVerification" class="domain-switch__button" type="button">Verification</button>
+      </nav>
       <button id="aboutButton" class="app-bar__about" type="button">About</button>
     </header>
 
@@ -91,6 +95,7 @@
           </div>
         </aside>
       </section>
+      <section id="verificationDomain" class="domain" aria-label="Verification workbench" hidden></section>
     </main>
 
     <dialog id="aboutDialog" class="about">

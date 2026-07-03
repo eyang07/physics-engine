@@ -17,6 +17,7 @@ import { StateSpaceFigure } from "./StateSpaceFigure";
 import { PlaybackBar } from "./PlaybackBar";
 import { ObligationTable } from "./ObligationTable";
 import { CertificateTraces } from "./CertificateTraces";
+import { Appendix } from "./Appendix";
 import { PlaybackClock } from "./playback";
 
 const REGEN_CMD = "python -m scripts.generate_verification_problems";
@@ -137,6 +138,7 @@ export function VerificationApp(): JSX.Element {
               clock={clock}
               selectedObligationId={selectedObligationId}
             />
+            <Appendix problem={selectedProblem} summary={selectedSummary} />
           </>
         ) : (
           <div className="v-dossier-loading">

@@ -87,6 +87,9 @@ function requireElement<T extends Element>(selector: string): T {
 }
 
 const systemsDomain = requireElement<HTMLElement>("#systemsDomain");
+const verificationDomain = requireElement<HTMLElement>("#verificationDomain");
+const domainSystemsButton = requireElement<HTMLButtonElement>("#domainSystems");
+const domainVerificationButton = requireElement<HTMLButtonElement>("#domainVerification");
 const aboutButton = requireElement<HTMLButtonElement>("#aboutButton");
 const aboutDialog = requireElement<HTMLDialogElement>("#aboutDialog");
 const aboutClose = requireElement<HTMLButtonElement>("#aboutClose");
@@ -169,6 +172,10 @@ const structurePanel = new StructurePanel(principlesPanel, invariantsPanel, para
 const diagnosticsPanel = new DiagnosticsPanel(diagnosticsSection, diagnosticsPanel_);
 const clock = new PlaybackClock();
 
+type Domain = "systems" | "verification";
+let activeDomain: Domain = "systems";
+let unmountVerification: (() => void) | null = null;
+
 let examples: SystemManifest[] = [];
 let lensById = new Map<string, ManifestLens>();
 let selectedExample: SystemManifest | null = null;
@@ -216,6 +223,14 @@ aboutButton.addEventListener("click", () => {
 
 aboutClose.addEventListener("click", () => {
   aboutDialog.close();
+});
+
+domainSystemsButton.addEventListener("click", () => {
+  setDomain("systems");
+});
+
+domainVerificationButton.addEventListener("click", () => {
+  setDomain("verification");
 });
 
 systemSelect.addEventListener("change", () => {
@@ -506,6 +521,35 @@ function setCanvasMode(mode: "2d" | "3d") {
   fitToSystem.hidden = is2d;
 }
 
+function setDomain(domain: Domain) {
+  activeDomain = domain;
+  const systemsActive = domain === "systems";
+  systemsDomain.classList.toggle("domain--active", systemsActive);
+  systemsDomain.hidden = !systemsActive;
+  verificationDomain.classList.toggle("domain--active", !systemsActive);
+  verificationDomain.hidden = systemsActive;
+  domainSystemsButton.classList.toggle("domain-switch__button--active", systemsActive);
+  domainVerificationButton.classList.toggle("domain-switch__button--active", !systemsActive);
+  threeScene.setActive(
+    systemsActive && selectedVisualization !== null && isThreeMode(selectedVisualization.id),
+  );
+  if (systemsActive) {
+    if (unmountVerification) {
+      unmountVerification();
+      unmountVerification = null;
+    }
+    resize2dCanvas();
+    threeScene.resize();
+  } else {
+    void import("./verification/mount").then(({ mountVerificationApp, unmountVerificationApp }) => {
+      if (activeDomain === "verification") {
+        mountVerificationApp(verificationDomain);
+        unmountVerification = unmountVerificationApp;
+      }
+    });
+  }
+}
+
 function activateSystemsDomain() {
   systemsDomain.classList.add("domain--active");
   systemsDomain.hidden = false;
@@ -675,6 +719,10 @@ function drawFallbackStage(title: string, width: number, height: number) {
 }
 
 function render(now: number) {
+  if (activeDomain !== "systems") {
+    requestAnimationFrame(render);
+    return;
+  }
   if (!trajectory || !selectedVisualization) {
     resize2dCanvas();
     drawStageBackground(ctx, canvas.clientWidth, canvas.clientHeight);

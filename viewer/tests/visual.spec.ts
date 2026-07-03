@@ -635,6 +635,73 @@ for (const viewport of [
     await page.screenshot({ path: testInfo.outputPath(`${viewport.name}-obligation-violation.png`) });
   });
 
+  // FE-078: appendix shows enclosure rationals verbatim, candidates labeled "candidate",
+  // and package download links that resolve to 200.
+  test(`verification appendix renders enclosures and downloads at ${viewport.name}`, async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto("/");
+    await page.waitForSelector("#systemsDomain.domain--active");
+
+    await page.locator("#domainVerification").click();
+    await page.waitForSelector(".v-docket-rail", { timeout: 10_000 });
+    await page.waitForTimeout(400);
+
+    // Navigate to drone-geofence-axis, which has certified enclosures with rational strings.
+    await page.locator(".v-docket-item").filter({ hasText: "drone geofence axis" }).first().click();
+    await page.waitForSelector(".v-appendix", { timeout: 8_000 });
+    await page.waitForTimeout(400);
+
+    // Open the appendix.
+    const appendixRoot = page.locator(".v-appendix__root");
+    await expect(appendixRoot).toBeVisible();
+    await appendixRoot.locator(".v-appendix__root-summary").click();
+    await page.waitForTimeout(200);
+
+    // Candidates section: every candidate badge must read "candidate" (never proved/certified).
+    const candidateSection = appendixRoot.locator(".v-appendix__subsection").filter({ hasText: /Candidates/ });
+    await candidateSection.locator(".v-appendix__subsummary").click();
+    await page.waitForTimeout(100);
+    const candBadges = candidateSection.locator(".v-appendix__cand-status");
+    const candCount = await candBadges.count();
+    expect(candCount).toBeGreaterThan(0);
+    for (let i = 0; i < candCount; i++) {
+      await expect(candBadges.nth(i)).toHaveText("candidate");
+    }
+
+    // Enclosures section: rational strings must appear verbatim in mono.
+    const encSection = appendixRoot.locator(".v-appendix__subsection").filter({ hasText: /Certified enclosures/ });
+    await encSection.locator(".v-appendix__subsummary").click();
+    await page.waitForTimeout(100);
+    // drone-geofence-axis flagship enclosure has lower = "-57/32".
+    const rationals = encSection.locator(".v-appendix__rational");
+    const rationalCount = await rationals.count();
+    expect(rationalCount).toBeGreaterThan(0);
+    const enclosureTexts = await encSection.locator(".v-appendix__rational").allTextContents();
+    expect(enclosureTexts.some((t) => t.includes("-57/32"))).toBe(true);
+    // Every enclosure carries the "not a proof" qualifier.
+    const notProofCount = await encSection.locator(".v-appendix__not-proof").count();
+    expect(notProofCount).toBeGreaterThan(0);
+    await page.screenshot({ path: testInfo.outputPath(`${viewport.name}-appendix-enclosures.png`) });
+
+    // Package downloads section: every component link must return 200.
+    const pkgSection = appendixRoot.locator(".v-appendix__subsection").filter({ hasText: /Downloads/ });
+    await pkgSection.locator(".v-appendix__subsummary").click();
+    await page.waitForTimeout(300);
+    const pkgLinks = pkgSection.locator(".v-appendix__pkg-link");
+    const linkCount = await pkgLinks.count();
+    expect(linkCount).toBeGreaterThan(0);
+    for (let i = 0; i < linkCount; i++) {
+      const href = await pkgLinks.nth(i).getAttribute("href");
+      expect(href).toBeTruthy();
+      if (href) {
+        const response = await page.request.get(href);
+        expect(response.status()).toBe(200);
+      }
+    }
+    await page.screenshot({ path: testInfo.outputPath(`${viewport.name}-appendix-downloads.png`) });
+  });
+
   // FE-075: state-space figure renders non-blank for all 12 verification problems.
   // The 200-pixel threshold is validated against drone-obstacle-keepout-violation,
   // the sparsest problem (9-point rollout), which still passes due to region washes.
