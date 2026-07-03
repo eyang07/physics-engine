@@ -47,18 +47,7 @@ BE-109, BE-110) follow once their dependencies land.
 
 ## Frontend Queue
 
-1. **FE-088: Invariant HUD from exported series**
-   - Goal: Add `render/InvariantHUD.ts` — a compact, collapsible corner HUD
-     (energy/invariant/margin) driven entirely by `Trajectory.series` (already
-     exported). Honest overlays, no backend change.
-   - Scope: `viewer/src/render/InvariantHUD.ts` (new), `viewer/index.html` slot,
-     `viewer/src/main.ts`.
-   - Acceptance: shows only exported series (never recomputed); hidden in
-     cinematic mode.
-   - Type: frontend. Deps: FE-080. Risk: low. Reviewer: cheap.
-   - Check: `cd viewer && npm run build && npm run test:visual`.
-
-2. **FE-087: Shared Timeline (scrub + time readout) in Systems view**
+1. **FE-087: Shared Timeline (scrub + time readout) in Systems view**
    - Goal: Add `playback/Timeline.ts` — a scrubber + time readout wired to
      `sampleTrajectory`, plus a slow-mo (0.25×) toggle and speed ramping.
      Promotes the Verification `PlaybackBar` concept into a shared engine.
@@ -70,7 +59,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Check: `cd viewer && npm run build` + a `viewer/tests/domain-switch.spec.ts`
      style spec.
 
-3. **FE-084: Port remaining visual adapters**
+2. **FE-084: Port remaining visual adapters**
    - Goal: Move each remaining `make*Group` + its `render()` branch into a
      `SystemAdapter`, deleting the `if/else` chain from `threeScene.ts`. Splittable
      per-system so cheap workers can take one adapter at a time.
@@ -80,7 +69,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Type: frontend. Deps: FE-083. Risk: low–medium. Reviewer: cheap per adapter.
    - Check: `cd viewer && npm run build && npm run test:visual`.
 
-4. **FE-086: CameraRig with cinematic presets + remove sway hack**
+3. **FE-086: CameraRig with cinematic presets + remove sway hack**
    - Goal: Add `render/CameraRig.ts` with named presets (`hero`, `top`, `phase`,
      `follow`) and smooth tweened (damped) transitions; replace the per-mode
      `this.root.rotation.y = Math.sin(elapsed…)` idle sway with an optional slow
@@ -92,7 +81,7 @@ BE-109, BE-110) follow once their dependencies land.
    - Type: frontend. Deps: FE-080, FE-083. Risk: medium. Reviewer: stronger.
    - Check: `cd viewer && npm run build && npm run test:visual`.
 
-5. **FE-089: Screenshot + cinematic mode**
+4. **FE-089: Screenshot + cinematic mode**
     - Goal: Add `render/capture.ts` — PNG screenshot (uses the already-set
       `preserveDrawingBuffer: true`) and an optional `MediaRecorder` WebM capture,
       plus a debug↔cinematic toggle that hides HUD/labels/controls for capture.
@@ -103,7 +92,7 @@ BE-109, BE-110) follow once their dependencies land.
     - Type: frontend. Deps: FE-082, FE-088. Risk: low. Reviewer: cheap.
     - Check: `cd viewer && npm run build` + manual.
 
-6. **FE-090: 3D drone geofence adapter (flagship)**
+5. **FE-090: 3D drone geofence adapter (flagship)**
     - Goal: Add `render/adapters/drone.ts` — geofence box + obstacle cylinder as
       translucent region meshes, the drone as a live glowing body with a trail,
       guard-band thrust arrows when firing, a per-axis safety-margin HUD, and a
@@ -120,7 +109,7 @@ BE-109, BE-110) follow once their dependencies land.
       Stretch: Tier-3 disturbance "fan" of successors, thrust glyphs, synced
       3D ↔ 2D-phase ↔ obligation selection.
 
-7. **FE-091 (DOC): Flagship demo READMEs + presentation notes**
+6. **FE-091 (DOC): Flagship demo READMEs + presentation notes**
     - Goal: Write `docs/demos/*.md` for drone / kepler / double-pendulum /
       geodesic: what each shows, MVP vs stretch, and rigor labels.
     - Scope: `docs/demos/*.md` (new), `docs/FRONTEND.md` ("Next Work" update).

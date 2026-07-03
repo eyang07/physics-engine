@@ -298,6 +298,89 @@ select {
   border-color: var(--hairline-strong);
 }
 
+/* FE-088: the invariant HUD — playhead readout of every exported series
+   channel (conserved quantities, measured margins). Compact frosted corner
+   panel; collapsible; scrolls rather than growing past its budget. */
+.invariant-hud {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2;
+  min-width: 218px;
+  max-width: 280px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-frost);
+  backdrop-filter: blur(20px);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.invariant-hud[hidden] {
+  display: none;
+}
+
+.invariant-hud__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.invariant-hud__toggle:hover {
+  color: var(--text-primary);
+}
+
+.invariant-hud__disclosure {
+  font-size: 9px;
+}
+
+.invariant-hud__body {
+  display: grid;
+  gap: 4px;
+  max-height: 168px;
+  overflow-y: auto;
+  padding: 0 12px 10px;
+}
+
+.invariant-hud--collapsed .invariant-hud__body {
+  display: none;
+}
+
+.invariant-hud__row {
+  display: grid;
+  grid-template-columns: minmax(64px, 1fr) 96px 64px;
+  align-items: center;
+  gap: 8px;
+}
+
+.invariant-hud__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-faint);
+}
+
+.invariant-hud__spark {
+  display: block;
+}
+
+.invariant-hud__value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
 /* FE-068: measured spacetime readout. The tracks compare backend-exported
    accumulated coordinate time and proper time on one qualitative scale. */
 .spacetime-readout {

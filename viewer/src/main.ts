@@ -37,6 +37,7 @@ import {
 import { drawVectorFieldOverlay, robustMagnitudeMax } from "./vectorFieldCanvas";
 import { drawWaveScene } from "./waveCanvas";
 import { resolveRendererSurface } from "./rendererRegistry";
+import { createInvariantHUD } from "./render/InvariantHUD";
 import { createScalarLegend } from "./scalarLegend";
 import { createBodyLegend } from "./bodyLegend";
 import { bodyColor, magma, scalarScale, viridis } from "./design/colormaps";
@@ -166,6 +167,12 @@ stage.appendChild(covariantEmReadout.element);
 // FE-072: measured stress-energy residual readout for scalar field-density data.
 const scalarFieldDensityReadout = createScalarFieldDensityReadout();
 stage.appendChild(scalarFieldDensityReadout.element);
+
+// FE-088: the invariant HUD — playhead readout of every exported series channel
+// (conserved quantities, measured margins). Hidden for lenses that carry their
+// own dedicated measured readout so the corner never doubles up.
+const invariantHUD = createInvariantHUD();
+stage.appendChild(invariantHUD.element);
 
 const trajectorySource = new StaticSource();
 const structurePanel = new StructurePanel(principlesPanel, invariantsPanel, parametersPanel, loopPhaseArc);
@@ -628,6 +635,19 @@ function applyVisualization() {
     bodyLegend.hide();
   }
 
+  // FE-088: the invariant HUD shows for any lens whose trajectory exports
+  // series, except where a dedicated measured readout already owns that corner.
+  const hasDedicatedReadout =
+    selectedVisualization.id === "relativisticWorldline" ||
+    selectedVisualization.id === "twinParadoxWorldlines" ||
+    selectedVisualization.kind === "covariant-em-trajectory" ||
+    selectedVisualization.kind === "field-density";
+  if (hasDedicatedReadout) {
+    invariantHUD.hide();
+  } else {
+    invariantHUD.show();
+  }
+
   // The normal-mode selector + superposition scrub show only for the mode lens.
   renderModeControls();
   // The 1D wave series toggle (standing/traveling, amplitude/intensity) shows
@@ -678,6 +698,7 @@ async function loadAndRender() {
   }
   trajectory = loaded;
   pendulumBounds = example.id === "pendulum" ? computePendulumBounds(loaded) : null;
+  invariantHUD.setTrajectory(loaded);
   applyVisualization();
   void structurePanel.show(example.id, loaded);
   diagnosticsPanel.show(loaded);
@@ -829,6 +850,7 @@ function render(now: number) {
 
   structurePanel.update(current.phase);
   diagnosticsPanel.update(current.phase);
+  invariantHUD.update(current.index);
   requestAnimationFrame(render);
 }
 
