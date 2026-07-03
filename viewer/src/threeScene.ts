@@ -3,6 +3,20 @@ import type { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js
 import { AttitudeBody } from "./attitudeBody";
 import { Stage } from "./render/stage";
 import { Trail } from "./render/Trail";
+import { systemAdapterFor } from "./render/adapters";
+import type { SystemAdapter } from "./render/SystemAdapter";
+import {
+  axisRange,
+  contextLine,
+  flowRange,
+  lineFromPoints,
+  makeLabel,
+  referenceHint,
+  symbolicFlowField,
+  trajectoryEvery,
+  vectorArrow,
+  vectorFromTuple,
+} from "./render/primitives";
 import { bodyColor, scalarScale, viridis } from "./design/colormaps";
 import { theme } from "./design/theme";
 import { FieldSurface } from "./fieldSurface";
@@ -47,7 +61,6 @@ export type ThreeMode =
   | "nBodyOrbits"
   | "membraneModes";
 
-const PENDULUM_GRAVITY = 9.81;
 // Seconds for one full loop through a membrane displacement series.
 const MEMBRANE_PERIOD = 6;
 
@@ -62,143 +75,6 @@ type PotentialSurfaceMetadata = {
   values: number[][];
   energy?: number;
 };
-
-function vectorFromTuple(value: Vector3Tuple): THREE.Vector3 {
-  return new THREE.Vector3(value[0], value[1], value[2]);
-}
-
-function referenceHint(hints: RendererHints, kind: string): ReferenceGeometryHint | undefined {
-  return hints.referenceGeometry?.find((item) => item.kind === kind);
-}
-
-function axisRange(hints: RendererHints, axis: "x" | "y" | "z", fallback: [number, number]): [number, number] {
-  return hints.bounds?.[axis] ?? fallback;
-}
-
-function flowRange(hints: RendererHints, axis: "x" | "z", fallback: [number, number]): [number, number] {
-  return hints.flow?.bounds?.[axis] ?? fallback;
-}
-
-function flowParameter(hints: RendererHints, name: string, fallback: number): number {
-  return hints.flow?.parameters?.[name] ?? fallback;
-}
-
-function symbolicFlowField(
-  hints: RendererHints,
-  fallback: (x: number, y: number) => [number, number],
-): (x: number, y: number) => [number, number] {
-  if (hints.flow?.evaluation !== "symbolic") {
-    return fallback;
-  }
-  if (hints.flow.kind === "pendulumHamiltonian") {
-    const gravity = flowParameter(hints, "g", PENDULUM_GRAVITY);
-    return (theta, momentum) => [momentum, -gravity * Math.sin(theta)];
-  }
-  if (hints.flow.kind === "magneticRotation") {
-    const omega = flowParameter(hints, "omega", 1);
-    return (x, z) => [-omega * z, omega * x];
-  }
-  if (hints.flow.kind === "centralAttraction") {
-    const mu = flowParameter(hints, "mu", 1);
-    const softening = flowParameter(hints, "softening", 0.18);
-    const exponent = flowParameter(hints, "exponent", 1.25);
-    return (x, z) => {
-      const radiusSquared = x * x + z * z + softening;
-      const scale = mu / Math.pow(radiusSquared, exponent);
-      return [-x * scale, -z * scale];
-    };
-  }
-  return fallback;
-}
-
-function makeLabel(text: string): THREE.Sprite {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 96;
-  const context = canvas.getContext("2d");
-  if (!context) {
-    throw new Error("Unable to create label canvas.");
-  }
-
-  context.font = '700 42px "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif';
-  context.fillStyle = theme.textPrimary;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(text, canvas.width / 2, canvas.height / 2);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: texture,
-      transparent: true,
-      depthTest: false,
-    }),
-  );
-  sprite.scale.set(0.52, 0.2, 1);
-  return sprite;
-}
-
-function lineFromPoints(
-  points: THREE.Vector3[],
-  color: THREE.ColorRepresentation,
-  opacity = 1,
-): THREE.Line {
-  return new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints(points),
-    new THREE.LineBasicMaterial({
-      color,
-      transparent: opacity < 1,
-      opacity,
-    }),
-  );
-}
-
-function vectorArrow(
-  start: THREE.Vector3,
-  vector: THREE.Vector3,
-  color: THREE.ColorRepresentation,
-  opacity = 0.55,
-): THREE.Group {
-  const group = new THREE.Group();
-  const length = vector.length();
-  if (length < 1e-6) {
-    return group;
-  }
-
-  const end = start.clone().add(vector);
-  const material = new THREE.LineBasicMaterial({
-    color,
-    transparent: opacity < 1,
-    opacity,
-  });
-  group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([start, end]), material));
-
-  const cone = new THREE.Mesh(
-    new THREE.ConeGeometry(0.026, 0.095, 14),
-    new THREE.MeshBasicMaterial({
-      color,
-      transparent: opacity < 1,
-      opacity,
-    }),
-  );
-  cone.position.copy(end);
-  cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vector.clone().normalize());
-  group.add(cone);
-  return group;
-}
-
-function contextLine(points: THREE.Vector3[], opacity = 0.28): THREE.Line {
-  return lineFromPoints(points, new THREE.Color(theme.cool), opacity);
-}
-
-function trajectoryEvery<T>(items: T[], count: number): T[] {
-  if (items.length <= count) {
-    return items;
-  }
-  const step = Math.max(1, Math.floor(items.length / count));
-  return items.filter((_item, index) => index % step === 0);
-}
 
 function rawLorenzPoint(state: number[]): THREE.Vector3 {
   return new THREE.Vector3(state[0], state[2], state[1]);
@@ -223,111 +99,6 @@ function lorenzTransform(data: Trajectory, hints: RendererHints): LorenzTransfor
   box.getCenter(computedCenter);
   const computedScale = 3.1 / Math.max(size.x, size.y, size.z, 1);
   return { center: computedCenter, scale: computedScale };
-}
-
-function pendulumHamiltonian(theta: number, momentum: number): number {
-  return 0.5 * momentum * momentum + PENDULUM_GRAVITY * (1 - Math.cos(theta));
-}
-
-function pendulumPoint(theta: number, momentum: number, energyOffset = 0): THREE.Vector3 {
-  return new THREE.Vector3(
-    theta * 0.62,
-    (pendulumHamiltonian(theta, momentum) + energyOffset) * 0.1,
-    momentum * 0.42,
-  );
-}
-
-function makePendulumSurface(): THREE.Mesh {
-  const thetaMin = -Math.PI;
-  const thetaMax = Math.PI;
-  const momentumMin = -3.2;
-  const momentumMax = 3.2;
-  const thetaSegments = 88;
-  const momentumSegments = 54;
-  const geometry = new THREE.BufferGeometry();
-  const positions: number[] = [];
-  const colors: number[] = [];
-  const indices: number[] = [];
-  const color = new THREE.Color();
-
-  for (let i = 0; i <= thetaSegments; i += 1) {
-    const theta = thetaMin + (i / thetaSegments) * (thetaMax - thetaMin);
-    for (let j = 0; j <= momentumSegments; j += 1) {
-      const momentum = momentumMin + (j / momentumSegments) * (momentumMax - momentumMin);
-      const point = pendulumPoint(theta, momentum);
-      positions.push(point.x, point.y, point.z);
-      color.setHSL(0.52 - Math.min(0.38, pendulumHamiltonian(theta, momentum) / 42), 0.42, 0.58);
-      colors.push(color.r, color.g, color.b);
-    }
-  }
-
-  const row = momentumSegments + 1;
-  for (let i = 0; i < thetaSegments; i += 1) {
-    for (let j = 0; j < momentumSegments; j += 1) {
-      const a = i * row + j;
-      const b = (i + 1) * row + j;
-      const c = (i + 1) * row + j + 1;
-      const d = i * row + j + 1;
-      indices.push(a, b, d, b, c, d);
-    }
-  }
-
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-
-  return new THREE.Mesh(
-    geometry,
-    new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.72,
-      roughness: 0.72,
-      metalness: 0.04,
-      side: THREE.DoubleSide,
-    }),
-  );
-}
-
-// Advected particles drifting along the Hamiltonian phase-space field, replacing
-// the old discrete arrow grid. The same primitive is meant to scale to fluids.
-function makePendulumFlow(hints: RendererHints): FlowField {
-  const [flowXMin, flowXMax] = flowRange(hints, "x", [-2.9, 2.9]);
-  const [flowZMin, flowZMax] = flowRange(hints, "z", [-3.05, 3.05]);
-  return new FlowField({
-    // theta_dot = p,  p_dot = -g sin(theta)
-    field: symbolicFlowField(hints, (theta, momentum) => [momentum, -PENDULUM_GRAVITY * Math.sin(theta)]),
-    bounds: { xMin: flowXMin, xMax: flowXMax, yMin: flowZMin, yMax: flowZMax },
-    toPosition: (theta, momentum) => pendulumPoint(theta, momentum, 0.14),
-    count: 900,
-    rate: 0.16,
-    life: 3.0,
-    size: 0.05,
-  });
-}
-
-function makePendulumHamiltonianGroup(data: Trajectory): THREE.Group {
-  const group = new THREE.Group();
-  group.rotation.y = -0.22;
-  group.add(makePendulumSurface());
-  group.add(
-    contextLine(data.states.map((state) => pendulumPoint(state[0], state[1], 0.08)), 0.34),
-  );
-
-  const thetaLabel = makeLabel("θ");
-  thetaLabel.position.copy(pendulumPoint(Math.PI + 0.4, 0, 0.2));
-  group.add(thetaLabel);
-
-  const momentumLabel = makeLabel("pθ");
-  momentumLabel.position.copy(pendulumPoint(0, 3.55, 0.2));
-  group.add(momentumLabel);
-
-  const energyLabel = makeLabel("H");
-  energyLabel.position.set(-2.75, 2.35, -1.95);
-  group.add(energyLabel);
-
-  return group;
 }
 
 function makeSphereGeodesicGroup(data: Trajectory, hints: RendererHints): THREE.Group {
@@ -779,79 +550,6 @@ function makeIdealSpringGroup(data: Trajectory): THREE.Group {
     }),
   );
   group.add(potential);
-  return group;
-}
-
-function makeKeplerGroup(data: Trajectory, hints: RendererHints): THREE.Group {
-  const group = new THREE.Group();
-  const points = data.states.map((state) => new THREE.Vector3(state[4], 0, state[5]));
-  group.add(contextLine(points, 0.36));
-  const centralBody = referenceHint(hints, "centralBody");
-  const orbitalPlane = referenceHint(hints, "orbitalPlane");
-  const radialRings = referenceHint(hints, "radialRings");
-  const forceSamples = referenceHint(hints, "centralForceSamples");
-  const centralRadius = centralBody?.radius ?? 0.105;
-  const centralPosition = centralBody?.position ? vectorFromTuple(centralBody.position) : new THREE.Vector3(0, 0, 0);
-  const planeRadius = orbitalPlane?.radius ?? 1.72;
-
-  const focus = new THREE.Mesh(
-    new THREE.SphereGeometry(centralRadius, 32, 18),
-    new THREE.MeshStandardMaterial({
-      color: 0xf0b44c,
-      emissive: 0x8b4a16,
-      emissiveIntensity: 0.28,
-      roughness: 0.35,
-    }),
-  );
-  focus.position.copy(centralPosition);
-  group.add(focus);
-
-  const plane = new THREE.Mesh(
-    new THREE.CircleGeometry(planeRadius, 96),
-    new THREE.MeshBasicMaterial({
-      color: new THREE.Color(theme.textFaint),
-      transparent: true,
-      opacity: 0.07,
-      side: THREE.DoubleSide,
-    }),
-  );
-  plane.rotation.x = -Math.PI / 2;
-  group.add(plane);
-
-  const ringRadii = radialRings?.radii ?? [0.45, 0.77, 1.09, 1.41];
-  for (const radius of ringRadii) {
-    const ring = lineFromPoints(
-      Array.from({ length: 129 }, (_, index) => {
-        const angle = (index / 128) * Math.PI * 2;
-        return new THREE.Vector3(Math.cos(angle) * radius, 0.005, Math.sin(angle) * radius);
-      }),
-      new THREE.Color(theme.textFaint),
-      0.16,
-    );
-    group.add(ring);
-  }
-
-  const forceRadii = forceSamples?.radii ?? [0.55, 0.97, 1.39];
-  const forceAngles = Math.max(3, Math.floor(forceSamples?.angles ?? 8));
-  for (const radius of forceRadii) {
-    for (let angleIndex = 0; angleIndex < forceAngles; angleIndex += 1) {
-      const angle = (angleIndex / forceAngles) * Math.PI * 2;
-      const start = new THREE.Vector3(Math.cos(angle) * radius, 0.08, Math.sin(angle) * radius);
-      const inward = start.clone().multiplyScalar(-0.13 / Math.max(0.55, radius));
-      inward.y = 0;
-      group.add(vectorArrow(start, inward, new THREE.Color(theme.cool), 0.26));
-    }
-  }
-
-  for (const point of trajectoryEvery(points, 10)) {
-    group.add(lineFromPoints([new THREE.Vector3(0, 0.015, 0), point.clone().setY(0.015)], new THREE.Color(theme.textFaint), 0.18));
-  }
-
-  const label = makeLabel("μ");
-  label.position.copy(
-    centralPosition.clone().add(new THREE.Vector3(centralRadius * 2.3, centralRadius * 3, centralRadius * 1.5)),
-  );
-  group.add(label);
   return group;
 }
 
@@ -1389,6 +1087,9 @@ export class ThreeScene {
   // the live marker rides the funnel surface without assuming a fixed layout.
   private embeddingColumns: [number, number, number] = [0, 1, 2];
   private flow: FlowField | null = null;
+  // FE-083: the active system adapter for registered modes; null routes the
+  // mode through the legacy branch chains below until FE-084 ports them all.
+  private adapter: SystemAdapter | null = null;
   private active = false;
   private mode: ThreeMode | null = null;
   // The exported "home" framing for the current scene, captured after
@@ -1470,17 +1171,41 @@ export class ThreeScene {
     this.nBodyTrails = [];
     this.flow?.dispose();
     this.flow = null;
+    this.adapter?.dispose();
+    this.adapter = null;
     this.marker.scale.setScalar(1);
     this.controls.minDistance = 2.8;
     this.controls.maxDistance = 9.0;
 
-    if (mode === "pendulumHamiltonian") {
-      this.root.add(makePendulumHamiltonianGroup(data));
-      this.setMotionTrail(data.states.map((state) => pendulumPoint(state[0], state[1], 0.22)), 90);
-      this.flow = makePendulumFlow(hints);
-      this.root.add(this.flow.object);
-      this.camera.position.set(4.3, 2.55, 5.3);
-      this.controls.target.set(0, 0.72, 0);
+    // FE-083: registered modes build through their system adapter; everything
+    // else falls through to the legacy branch chain until FE-084 ports it.
+    const adapterFactory = systemAdapterFor(mode);
+    if (adapterFactory) {
+      this.adapter = adapterFactory();
+      this.adapter.build({
+        data,
+        hints,
+        root: this.root,
+        marker: this.marker,
+        setMotionTrail: (points, length) => this.setMotionTrail(points, length),
+        setFlow: (flow) => {
+          this.flow = flow;
+          this.root.add(flow.object);
+        },
+      });
+      const spec = this.adapter.cameraDefault();
+      if (spec.useHints === false) {
+        this.camera.position.copy(vectorFromTuple(spec.position));
+        this.controls.target.copy(vectorFromTuple(spec.target));
+      } else {
+        this.applyCameraHints(hints, spec.position, spec.target);
+      }
+      if (spec.minDistance !== undefined) {
+        this.controls.minDistance = spec.minDistance;
+      }
+      if (spec.maxDistance !== undefined) {
+        this.controls.maxDistance = spec.maxDistance;
+      }
     } else if (mode === "sphereGeodesic") {
       this.root.add(makeSphereGeodesicGroup(data, hints));
       this.setMotionTrail(data.states.map((state) => new THREE.Vector3(state[4], state[5], state[6])), 90);
@@ -1560,28 +1285,6 @@ export class ThreeScene {
       this.marker.scale.setScalar(1.35);
       this.camera.position.set(2.25, 1.08, 2.75);
       this.controls.target.set(0, 0, 0);
-    } else if (mode === "keplerOrbit") {
-      this.root.add(makeKeplerGroup(data, hints));
-      this.setMotionTrail(data.states.map((state) => new THREE.Vector3(state[4], 0, state[5])), 100);
-      this.marker.scale.setScalar(0.88);
-      const [flowXMin, flowXMax] = flowRange(hints, "x", [-1.55, 1.55]);
-      const [flowZMin, flowZMax] = flowRange(hints, "z", [-1.55, 1.55]);
-      this.flow = new FlowField({
-        field: symbolicFlowField(hints, (x, z) => {
-          const radiusSquared = x * x + z * z + 0.18;
-          const scale = 1 / Math.pow(radiusSquared, 1.25);
-          return [-x * scale, -z * scale];
-        }),
-        bounds: { xMin: flowXMin, xMax: flowXMax, yMin: flowZMin, yMax: flowZMax },
-        toPosition: (x, z) => new THREE.Vector3(x, 0.12, z),
-        count: 260,
-        rate: 0.12,
-        life: 3.8,
-        size: 0.024,
-        intensity: 0.42,
-      });
-      this.root.add(this.flow.object);
-      this.applyCameraHints(hints, [2.35, 1.55, 2.85], [0, 0, 0]);
     } else if (mode === "beadHoop") {
       const { group, hoop } = makeBeadHoopGroup(data, hints);
       this.root.add(group);
@@ -1762,9 +1465,10 @@ export class ThreeScene {
     }
 
     this.resize();
-    if (this.mode === "pendulumHamiltonian") {
-      this.marker.position.copy(pendulumPoint(state[0], state[1], 0.22));
-      this.root.rotation.y = Math.sin(elapsed * 0.16) * 0.08;
+    // FE-083: registered modes update through their adapter; the rest still
+    // walk the legacy chain until FE-084 ports them.
+    if (this.adapter) {
+      this.adapter.update({ state, elapsed, index: sampleIndex });
     } else if (this.mode === "sphereGeodesic") {
       this.marker.position.set(state[4], state[5], state[6]);
       this.root.rotation.y = Math.sin(elapsed * 0.12) * 0.12;
@@ -1805,9 +1509,6 @@ export class ThreeScene {
         this.dynamicSpring.geometry = new THREE.BufferGeometry().setFromPoints(points);
       }
       this.root.rotation.y = Math.sin(elapsed * 0.08) * 0.06;
-    } else if (this.mode === "keplerOrbit") {
-      this.marker.position.set(state[4], 0, state[5]);
-      this.root.rotation.y = Math.sin(elapsed * 0.08) * 0.08;
     } else if (this.mode === "beadHoop") {
       this.marker.position.copy(beadPoint(state));
       if (this.beadHoop) {
