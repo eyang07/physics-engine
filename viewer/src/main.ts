@@ -11,6 +11,7 @@ import {
 import { StaticSource } from "./data/source";
 import { drawEffectivePotentialScene } from "./effectivePotentialCanvas";
 import { PlaybackClock, sampleTrajectory, trajectoryDuration } from "./playback";
+import { Timeline } from "./playback/Timeline";
 import {
   computePendulumBounds,
   drawPendulumScene,
@@ -37,6 +38,8 @@ import {
 import { drawVectorFieldOverlay, robustMagnitudeMax } from "./vectorFieldCanvas";
 import { drawWaveScene } from "./waveCanvas";
 import { resolveRendererSurface } from "./rendererRegistry";
+import { createInvariantHUD } from "./render/InvariantHUD";
+import { captureScreenshot, downloadBlob, startRecording, type Recording } from "./render/capture";
 import { createScalarLegend } from "./scalarLegend";
 import { createBodyLegend } from "./bodyLegend";
 import { bodyColor, magma, scalarScale, viridis } from "./design/colormaps";
@@ -113,6 +116,12 @@ const modeBlendLabel = requireElement<HTMLElement>("#modeBlendLabel");
 const playButton = requireElement<HTMLButtonElement>("#playButton");
 const fitToSystem = requireElement<HTMLButtonElement>("#fitToSystem");
 const speedControl = requireElement<HTMLInputElement>("#speedControl");
+const timelineScrub = requireElement<HTMLInputElement>("#timelineScrub");
+const timelineReadout = requireElement<HTMLElement>("#timelineReadout");
+const slowMoButton = requireElement<HTMLButtonElement>("#slowMoButton");
+const screenshotButton = requireElement<HTMLButtonElement>("#screenshotButton");
+const recordButton = requireElement<HTMLButtonElement>("#recordButton");
+const cinematicToggle = requireElement<HTMLButtonElement>("#cinematicToggle");
 const principlesPanel = requireElement<HTMLElement>("#principles");
 const invariantsPanel = requireElement<HTMLElement>("#invariants");
 const parametersPanel = requireElement<HTMLElement>("#parameters");
@@ -167,10 +176,24 @@ stage.appendChild(covariantEmReadout.element);
 const scalarFieldDensityReadout = createScalarFieldDensityReadout();
 stage.appendChild(scalarFieldDensityReadout.element);
 
+// FE-088: the invariant HUD — playhead readout of every exported series channel
+// (conserved quantities, measured margins). Hidden for lenses that carry their
+// own dedicated measured readout so the corner never doubles up.
+const invariantHUD = createInvariantHUD();
+stage.appendChild(invariantHUD.element);
+
 const trajectorySource = new StaticSource();
 const structurePanel = new StructurePanel(principlesPanel, invariantsPanel, parametersPanel, loopPhaseArc);
 const diagnosticsPanel = new DiagnosticsPanel(diagnosticsSection, diagnosticsPanel_);
 const clock = new PlaybackClock();
+// FE-087: the shared timeline — scrub + readout over the exported time span,
+// with a slow-mo toggle whose factor scales the speed slider below.
+const timeline = new Timeline({
+  scrub: timelineScrub,
+  readout: timelineReadout,
+  slowMo: slowMoButton,
+  clock,
+});
 
 type Domain = "systems" | "verification";
 let activeDomain: Domain = "systems";
@@ -206,6 +229,69 @@ playButton.addEventListener("click", () => {
 
 fitToSystem.addEventListener("click", () => {
   threeScene.resetCamera();
+});
+
+// FE-089 — stage capture + cinematic mode. Captures read the live canvas
+// (PNG via toBlob, WebM via captureStream), so they show exactly what the
+// viewer rendered; cinematic strips every piece of chrome for presentation.
+function activeStageCanvas(): HTMLCanvasElement {
+  return selectedVisualization && isThreeMode(selectedVisualization.id) ? threeCanvas : canvas;
+}
+
+function captureBasename(): string {
+  const system = selectedExample?.id ?? "stage";
+  const lens = selectedVisualization?.id ?? "view";
+  return `${system}--${lens}`;
+}
+
+screenshotButton.addEventListener("click", () => {
+  void captureScreenshot(activeStageCanvas())
+    .then((blob) => downloadBlob(blob, `${captureBasename()}.png`))
+    .catch((error) => console.warn("Screenshot failed:", error));
+});
+
+let recording: Recording | null = null;
+recordButton.addEventListener("click", () => {
+  if (recording) {
+    const active = recording;
+    recording = null;
+    recordButton.textContent = "Record";
+    recordButton.classList.remove("stage__action--active");
+    void active
+      .stop()
+      .then((blob) => downloadBlob(blob, `${captureBasename()}.webm`))
+      .catch((error) => console.warn("Recording failed:", error));
+    return;
+  }
+  try {
+    recording = startRecording(activeStageCanvas());
+    recordButton.textContent = "Stop";
+    recordButton.classList.add("stage__action--active");
+  } catch (error) {
+    console.warn("Recording unavailable:", error);
+  }
+});
+
+let cinematic = false;
+function setCinematic(on: boolean) {
+  cinematic = on;
+  document.body.classList.toggle("cinematic", on);
+  systemsDomain.classList.toggle("domain--cinematic", on);
+  cinematicToggle.textContent = on ? "Exit" : "Cinematic";
+  cinematicToggle.setAttribute("aria-pressed", String(on));
+  // The stage geometry changes when the rails collapse; refit both canvases.
+  resize2dCanvas();
+  threeScene.resize();
+}
+
+cinematicToggle.addEventListener("click", () => {
+  setCinematic(!cinematic);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && cinematic) {
+    setCinematic(false);
+  }
 });
 
 // Update the superposition caption as the blend scrub moves (the frame loop
@@ -628,6 +714,19 @@ function applyVisualization() {
     bodyLegend.hide();
   }
 
+  // FE-088: the invariant HUD shows for any lens whose trajectory exports
+  // series, except where a dedicated measured readout already owns that corner.
+  const hasDedicatedReadout =
+    selectedVisualization.id === "relativisticWorldline" ||
+    selectedVisualization.id === "twinParadoxWorldlines" ||
+    selectedVisualization.kind === "covariant-em-trajectory" ||
+    selectedVisualization.kind === "field-density";
+  if (hasDedicatedReadout) {
+    invariantHUD.hide();
+  } else {
+    invariantHUD.show();
+  }
+
   // The normal-mode selector + superposition scrub show only for the mode lens.
   renderModeControls();
   // The 1D wave series toggle (standing/traveling, amplitude/intensity) shows
@@ -678,6 +777,8 @@ async function loadAndRender() {
   }
   trajectory = loaded;
   pendulumBounds = example.id === "pendulum" ? computePendulumBounds(loaded) : null;
+  invariantHUD.setTrajectory(loaded);
+  timeline.setDuration(trajectoryDuration(loaded));
   applyVisualization();
   void structurePanel.show(example.id, loaded);
   diagnosticsPanel.show(loaded);
@@ -733,11 +834,13 @@ function render(now: number) {
     return;
   }
 
-  const time = clock.advance(now, Number(speedControl.value));
+  const time = clock.advance(now, Number(speedControl.value) * timeline.speedFactor);
   const duration = trajectoryDuration(trajectory);
   // Loop continuously: wrap the elapsed time so a finished run restarts instead
   // of dead-ending at the final sample.
-  const current = sampleTrajectory(trajectory, duration > 0 ? time % duration : time);
+  const wrappedTime = duration > 0 ? time % duration : time;
+  const current = sampleTrajectory(trajectory, wrappedTime);
+  timeline.update(wrappedTime);
   spacetimeReadout.hide();
   twinReadout.hide();
   covariantEmReadout.hide();
@@ -829,6 +932,7 @@ function render(now: number) {
 
   structurePanel.update(current.phase);
   diagnosticsPanel.update(current.phase);
+  invariantHUD.update(current.index);
   requestAnimationFrame(render);
 }
 

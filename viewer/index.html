@@ -29,6 +29,11 @@
           <canvas id="scene" class="stage__canvas stage__canvas--active"></canvas>
           <canvas id="hamiltonianScene" class="stage__canvas"></canvas>
           <button id="fitToSystem" class="stage__fit" type="button" hidden>Fit to system</button>
+          <div class="stage__actions" aria-label="Stage capture">
+            <button id="screenshotButton" class="stage__action" type="button" title="Save a PNG of the stage">Screenshot</button>
+            <button id="recordButton" class="stage__action" type="button" title="Record a WebM clip of the stage">Record</button>
+            <button id="cinematicToggle" class="stage__action" type="button" title="Hide all chrome (Esc exits)" aria-pressed="false">Cinematic</button>
+          </div>
         </section>
 
         <aside class="panel" aria-label="Inspector">
@@ -87,6 +92,11 @@
                 <circle id="loopPhaseArc" class="loop-phase__arc" cx="18" cy="18" r="15"></circle>
               </svg>
               <button id="playButton" type="button">Pause</button>
+            </div>
+            <div class="timeline" aria-label="Trajectory timeline">
+              <button id="slowMoButton" class="timeline__slowmo" type="button" aria-pressed="false">0.25×</button>
+              <input id="timelineScrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek trajectory time" />
+              <span id="timelineReadout" class="timeline__readout">—</span>
             </div>
             <label>
               <span>speed</span>

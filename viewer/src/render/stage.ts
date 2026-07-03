@@ -47,8 +47,12 @@ export class Stage {
     // FE-081: image-based lighting. The PMREM'd RoomEnvironment gives
     // MeshStandardMaterial surfaces something to reflect (soft sheen on
     // reference geometry, specular on the live metallic markers). It lights
-    // materials only — the background stays transparent.
+    // materials only — the background stays transparent. The intensity is kept
+    // low because the env map adds on top of the analytic lights below: at
+    // full strength, large bright standard-material surfaces (the pendulum
+    // energy surface) blow out to white under the combined illumination.
     this.scene.environment = buildEnvironmentMap(this.renderer);
+    this.scene.environmentIntensity = 0.45;
 
     this.scene.fog = new THREE.Fog(new THREE.Color(theme.ink800), 8, 18);
     this.camera.position.set(4.3, 2.55, 5.3);
@@ -62,7 +66,10 @@ export class Stage {
     this.controls.maxDistance = 9.0;
     this.controls.target.set(0, 0.72, 0);
 
-    const ambient = new THREE.HemisphereLight(0xffffff, 0xd7c7aa, 2.1);
+    // Rebalanced for IBL (FE-081 follow-up): the hemisphere drops from its
+    // pre-IBL 2.1 so the env map + analytic lights together land near the old
+    // total illumination instead of stacking to a blowout.
+    const ambient = new THREE.HemisphereLight(0xffffff, 0xd7c7aa, 1.25);
     const key = new THREE.DirectionalLight(0xffffff, 1.7);
     key.position.set(3.2, 6.5, 4.4);
     this.scene.add(ambient, key);

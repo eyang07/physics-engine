@@ -37,111 +37,26 @@ schema channels, no heavy new dependencies (three.js post-processing is already
 vendored), and existing examples must keep working (visual-regression parity
 before any intentional re-baseline).
 
-## Recommended First Batch
+## Recommended Order
 
-Assign these first (biggest visual gain, lowest backend risk, no speculative
-black-hole physics). Order matters — later items depend on earlier ones:
-**FE-080 → FE-081 → FE-082 → FE-085 → FE-083 → FE-088 → FE-087 → BE-107.**
-The remaining tasks (FE-084, FE-086, FE-089, FE-090, FE-091/DOC, BE-108,
-BE-109, BE-110) follow once their dependencies land.
+The render-pipeline program (FE-080–FE-091, BE-107–BE-109) is complete. The
+remaining work: **BE-110 → BE-111** (flow hints, then the FE follow-up that
+deletes the last TS-side fallbacks), BE-112 docs, and FE-092 (drone stretch)
+once its backend successor export exists.
 
 ## Frontend Queue
 
-1. **FE-083: System visual-adapter interface + registry**
-   - Goal: Define a `SystemAdapter` interface (`build(ctx)`, `update(frame)`,
-     `cameraDefault()`, `dispose()`) and convert the 13-branch `if/else` on
-     `ThreeMode` (in both `setVisualization()` and `render()`) into a registry
-     lookup; port **2** adapters (pendulumHamiltonian, kepler) as the pattern.
-     Unblocks per-system polish and the drone demo with no backend change.
-   - Scope: `viewer/src/render/SystemAdapter.ts` (new),
-     `viewer/src/render/adapters/*` (new), `viewer/src/rendererRegistry.ts`,
-     `viewer/src/threeScene.ts`.
-   - Acceptance: the two ported modes are visually identical; all other modes
-     still work via the legacy path.
-   - Type: frontend. Deps: FE-080. Risk: medium. Reviewer: stronger.
-   - Check: `cd viewer && npm run build && npm run test:visual`.
-
-2. **FE-088: Invariant HUD from exported series**
-   - Goal: Add `render/InvariantHUD.ts` — a compact, collapsible corner HUD
-     (energy/invariant/margin) driven entirely by `Trajectory.series` (already
-     exported). Honest overlays, no backend change.
-   - Scope: `viewer/src/render/InvariantHUD.ts` (new), `viewer/index.html` slot,
-     `viewer/src/main.ts`.
-   - Acceptance: shows only exported series (never recomputed); hidden in
-     cinematic mode.
-   - Type: frontend. Deps: FE-080. Risk: low. Reviewer: cheap.
-   - Check: `cd viewer && npm run build && npm run test:visual`.
-
-3. **FE-087: Shared Timeline (scrub + time readout) in Systems view**
-   - Goal: Add `playback/Timeline.ts` — a scrubber + time readout wired to
-     `sampleTrajectory`, plus a slow-mo (0.25×) toggle and speed ramping.
-     Promotes the Verification `PlaybackBar` concept into a shared engine.
-   - Scope: `viewer/src/playback/Timeline.ts` (new), `viewer/index.html`,
-     `viewer/src/main.ts`, `viewer/src/playback.ts` (`PlaybackClock` ramping).
-   - Acceptance: dragging seeks the trajectory; slow-mo halves speed; play/pause
-     unchanged; Verification playback unaffected.
-   - Type: frontend. Deps: none (uses `playback.ts`). Risk: low. Reviewer: cheap.
-   - Check: `cd viewer && npm run build` + a `viewer/tests/domain-switch.spec.ts`
-     style spec.
-
-4. **FE-084: Port remaining visual adapters**
-   - Goal: Move each remaining `make*Group` + its `render()` branch into a
-     `SystemAdapter`, deleting the `if/else` chain from `threeScene.ts`. Splittable
-     per-system so cheap workers can take one adapter at a time.
-   - Scope: `viewer/src/render/adapters/*`, `viewer/src/threeScene.ts`.
-   - Acceptance: per-mode visual parity; the `threeScene.ts` mode `if/else` is
-     gone.
-   - Type: frontend. Deps: FE-083. Risk: low–medium. Reviewer: cheap per adapter.
-   - Check: `cd viewer && npm run build && npm run test:visual`.
-
-5. **FE-086: CameraRig with cinematic presets + remove sway hack**
-   - Goal: Add `render/CameraRig.ts` with named presets (`hero`, `top`, `phase`,
-     `follow`) and smooth tweened (damped) transitions; replace the per-mode
-     `this.root.rotation.y = Math.sin(elapsed…)` idle sway with an optional slow
-     auto-orbit that disables on user interaction and re-arms after idle.
-   - Scope: `viewer/src/render/CameraRig.ts` (new), `viewer/src/render/stage.ts`,
-     adapters' `cameraDefault()`.
-   - Acceptance: fit-to-system reset still works; no `root.rotation.y` sway
-     remains; preset transitions are smooth.
-   - Type: frontend. Deps: FE-080, FE-083. Risk: medium. Reviewer: stronger.
-   - Check: `cd viewer && npm run build && npm run test:visual`.
-
-6. **FE-089: Screenshot + cinematic mode**
-    - Goal: Add `render/capture.ts` — PNG screenshot (uses the already-set
-      `preserveDrawingBuffer: true`) and an optional `MediaRecorder` WebM capture,
-      plus a debug↔cinematic toggle that hides HUD/labels/controls for capture.
-    - Scope: `viewer/src/render/capture.ts` (new), `viewer/index.html`,
-      `viewer/src/main.ts`.
-    - Acceptance: capture returns a PNG blob; cinematic mode hides
-      HUD/controls/labels.
-    - Type: frontend. Deps: FE-082, FE-088. Risk: low. Reviewer: cheap.
-    - Check: `cd viewer && npm run build` + manual.
-
-7. **FE-090: 3D drone geofence adapter (flagship)**
-    - Goal: Add `render/adapters/drone.ts` — geofence box + obstacle cylinder as
-      translucent region meshes, the drone as a live glowing body with a trail,
-      guard-band thrust arrows when firing, a per-axis safety-margin HUD, and a
-      cinematic flythrough camera. Ties Systems + Verification together.
-    - Scope: `viewer/src/render/adapters/drone.ts` (new),
-      `viewer/src/render/RegionMesh.ts` (new).
-    - Acceptance: renders exported region geometry + rollout; labels read
-      "safe set (measured)"; nothing reads as "proved"; links to the existing
-      obligation table / certification scale.
-    - Type: frontend/demo. Deps: FE-084, FE-085, FE-088, BE-108, BE-109. Risk:
-      medium. Reviewer: stronger (honesty review required).
+1. **FE-092: Drone flagship stretch — disturbance fan + obligation sync**
+    - Goal: Extend the FE-090 drone lens with the Tier-3 disturbance "fan" of
+      successor states and synced 3D ↔ 2D-phase ↔ obligation-table selection
+      (the deferred FE-090 stretch items; the MVP + thrust glyphs + measured
+      margin HUD landed with FE-090).
+    - Scope: `viewer/src/render/adapters/drone.ts`, verification selection
+      plumbing; may need a backend export for the disturbance successors.
+    - Acceptance: fan renders only backend-exported successor sets (labeled
+      measured); selecting an obligation highlights the matching geometry.
+    - Type: frontend/demo. Deps: FE-090 (done), backend successor export.
     - Check: `cd viewer && npm run build && npm run test:visual`.
-    - MVP: static geofence box + obstacle + drone trail on the nominal rollout.
-      Stretch: Tier-3 disturbance "fan" of successors, thrust glyphs, synced
-      3D ↔ 2D-phase ↔ obligation selection.
-
-8. **FE-091 (DOC): Flagship demo READMEs + presentation notes**
-    - Goal: Write `docs/demos/*.md` for drone / kepler / double-pendulum /
-      geodesic: what each shows, MVP vs stretch, and rigor labels.
-    - Scope: `docs/demos/*.md` (new), `docs/FRONTEND.md` ("Next Work" update).
-    - Acceptance: each doc cites real files; `docs/FRONTEND.md` reflects this
-      program.
-    - Type: docs. Deps: FE-090. Risk: low. Reviewer: cheap.
-    - Check: docs review.
 
 ## Backend Queue
 
