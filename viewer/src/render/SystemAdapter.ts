@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import type { FlowField } from "../flow";
+import type { Trail } from "./Trail";
 import type { RendererHints, Trajectory, Vector3Tuple } from "../data/trajectory";
 
 /**
@@ -27,6 +28,12 @@ export type AdapterContext = {
   readonly marker: THREE.Mesh;
   /** Install the standard fading motion trail; the scene slides it per frame. */
   setMotionTrail(points: THREE.Vector3[], length: number): void;
+  /**
+   * Register an adapter-built trail (e.g. per-body N-body trails): the scene
+   * parents it, feeds it the canvas size each frame, and disposes it on swap.
+   * The adapter still advances it in `update`.
+   */
+  addTrail(trail: Trail): void;
   /** Install a particle flow field; the scene advects and disposes it. */
   setFlow(flow: FlowField): void;
 };
@@ -61,4 +68,9 @@ export interface SystemAdapter {
   cameraDefault(): CameraDefaultSpec;
   /** Release adapter-owned resources (shared root content is scene-owned). */
   dispose(): void;
+  /**
+   * Optional: switch between exported sub-surfaces without reloading (the
+   * membrane's rectangular/circular families). No-op when absent.
+   */
+  selectSurface?(index: number): void;
 }
