@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { AttitudeBody } from "./attitudeBody";
 import { Stage } from "./render/stage";
+import { Trail } from "./render/Trail";
 import { bodyColor, scalarScale, viridis } from "./design/colormaps";
 import { theme } from "./design/theme";
 import { FieldSurface } from "./fieldSurface";
@@ -76,6 +77,38 @@ function axisRange(hints: RendererHints, axis: "x" | "y" | "z", fallback: [numbe
 
 function flowRange(hints: RendererHints, axis: "x" | "z", fallback: [number, number]): [number, number] {
   return hints.flow?.bounds?.[axis] ?? fallback;
+}
+
+function flowParameter(hints: RendererHints, name: string, fallback: number): number {
+  return hints.flow?.parameters?.[name] ?? fallback;
+}
+
+function symbolicFlowField(
+  hints: RendererHints,
+  fallback: (x: number, y: number) => [number, number],
+): (x: number, y: number) => [number, number] {
+  if (hints.flow?.evaluation !== "symbolic") {
+    return fallback;
+  }
+  if (hints.flow.kind === "pendulumHamiltonian") {
+    const gravity = flowParameter(hints, "g", PENDULUM_GRAVITY);
+    return (theta, momentum) => [momentum, -gravity * Math.sin(theta)];
+  }
+  if (hints.flow.kind === "magneticRotation") {
+    const omega = flowParameter(hints, "omega", 1);
+    return (x, z) => [-omega * z, omega * x];
+  }
+  if (hints.flow.kind === "centralAttraction") {
+    const mu = flowParameter(hints, "mu", 1);
+    const softening = flowParameter(hints, "softening", 0.18);
+    const exponent = flowParameter(hints, "exponent", 1.25);
+    return (x, z) => {
+      const radiusSquared = x * x + z * z + softening;
+      const scale = mu / Math.pow(radiusSquared, exponent);
+      return [-x * scale, -z * scale];
+    };
+  }
+  return fallback;
 }
 
 function makeLabel(text: string): THREE.Sprite {
@@ -192,32 +225,6 @@ function lorenzTransform(data: Trajectory, hints: RendererHints): LorenzTransfor
   return { center: computedCenter, scale: computedScale };
 }
 
-function makeFadingTrail(length: number, color: THREE.ColorRepresentation): THREE.Line {
-  const geometry = new THREE.BufferGeometry();
-  const positions = new Float32Array(length * 3);
-  const colors = new Float32Array(length * 3);
-  const base = new THREE.Color(color);
-
-  for (let index = 0; index < length; index += 1) {
-    const alpha = index / Math.max(1, length - 1);
-    const brightness = alpha * alpha;
-    colors[index * 3] = base.r * brightness;
-    colors[index * 3 + 1] = base.g * brightness;
-    colors[index * 3 + 2] = base.b * brightness;
-  }
-
-  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  return new THREE.Line(
-    geometry,
-    new THREE.LineBasicMaterial({
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.95,
-    }),
-  );
-}
-
 function pendulumHamiltonian(theta: number, momentum: number): number {
   return 0.5 * momentum * momentum + PENDULUM_GRAVITY * (1 - Math.cos(theta));
 }
@@ -285,11 +292,13 @@ function makePendulumSurface(): THREE.Mesh {
 
 // Advected particles drifting along the Hamiltonian phase-space field, replacing
 // the old discrete arrow grid. The same primitive is meant to scale to fluids.
-function makePendulumFlow(): FlowField {
+function makePendulumFlow(hints: RendererHints): FlowField {
+  const [flowXMin, flowXMax] = flowRange(hints, "x", [-2.9, 2.9]);
+  const [flowZMin, flowZMax] = flowRange(hints, "z", [-3.05, 3.05]);
   return new FlowField({
     // theta_dot = p,  p_dot = -g sin(theta)
-    field: (theta, momentum) => [momentum, -PENDULUM_GRAVITY * Math.sin(theta)],
-    bounds: { xMin: -2.9, xMax: 2.9, yMin: -3.05, yMax: 3.05 },
+    field: symbolicFlowField(hints, (theta, momentum) => [momentum, -PENDULUM_GRAVITY * Math.sin(theta)]),
+    bounds: { xMin: flowXMin, xMax: flowXMax, yMin: flowZMin, yMax: flowZMax },
     toPosition: (theta, momentum) => pendulumPoint(theta, momentum, 0.14),
     count: 900,
     rate: 0.16,
@@ -1371,8 +1380,11 @@ export class ThreeScene {
   private transportArrow: THREE.ArrowHelper | null = null;
   private transportPositions: THREE.Vector3[] = [];
   private transportVectors: THREE.Vector3[] = [];
-  private motionTrail: THREE.Line | null = null;
-  private motionTrailPoints: THREE.Vector3[] = [];
+  private motionTrail: Trail | null = null;
+  // FE-085: per-body fading trails for the N-body lens, one per marker.
+  private nBodyTrails: Trail[] = [];
+  // Scratch for feeding the canvas CSS size to the fat-line trail materials.
+  private readonly viewSize = new THREE.Vector2();
   // The state columns holding the embedding [x, y, z] of the wormhole geodesic, so
   // the live marker rides the funnel surface without assuming a fixed layout.
   private embeddingColumns: [number, number, number] = [0, 1, 2];
@@ -1450,8 +1462,12 @@ export class ThreeScene {
     this.transportPositions = [];
     this.transportVectors = [];
     this.marker.visible = true;
+    this.motionTrail?.dispose();
     this.motionTrail = null;
-    this.motionTrailPoints = [];
+    for (const trail of this.nBodyTrails) {
+      trail.dispose();
+    }
+    this.nBodyTrails = [];
     this.flow?.dispose();
     this.flow = null;
     this.marker.scale.setScalar(1);
@@ -1461,7 +1477,7 @@ export class ThreeScene {
     if (mode === "pendulumHamiltonian") {
       this.root.add(makePendulumHamiltonianGroup(data));
       this.setMotionTrail(data.states.map((state) => pendulumPoint(state[0], state[1], 0.22)), 90);
-      this.flow = makePendulumFlow();
+      this.flow = makePendulumFlow(hints);
       this.root.add(this.flow.object);
       this.camera.position.set(4.3, 2.55, 5.3);
       this.controls.target.set(0, 0.72, 0);
@@ -1507,7 +1523,7 @@ export class ThreeScene {
       const [flowXMin, flowXMax] = flowRange(hints, "x", [-1.28, 1.28]);
       const [flowZMin, flowZMax] = flowRange(hints, "z", [-1.28, 1.28]);
       this.flow = new FlowField({
-        field: (x, z) => [-z, x],
+        field: symbolicFlowField(hints, (x, z) => [-z, x]),
         bounds: { xMin: flowXMin, xMax: flowXMax, yMin: flowZMin, yMax: flowZMax },
         toPosition: (x, z) => new THREE.Vector3(x, -0.58, z),
         count: 240,
@@ -1551,11 +1567,11 @@ export class ThreeScene {
       const [flowXMin, flowXMax] = flowRange(hints, "x", [-1.55, 1.55]);
       const [flowZMin, flowZMax] = flowRange(hints, "z", [-1.55, 1.55]);
       this.flow = new FlowField({
-        field: (x, z) => {
+        field: symbolicFlowField(hints, (x, z) => {
           const radiusSquared = x * x + z * z + 0.18;
           const scale = 1 / Math.pow(radiusSquared, 1.25);
           return [-x * scale, -z * scale];
-        },
+        }),
         bounds: { xMin: flowXMin, xMax: flowXMax, yMin: flowZMin, yMax: flowZMax },
         toPosition: (x, z) => new THREE.Vector3(x, 0.12, z),
         count: 260,
@@ -1623,6 +1639,15 @@ export class ThreeScene {
         this.nBodyPaths = paths;
         // Per-body markers stand in for the single shared marker here.
         this.marker.visible = false;
+        // FE-085: a bright fading trail follows each body over its faint full
+        // orbit line, in the same per-body palette color as its marker.
+        this.nBodyTrails = paths.map(
+          (path, body) =>
+            new Trail({ path, length: 90, color: bodyColor(body), width: 2.5 }),
+        );
+        for (const trail of this.nBodyTrails) {
+          this.root.add(trail.object);
+        }
       }
       // The orbits are normalized to a fixed on-stage size, so frame them with a
       // steady camera rather than the raw (per-preset) exported bounds.
@@ -1819,6 +1844,7 @@ export class ThreeScene {
           const index = Math.min(Math.max(0, sampleIndex), path.length - 1);
           this.nBodyMarkers[body].position.copy(path[index]);
         }
+        this.nBodyTrails[body]?.update(sampleIndex);
       }
       this.root.rotation.y = Math.sin(elapsed * 0.05) * 0.04;
     } else if (this.mode === "membraneModes") {
@@ -1833,30 +1859,32 @@ export class ThreeScene {
     }
 
     this.updateMotionTrail(sampleIndex);
+    this.updateTrailResolutions();
     this.flow?.update();
     this.controls.update();
     this.stage.render();
   }
 
   private setMotionTrail(points: THREE.Vector3[], length: number) {
-    this.motionTrailPoints = points;
-    this.motionTrail = makeFadingTrail(length, new THREE.Color(theme.accentStrong));
-    this.root.add(this.motionTrail);
+    this.motionTrail = new Trail({
+      path: points,
+      length,
+      color: theme.accentStrong,
+      width: 3,
+    });
+    this.root.add(this.motionTrail.object);
   }
 
   private updateMotionTrail(currentIndex: number) {
-    if (!this.motionTrail || this.motionTrailPoints.length === 0) {
-      return;
-    }
-    const positions = this.motionTrail.geometry.getAttribute("position") as THREE.BufferAttribute;
-    const length = positions.count;
-    const nearest = Math.min(Math.max(0, currentIndex), this.motionTrailPoints.length - 1);
+    this.motionTrail?.update(currentIndex);
+  }
 
-    for (let index = 0; index < length; index += 1) {
-      const sourceIndex = Math.max(0, nearest - (length - 1 - index));
-      const point = this.motionTrailPoints[sourceIndex] ?? this.motionTrailPoints[nearest];
-      positions.setXYZ(index, point.x, point.y, point.z);
+  // Fat-line materials need the canvas CSS size to compute their pixel width.
+  private updateTrailResolutions() {
+    this.stage.renderer.getSize(this.viewSize);
+    this.motionTrail?.setResolution(this.viewSize.x, this.viewSize.y);
+    for (const trail of this.nBodyTrails) {
+      trail.setResolution(this.viewSize.x, this.viewSize.y);
     }
-    positions.needsUpdate = true;
   }
 }
