@@ -88,6 +88,11 @@
               </svg>
               <button id="playButton" type="button">Pause</button>
             </div>
+            <div class="timeline" aria-label="Trajectory timeline">
+              <button id="slowMoButton" class="timeline__slowmo" type="button" aria-pressed="false">0.25×</button>
+              <input id="timelineScrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek trajectory time" />
+              <span id="timelineReadout" class="timeline__readout">—</span>
+            </div>
             <label>
               <span>speed</span>
               <input id="speedControl" type="range" min="0.2" max="3" step="0.1" value="1" />

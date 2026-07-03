@@ -54,26 +54,39 @@ export function sampleTrajectory(data: Trajectory, time: number): Sample {
   };
 }
 
+/** Seconds for the ramped speed to close ~63% of the gap to its target. */
+const SPEED_RAMP_TAU = 0.2;
+
 /** A simple play/pause clock that accumulates scaled wall-clock time. */
 export class PlaybackClock {
   time = 0;
   playing = true;
   private last = performance.now();
+  // FE-087: the speed actually applied, eased toward the requested speed so
+  // slow-mo toggles and slider jumps glide instead of stepping.
+  private currentSpeed = 1;
 
-  /** Advance by the real time since the previous call, scaled by `speed`. */
+  /** Advance by the real time since the previous call, ramping to `speed`. */
   advance(now: number, speed: number): number {
-    const dt = (now - this.last) / 1000;
+    const dt = Math.max(0, (now - this.last) / 1000);
     this.last = now;
+    this.currentSpeed += (speed - this.currentSpeed) * (1 - Math.exp(-dt / SPEED_RAMP_TAU));
     if (this.playing) {
-      this.time += dt * speed;
+      this.time += dt * this.currentSpeed;
     }
     return this.time;
+  }
+
+  /** FE-087: jump the playhead to an absolute trajectory time (scrubbing). */
+  seek(time: number): void {
+    this.time = Math.max(0, time);
   }
 
   reset(): void {
     this.time = 0;
     this.playing = true;
     this.last = performance.now();
+    this.currentSpeed = 1;
   }
 
   pause(): void {

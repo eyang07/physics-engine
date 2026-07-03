@@ -1321,6 +1321,56 @@ input[type="range"]::-moz-range-thumb {
   gap: var(--space-3);
 }
 
+/* FE-087: the shared trajectory timeline — slow-mo toggle, scrubber, readout. */
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.timeline input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.timeline__slowmo {
+  flex: none;
+  width: auto;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface-frost);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition:
+    color var(--dur-base) var(--ease-standard),
+    border-color var(--dur-base) var(--ease-standard);
+}
+
+.timeline__slowmo:hover {
+  color: var(--text-primary);
+  border-color: var(--hairline-strong);
+}
+
+.timeline__slowmo--active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.timeline__readout {
+  flex: none;
+  min-width: 88px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
 .playback button {
   flex: 1;
 }

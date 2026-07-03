@@ -11,6 +11,7 @@ import {
 import { StaticSource } from "./data/source";
 import { drawEffectivePotentialScene } from "./effectivePotentialCanvas";
 import { PlaybackClock, sampleTrajectory, trajectoryDuration } from "./playback";
+import { Timeline } from "./playback/Timeline";
 import {
   computePendulumBounds,
   drawPendulumScene,
@@ -114,6 +115,9 @@ const modeBlendLabel = requireElement<HTMLElement>("#modeBlendLabel");
 const playButton = requireElement<HTMLButtonElement>("#playButton");
 const fitToSystem = requireElement<HTMLButtonElement>("#fitToSystem");
 const speedControl = requireElement<HTMLInputElement>("#speedControl");
+const timelineScrub = requireElement<HTMLInputElement>("#timelineScrub");
+const timelineReadout = requireElement<HTMLElement>("#timelineReadout");
+const slowMoButton = requireElement<HTMLButtonElement>("#slowMoButton");
 const principlesPanel = requireElement<HTMLElement>("#principles");
 const invariantsPanel = requireElement<HTMLElement>("#invariants");
 const parametersPanel = requireElement<HTMLElement>("#parameters");
@@ -178,6 +182,14 @@ const trajectorySource = new StaticSource();
 const structurePanel = new StructurePanel(principlesPanel, invariantsPanel, parametersPanel, loopPhaseArc);
 const diagnosticsPanel = new DiagnosticsPanel(diagnosticsSection, diagnosticsPanel_);
 const clock = new PlaybackClock();
+// FE-087: the shared timeline — scrub + readout over the exported time span,
+// with a slow-mo toggle whose factor scales the speed slider below.
+const timeline = new Timeline({
+  scrub: timelineScrub,
+  readout: timelineReadout,
+  slowMo: slowMoButton,
+  clock,
+});
 
 type Domain = "systems" | "verification";
 let activeDomain: Domain = "systems";
@@ -699,6 +711,7 @@ async function loadAndRender() {
   trajectory = loaded;
   pendulumBounds = example.id === "pendulum" ? computePendulumBounds(loaded) : null;
   invariantHUD.setTrajectory(loaded);
+  timeline.setDuration(trajectoryDuration(loaded));
   applyVisualization();
   void structurePanel.show(example.id, loaded);
   diagnosticsPanel.show(loaded);
@@ -754,11 +767,13 @@ function render(now: number) {
     return;
   }
 
-  const time = clock.advance(now, Number(speedControl.value));
+  const time = clock.advance(now, Number(speedControl.value) * timeline.speedFactor);
   const duration = trajectoryDuration(trajectory);
   // Loop continuously: wrap the elapsed time so a finished run restarts instead
   // of dead-ending at the final sample.
-  const current = sampleTrajectory(trajectory, duration > 0 ? time % duration : time);
+  const wrappedTime = duration > 0 ? time % duration : time;
+  const current = sampleTrajectory(trajectory, wrappedTime);
+  timeline.update(wrappedTime);
   spacetimeReadout.hide();
   twinReadout.hide();
   covariantEmReadout.hide();
