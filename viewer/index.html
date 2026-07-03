@@ -29,6 +29,11 @@
           <canvas id="scene" class="stage__canvas stage__canvas--active"></canvas>
           <canvas id="hamiltonianScene" class="stage__canvas"></canvas>
           <button id="fitToSystem" class="stage__fit" type="button" hidden>Fit to system</button>
+          <div class="stage__actions" aria-label="Stage capture">
+            <button id="screenshotButton" class="stage__action" type="button" title="Save a PNG of the stage">Screenshot</button>
+            <button id="recordButton" class="stage__action" type="button" title="Record a WebM clip of the stage">Record</button>
+            <button id="cinematicToggle" class="stage__action" type="button" title="Hide all chrome (Esc exits)" aria-pressed="false">Cinematic</button>
+          </div>
         </section>
 
         <aside class="panel" aria-label="Inspector">

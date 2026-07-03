@@ -47,18 +47,7 @@ BE-109, BE-110) follow once their dependencies land.
 
 ## Frontend Queue
 
-1. **FE-089: Screenshot + cinematic mode**
-    - Goal: Add `render/capture.ts` — PNG screenshot (uses the already-set
-      `preserveDrawingBuffer: true`) and an optional `MediaRecorder` WebM capture,
-      plus a debug↔cinematic toggle that hides HUD/labels/controls for capture.
-    - Scope: `viewer/src/render/capture.ts` (new), `viewer/index.html`,
-      `viewer/src/main.ts`.
-    - Acceptance: capture returns a PNG blob; cinematic mode hides
-      HUD/controls/labels.
-    - Type: frontend. Deps: FE-082, FE-088. Risk: low. Reviewer: cheap.
-    - Check: `cd viewer && npm run build` + manual.
-
-2. **FE-090: 3D drone geofence adapter (flagship)**
+1. **FE-090: 3D drone geofence adapter (flagship)**
     - Goal: Add `render/adapters/drone.ts` — geofence box + obstacle cylinder as
       translucent region meshes, the drone as a live glowing body with a trail,
       guard-band thrust arrows when firing, a per-axis safety-margin HUD, and a
@@ -75,7 +64,7 @@ BE-109, BE-110) follow once their dependencies land.
       Stretch: Tier-3 disturbance "fan" of successors, thrust glyphs, synced
       3D ↔ 2D-phase ↔ obligation selection.
 
-3. **FE-091 (DOC): Flagship demo READMEs + presentation notes**
+2. **FE-091 (DOC): Flagship demo READMEs + presentation notes**
     - Goal: Write `docs/demos/*.md` for drone / kepler / double-pendulum /
       geodesic: what each shows, MVP vs stretch, and rigor labels.
     - Scope: `docs/demos/*.md` (new), `docs/FRONTEND.md` ("Next Work" update).

@@ -273,6 +273,9 @@ select {
   top: 20px;
   right: 20px;
   z-index: 2;
+  /* Corner pill: don't inherit the global full-width button rule (a full-width
+     invisible strip would swallow clicks meant for other stage controls). */
+  width: auto;
   min-height: 30px;
   padding: 0 14px;
   border: 1px solid var(--hairline);
@@ -296,6 +299,78 @@ select {
 .stage__fit:hover {
   color: var(--text-primary);
   border-color: var(--hairline-strong);
+}
+
+/* FE-089: stage capture + cinematic controls (top-left corner pills). */
+.stage__actions {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+
+/* Narrow stages: the action pills would collide with the fit pill, so they
+   drop to the bottom edge. */
+@media (max-width: 760px) {
+  .stage__actions {
+    top: auto;
+    bottom: 20px;
+  }
+}
+
+.stage__action {
+  width: auto;
+  min-height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  background: var(--surface-frost);
+  backdrop-filter: blur(20px);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  transition:
+    color var(--dur-base) var(--ease-standard),
+    border-color var(--dur-base) var(--ease-standard);
+}
+
+.stage__action:hover {
+  color: var(--text-primary);
+  border-color: var(--hairline-strong);
+}
+
+.stage__action--active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+/* FE-089: cinematic mode — chrome off, the stage fills the viewport. The
+   capture actions stay reachable (relabelled to exit); every other on-stage
+   overlay, the catalog, and the inspector disappear. */
+body.cinematic .app-bar {
+  display: none;
+}
+
+body.cinematic .workbench {
+  height: 100vh;
+}
+
+#systemsDomain.domain--active.domain--cinematic {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.domain--cinematic .catalog,
+.domain--cinematic .panel {
+  display: none;
+}
+
+.domain--cinematic .stage > :not(.stage__canvas):not(.stage__actions) {
+  display: none;
 }
 
 /* FE-088: the invariant HUD — playhead readout of every exported series

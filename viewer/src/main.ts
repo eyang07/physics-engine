@@ -39,6 +39,7 @@ import { drawVectorFieldOverlay, robustMagnitudeMax } from "./vectorFieldCanvas"
 import { drawWaveScene } from "./waveCanvas";
 import { resolveRendererSurface } from "./rendererRegistry";
 import { createInvariantHUD } from "./render/InvariantHUD";
+import { captureScreenshot, downloadBlob, startRecording, type Recording } from "./render/capture";
 import { createScalarLegend } from "./scalarLegend";
 import { createBodyLegend } from "./bodyLegend";
 import { bodyColor, magma, scalarScale, viridis } from "./design/colormaps";
@@ -118,6 +119,9 @@ const speedControl = requireElement<HTMLInputElement>("#speedControl");
 const timelineScrub = requireElement<HTMLInputElement>("#timelineScrub");
 const timelineReadout = requireElement<HTMLElement>("#timelineReadout");
 const slowMoButton = requireElement<HTMLButtonElement>("#slowMoButton");
+const screenshotButton = requireElement<HTMLButtonElement>("#screenshotButton");
+const recordButton = requireElement<HTMLButtonElement>("#recordButton");
+const cinematicToggle = requireElement<HTMLButtonElement>("#cinematicToggle");
 const principlesPanel = requireElement<HTMLElement>("#principles");
 const invariantsPanel = requireElement<HTMLElement>("#invariants");
 const parametersPanel = requireElement<HTMLElement>("#parameters");
@@ -225,6 +229,69 @@ playButton.addEventListener("click", () => {
 
 fitToSystem.addEventListener("click", () => {
   threeScene.resetCamera();
+});
+
+// FE-089 — stage capture + cinematic mode. Captures read the live canvas
+// (PNG via toBlob, WebM via captureStream), so they show exactly what the
+// viewer rendered; cinematic strips every piece of chrome for presentation.
+function activeStageCanvas(): HTMLCanvasElement {
+  return selectedVisualization && isThreeMode(selectedVisualization.id) ? threeCanvas : canvas;
+}
+
+function captureBasename(): string {
+  const system = selectedExample?.id ?? "stage";
+  const lens = selectedVisualization?.id ?? "view";
+  return `${system}--${lens}`;
+}
+
+screenshotButton.addEventListener("click", () => {
+  void captureScreenshot(activeStageCanvas())
+    .then((blob) => downloadBlob(blob, `${captureBasename()}.png`))
+    .catch((error) => console.warn("Screenshot failed:", error));
+});
+
+let recording: Recording | null = null;
+recordButton.addEventListener("click", () => {
+  if (recording) {
+    const active = recording;
+    recording = null;
+    recordButton.textContent = "Record";
+    recordButton.classList.remove("stage__action--active");
+    void active
+      .stop()
+      .then((blob) => downloadBlob(blob, `${captureBasename()}.webm`))
+      .catch((error) => console.warn("Recording failed:", error));
+    return;
+  }
+  try {
+    recording = startRecording(activeStageCanvas());
+    recordButton.textContent = "Stop";
+    recordButton.classList.add("stage__action--active");
+  } catch (error) {
+    console.warn("Recording unavailable:", error);
+  }
+});
+
+let cinematic = false;
+function setCinematic(on: boolean) {
+  cinematic = on;
+  document.body.classList.toggle("cinematic", on);
+  systemsDomain.classList.toggle("domain--cinematic", on);
+  cinematicToggle.textContent = on ? "Exit" : "Cinematic";
+  cinematicToggle.setAttribute("aria-pressed", String(on));
+  // The stage geometry changes when the rails collapse; refit both canvases.
+  resize2dCanvas();
+  threeScene.resize();
+}
+
+cinematicToggle.addEventListener("click", () => {
+  setCinematic(!cinematic);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && cinematic) {
+    setCinematic(false);
+  }
 });
 
 // Update the superposition caption as the blend scrub moves (the frame loop
