@@ -87,6 +87,20 @@ Backend-only examples and helpers include controlled pendulum and controlled
 spring verification cases, metric geometry reference constructors,
 safety/certificate candidate checks, and verification-problem IR export.
 
+### EVENT HORIZON demo
+
+A standalone cinematic black-hole exploration page built on the Schwarzschild
+geodesic machinery: pilot a probe near the horizon among companion stars on
+precessing relativistic orbits. Generate its data bundle and open
+`http://127.0.0.1:5173/blackhole.html`:
+
+```sh
+python -m scripts.generate_blackhole_demo
+cd viewer && npm run dev
+```
+
+See `docs/BLACKHOLE_DEMO.md` for controls and the honest-physics boundary.
+
 ## Development
 
 Install viewer dependencies once:

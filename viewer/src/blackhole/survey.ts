@@ -1,0 +1,156 @@
+import * as THREE from "three";
+
+/**
+ * The science survey — the demo's one gameplay loop, kept diegetic and quiet:
+ * fly within range of a target and dwell for about a second to scan it. A
+ * corner chip tracks progress, each scan raises a one-line toast, and a faint
+ * screen-space marker (toggle T) points at the nearest unscanned target.
+ *
+ * Factoids attached to relativistic targets carry real numbers from the
+ * backend bundle; decorative bodies get flavor text that claims nothing.
+ * Progress deliberately survives probe resets and captures.
+ */
+
+export interface SurveyTarget {
+  id: string;
+  name: string;
+  factoid: string;
+  /** Current anchor point of the target (called every frame). */
+  anchor: (out: THREE.Vector3) => void;
+  /** Scan succeeds while the probe is within this range of the anchor. */
+  range: number;
+  dwell?: number;
+}
+
+const MARKER_MARGIN = 0.08; // fraction of the viewport kept clear at edges
+
+export class Survey {
+  private readonly targets: SurveyTarget[];
+  private readonly scanned = new Set<string>();
+  private readonly progress = new Map<string, number>();
+
+  private readonly chip = document.getElementById("bhSurvey")!;
+  private readonly toast = document.getElementById("bhToast")!;
+  private readonly marker = document.getElementById("bhMarker")!;
+  private readonly markerName = document.getElementById("bhMarkerName")!;
+  private readonly markerDist = document.getElementById("bhMarkerDist")!;
+
+  private markersOn = true;
+  private toastTimer = 0;
+  private readonly anchorScratch = new THREE.Vector3();
+  private readonly projectScratch = new THREE.Vector3();
+
+  constructor(targets: SurveyTarget[]) {
+    this.targets = targets;
+    this.refreshChip();
+  }
+
+  toggleMarkers(): void {
+    this.markersOn = !this.markersOn;
+    if (!this.markersOn) this.marker.hidden = true;
+  }
+
+  complete(): boolean {
+    return this.scanned.size === this.targets.length;
+  }
+
+  update(dt: number, probePos: THREE.Vector3, camera: THREE.PerspectiveCamera, active: boolean): void {
+    if (this.toastTimer > 0) {
+      this.toastTimer -= dt;
+      if (this.toastTimer <= 0) this.toast.hidden = true;
+    }
+
+    // Nearest unscanned target (by distance beyond scan range) drives both
+    // the dwell check and the marker.
+    let nearest: SurveyTarget | null = null;
+    let nearestGap = Infinity;
+    let nearestDistance = 0;
+    const nearestAnchor = new THREE.Vector3();
+    for (const target of this.targets) {
+      if (this.scanned.has(target.id)) continue;
+      target.anchor(this.anchorScratch);
+      const distance = probePos.distanceTo(this.anchorScratch);
+      const gap = Math.max(0, distance - target.range);
+      if (gap < nearestGap) {
+        nearestGap = gap;
+        nearest = target;
+        nearestDistance = distance;
+        nearestAnchor.copy(this.anchorScratch);
+      }
+      // Dwell accumulates for every in-range target, not just the nearest.
+      if (active && distance <= target.range) {
+        const dwell = target.dwell ?? 1.1;
+        const value = (this.progress.get(target.id) ?? 0) + dt / dwell;
+        if (value >= 1) this.scan(target);
+        else this.progress.set(target.id, value);
+      } else {
+        const value = this.progress.get(target.id);
+        if (value !== undefined) this.progress.set(target.id, Math.max(0, value - dt));
+      }
+    }
+
+    // Keep the frame clean during the intro sweep and the capture sequence.
+    if (!nearest || !this.markersOn || !active) {
+      this.marker.hidden = true;
+      return;
+    }
+    this.placeMarker(nearest, nearestAnchor, nearestDistance, camera);
+  }
+
+  private scan(target: SurveyTarget): void {
+    this.scanned.add(target.id);
+    this.progress.delete(target.id);
+    this.refreshChip();
+    const done = this.complete();
+    this.showToast(
+      done
+        ? `SURVEY COMPLETE · TELEMETRY ARCHIVE FULL`
+        : `${target.name} SCANNED — ${target.factoid}`,
+      done ? 9 : 6.5,
+    );
+  }
+
+  private showToast(text: string, seconds: number): void {
+    this.toast.textContent = text;
+    this.toast.hidden = false;
+    this.toastTimer = seconds;
+  }
+
+  private refreshChip(): void {
+    this.chip.textContent = `SURVEY ${this.scanned.size}/${this.targets.length}`;
+    this.chip.classList.toggle("bh-survey-done", this.complete());
+  }
+
+  private placeMarker(
+    target: SurveyTarget,
+    anchor: THREE.Vector3,
+    distance: number,
+    camera: THREE.PerspectiveCamera,
+  ): void {
+    const projected = this.projectScratch.copy(anchor).project(camera);
+    const behind = projected.z > 1 || projected.z < -1;
+    let x = projected.x;
+    let y = projected.y;
+    if (behind) {
+      // Behind the camera: pin to the closest screen edge, mirrored.
+      x = -x;
+      y = -y;
+    }
+    const limit = 1 - MARKER_MARGIN * 2;
+    const offEdge = behind || Math.abs(x) > limit || Math.abs(y) > limit;
+    if (offEdge) {
+      const scale = limit / Math.max(Math.abs(x), Math.abs(y), 1e-4);
+      x *= scale;
+      y *= scale;
+    }
+    const px = ((x + 1) / 2) * window.innerWidth;
+    const py = ((1 - y) / 2) * window.innerHeight;
+    this.marker.hidden = false;
+    this.marker.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+    this.marker.classList.toggle("bh-marker-edge", offEdge);
+    const scanning = (this.progress.get(target.id) ?? 0) > 0.02;
+    this.marker.classList.toggle("bh-marker-scanning", scanning);
+    this.markerName.textContent = scanning ? "SCANNING" : target.name;
+    this.markerDist.textContent = `${distance.toFixed(0)} u`;
+  }
+}
