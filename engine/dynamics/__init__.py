@@ -37,6 +37,7 @@ from engine.dynamics.media import (
 )
 from engine.dynamics.metric import (
     MetricGeometry,
+    kerr_equatorial_metric,
     schwarzschild_equatorial_metric,
     schwarzschild_metric,
     two_sphere_metric,
@@ -138,6 +139,7 @@ __all__ = [
     "ray_travel_times",
     "rollout",
     "sample_obligation",
+    "kerr_equatorial_metric",
     "schwarzschild_equatorial_metric",
     "schwarzschild_metric",
     "schwarzschild_effective_potential_values",

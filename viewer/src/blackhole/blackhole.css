@@ -101,6 +101,10 @@
   min-width: 5.4rem;
 }
 
+.bh-readout[hidden] {
+  display: none;
+}
+
 .bh-readout-label {
   font-size: 0.56rem;
   letter-spacing: 0.3em;
@@ -161,6 +165,27 @@
 }
 
 .bh-hud.bh-live .bh-survey {
+  opacity: 1;
+}
+
+/* Regime chip: sits under the survey chip, names the active spacetime. */
+.bh-mode {
+  position: absolute;
+  right: 1.6rem;
+  top: 4.15rem;
+  font-size: 0.58rem;
+  letter-spacing: 0.3em;
+  padding: 0.42rem 0.6rem 0.42rem 0.9rem;
+  color: rgba(150, 208, 255, 0.85);
+  border: 1px solid rgba(120, 190, 255, 0.22);
+  border-radius: 2px;
+  background: rgba(4, 10, 20, 0.42);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 1.8s ease;
+}
+
+.bh-hud.bh-live .bh-mode {
   opacity: 1;
 }
 

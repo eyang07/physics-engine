@@ -16,6 +16,13 @@ const COMPANION_STYLES: { color: number; size: number }[] = [
   { color: 0xf4eeff, size: 0.5 },
 ];
 
+// SPIN mode color language: prograde riders burn warm gold, the counter-
+// rotating star reads cold ice-blue so the two senses are legible at a glance.
+const SENSE_STYLES: Record<string, { color: number; size: number }> = {
+  prograde: { color: 0xffc878, size: 0.4 },
+  retrograde: { color: 0x8fc4ff, size: 0.46 },
+};
+
 class PathRider {
   index = 0;
   constructor(
@@ -63,7 +70,12 @@ interface CompanionActor {
 export interface Companions {
   object: THREE.Group;
   /** Live world positions of the companion stars, keyed by orbit name. */
-  bodies: { name: string; position: THREE.Vector3; precessionPerOrbit: number }[];
+  bodies: {
+    name: string;
+    position: THREE.Vector3;
+    precessionPerOrbit: number;
+    sense?: string;
+  }[];
   update(simTime: number): void;
 }
 
@@ -79,7 +91,9 @@ export function createCompanions(
 
   companions.forEach((orbit, i) => {
     if (orbit.xy.length < 2 || orbit.properTime.length !== orbit.xy.length) return;
-    const style = COMPANION_STYLES[i % COMPANION_STYLES.length];
+    const style =
+      (orbit.sense && SENSE_STYLES[orbit.sense]) ||
+      COMPANION_STYLES[i % COMPANION_STYLES.length];
     const path = pathToXZPlane(orbit.xy);
 
     const body = new THREE.Group();
@@ -104,6 +118,7 @@ export function createCompanions(
       name: orbit.name,
       position: body.position,
       precessionPerOrbit: orbit.precessionPerOrbit,
+      sense: orbit.sense,
     });
   });
 

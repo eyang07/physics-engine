@@ -2,9 +2,11 @@ import * as THREE from "three";
 
 /**
  * The science survey — the demo's one gameplay loop, kept diegetic and quiet:
- * fly within range of a target and dwell for about a second to scan it. A
- * corner chip tracks progress, each scan raises a one-line toast, and a faint
- * screen-space marker (toggle T) points at the nearest unscanned target.
+ * fly within range of a target and dwell to scan it, or press F to fire a
+ * Resonance Scan that locks the nearest in-range phenomenon much faster. A
+ * corner chip tracks progress, each scan raises a one-line toast (and the
+ * resonance ripple burst, via the onScan hook), and a faint screen-space
+ * marker (toggle T) points at the nearest unscanned target.
  *
  * Factoids attached to relativistic targets carry real numbers from the
  * backend bundle; decorative bodies get flavor text that claims nothing.
@@ -19,7 +21,16 @@ export interface SurveyTarget {
   anchor: (out: THREE.Vector3) => void;
   /** Scan succeeds while the probe is within this range of the anchor. */
   range: number;
+  /** Optional annulus floor, for nested shell targets around the hole. */
+  minRange?: number;
   dwell?: number;
+  /** Reference radius traced by the resonance glyph on a successful scan. */
+  glyphRadius?: number;
+  glyphColor?: number;
+}
+
+export interface SurveyHooks {
+  onScan?: (target: SurveyTarget, anchor: THREE.Vector3) => void;
 }
 
 const MARKER_MARGIN = 0.08; // fraction of the viewport kept clear at edges
@@ -40,9 +51,37 @@ export class Survey {
   private readonly anchorScratch = new THREE.Vector3();
   private readonly projectScratch = new THREE.Vector3();
 
-  constructor(targets: SurveyTarget[]) {
+  constructor(
+    targets: SurveyTarget[],
+    private readonly hooks: SurveyHooks = {},
+  ) {
     this.targets = targets;
     this.refreshChip();
+  }
+
+  /**
+   * Fire a Resonance Scan: instantly lock the nearest unscanned in-range
+   * phenomenon (the flight in is the challenge — near the hole a pass lasts
+   * a fraction of a second of wall time, so the lock must not dwell).
+   * Returns the locked target, or null if nothing is in range (the caller
+   * answers that with an empty ping).
+   */
+  fireResonance(probePos: THREE.Vector3): SurveyTarget | null {
+    let best: SurveyTarget | null = null;
+    let bestDistance = Infinity;
+    for (const target of this.targets) {
+      if (this.scanned.has(target.id)) continue;
+      target.anchor(this.anchorScratch);
+      const distance = probePos.distanceTo(this.anchorScratch);
+      if (distance <= target.range && distance >= (target.minRange ?? 0)) {
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = target;
+        }
+      }
+    }
+    if (best) this.scan(best);
+    return best;
   }
 
   toggleMarkers(): void {
@@ -70,7 +109,8 @@ export class Survey {
       if (this.scanned.has(target.id)) continue;
       target.anchor(this.anchorScratch);
       const distance = probePos.distanceTo(this.anchorScratch);
-      const gap = Math.max(0, distance - target.range);
+      const floor = target.minRange ?? 0;
+      const gap = Math.max(0, distance - target.range) + Math.max(0, floor - distance);
       if (gap < nearestGap) {
         nearestGap = gap;
         nearest = target;
@@ -78,7 +118,7 @@ export class Survey {
         nearestAnchor.copy(this.anchorScratch);
       }
       // Dwell accumulates for every in-range target, not just the nearest.
-      if (active && distance <= target.range) {
+      if (active && distance <= target.range && distance >= floor) {
         const dwell = target.dwell ?? 1.1;
         const value = (this.progress.get(target.id) ?? 0) + dt / dwell;
         if (value >= 1) this.scan(target);
@@ -100,6 +140,8 @@ export class Survey {
   private scan(target: SurveyTarget): void {
     this.scanned.add(target.id);
     this.progress.delete(target.id);
+    target.anchor(this.anchorScratch);
+    this.hooks.onScan?.(target, this.anchorScratch);
     this.refreshChip();
     const done = this.complete();
     this.showToast(

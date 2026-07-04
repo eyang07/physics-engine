@@ -10,6 +10,8 @@ export interface InputCallbacks {
   onCycleCamera: () => void;
   onTogglePrediction: () => void;
   onToggleMarkers: () => void;
+  onResonanceScan: () => void;
+  onToggleSpin: () => void;
   onAnyInput: () => void;
 }
 
@@ -56,6 +58,12 @@ export class InputState {
           break;
         case "KeyT":
           this.callbacks.onToggleMarkers();
+          break;
+        case "KeyF":
+          this.callbacks.onResonanceScan();
+          break;
+        case "KeyG":
+          this.callbacks.onToggleSpin();
           break;
       }
     });

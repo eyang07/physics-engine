@@ -2,11 +2,15 @@ import * as THREE from "three";
 
 /**
  * Client-side probe dynamics: the pseudo-Newtonian Paczyński–Wiita potential
- * Φ(r) = −M / (r − r_s), integrated with fixed-substep semi-implicit Euler.
+ * Φ(r) = −M / (r − r_h), integrated with fixed-substep semi-implicit Euler.
  * This is the standard "honest but simplified" black-hole potential — it
  * reproduces the ISCO at r = 3 r_s and diverging pull at the horizon — but it
- * is an approximation, not a geodesic. All genuinely relativistic curves in
- * the scene come precomputed from the Python backend.
+ * is an approximation, not a geodesic. In SPIN mode the local frame is also
+ * advected azimuthally at the backend-exported ZAMO rate ω(r), so hovering
+ * inside the ergosphere is impossible; the combination is labeled
+ * `paczynski-wiita-horizon + zamo-advection` (rigor: approximation) in the
+ * bundle. All genuinely relativistic curves in the scene come precomputed
+ * from the Python backend.
  *
  * Units are geometrized (G = c = 1, M = 1, r_s = 2); `timeScale` only maps
  * wall-clock seconds to simulation time for pacing, it never changes the
@@ -15,6 +19,11 @@ import * as THREE from "three";
 
 export interface SimOptions {
   schwarzschildRadius: number;
+  /** Capture/divergence radius; defaults to the Schwarzschild radius. In
+   *  SPIN mode this is the outer Kerr horizon r_+. */
+  horizonRadius?: number;
+  /** ZAMO angular velocity ω(r) for frame-drag advection (SPIN mode). */
+  frameDrag?: (radius: number) => number;
   mass?: number;
   timeScale?: number;
   thrustAccel?: number;
@@ -31,14 +40,19 @@ export class ProbeSim {
   captured = false;
 
   private readonly rs: number;
+  private readonly horizon: number;
+  private readonly frameDrag: ((radius: number) => number) | null;
   private readonly mass: number;
   private readonly timeScale: number;
   readonly thrustAccel: number;
   readonly brakeAccel: number;
   private readonly scratch = new THREE.Vector3();
+  private static readonly UP = new THREE.Vector3(0, 1, 0);
 
   constructor(options: SimOptions) {
     this.rs = options.schwarzschildRadius;
+    this.horizon = options.horizonRadius ?? this.rs;
+    this.frameDrag = options.frameDrag ?? null;
     this.mass = options.mass ?? this.rs / 2;
     this.timeScale = options.timeScale ?? 26;
     // Δv per real second is thrustAccel × timeScale: keep burns gentle so a
@@ -53,7 +67,7 @@ export class ProbeSim {
     // through it so the opening shot has depth.
     const r0 = 22;
     this.position.set(r0, 2.2, 0);
-    const vCirc = Math.sqrt(this.mass * r0) / (r0 - this.rs);
+    const vCirc = Math.sqrt(this.mass * r0) / (r0 - this.horizon);
     this.velocity.set(0, -0.006, vCirc * 0.96);
     this.captured = false;
   }
@@ -67,16 +81,49 @@ export class ProbeSim {
     return this.velocity.length();
   }
 
+  /**
+   * Static-observer factor √(1 − 2M/r) (with r_s = 2M). In SPIN mode it
+   * reaches 0 at the static limit r = 2M — the ergosphere boundary — where
+   * hovering becomes impossible, rather than at the horizon.
+   */
   timeDilationFactor(): number {
     const r = this.radius();
     return r > this.rs ? Math.sqrt(1 - this.rs / r) : 0;
   }
 
+  /** Current ZAMO drag rate ω(r), 0 when frame dragging is off. */
+  dragRate(): number {
+    return this.frameDrag ? this.frameDrag(this.radius()) : 0;
+  }
+
   private accelerationInto(position: THREE.Vector3, out: THREE.Vector3): void {
-    const r = Math.max(position.length(), this.rs * 0.5);
-    const denom = Math.max(r - this.rs, 0.04);
+    const r = Math.max(position.length(), this.horizon * 0.5);
+    const denom = Math.max(r - this.horizon, 0.04);
     const magnitude = this.mass / (denom * denom);
     out.copy(position).multiplyScalar(-magnitude / r);
+  }
+
+  /**
+   * Frame-drag advection: rigidly rotate the state about the spin axis by
+   * ω(r)·h in the prograde (θ_xz-increasing) sense, matching the backend
+   * orbit data. Gated to the ergosphere neighborhood (full inside
+   * ~1.55 r_+, off above ~1.95 r_+): there a motionless probe is whirled
+   * around and hovering is impossible, while mid-field orbits keep clean
+   * PW dynamics. The gate is part of the labeled approximation; the HUD's
+   * ω(r) readout stays the exact ZAMO rate.
+   */
+  private advect(position: THREE.Vector3, velocity: THREE.Vector3, h: number): void {
+    if (!this.frameDrag) return;
+    const r = position.length();
+    const gate = THREE.MathUtils.clamp(
+      (this.horizon * 1.95 - r) / (this.horizon * 0.4),
+      0,
+      1,
+    );
+    if (gate <= 0) return;
+    const angle = -this.frameDrag(r) * gate * h;
+    position.applyAxisAngle(ProbeSim.UP, angle);
+    velocity.applyAxisAngle(ProbeSim.UP, angle);
   }
 
   /**
@@ -113,8 +160,9 @@ export class ProbeSim {
         }
       }
       this.position.addScaledVector(this.velocity, h);
+      this.advect(this.position, this.velocity, h);
 
-      if (this.position.length() <= this.rs * CAPTURE_FACTOR) {
+      if (this.position.length() <= this.horizon * CAPTURE_FACTOR) {
         this.captured = true;
         return;
       }
@@ -135,18 +183,19 @@ export class ProbeSim {
     let written = 0;
     for (let i = 0; i < maxPoints * stride; i += 1) {
       accel.set(0, 0, 0);
-      const r = Math.max(pos.length(), this.rs * 0.5);
-      const denom = Math.max(r - this.rs, 0.04);
+      const r = Math.max(pos.length(), this.horizon * 0.5);
+      const denom = Math.max(r - this.horizon, 0.04);
       accel.copy(pos).multiplyScalar(-this.mass / (denom * denom) / r);
       vel.addScaledVector(accel, h);
       pos.addScaledVector(vel, h);
+      this.advect(pos, vel, h);
       if (i % stride === 0) {
         out[written * 3] = pos.x;
         out[written * 3 + 1] = pos.y;
         out[written * 3 + 2] = pos.z;
         written += 1;
       }
-      if (pos.length() <= this.rs * CAPTURE_FACTOR || pos.length() > 220) break;
+      if (pos.length() <= this.horizon * CAPTURE_FACTOR || pos.length() > 220) break;
     }
     return written;
   }
@@ -154,8 +203,8 @@ export class ProbeSim {
   /** 0 → safe, 1 → at the capture threshold; drives every danger cue. */
   dangerLevel(): number {
     const r = this.radius();
-    const outer = 3.4 * this.rs;
-    const inner = 1.15 * this.rs;
+    const outer = 3.4 * this.horizon;
+    const inner = 1.15 * this.horizon;
     if (r >= outer) return 0;
     if (r <= inner) return 1;
     const t = (outer - r) / (outer - inner);

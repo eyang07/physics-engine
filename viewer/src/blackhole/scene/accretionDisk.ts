@@ -24,6 +24,7 @@ const DISK_FRAGMENT = /* glsl */ `
   uniform float uInner;
   uniform float uOuter;
   uniform float uBeta;
+  uniform float uTwist;
   uniform vec3 uCameraPos;
   varying vec3 vWorldPos;
 
@@ -59,6 +60,9 @@ const DISK_FRAGMENT = /* glsl */ `
     // Keplerian pattern speed: inner material laps the outer disk.
     float omega = 3.2 * pow(r, -1.5);
     float swirl = theta - omega * uTime;
+    // Frame-drag twist (SPIN mode): shear the pattern into a trailing spiral
+    // that tightens toward the inner edge.
+    swirl += uTwist * 5.0 * pow(uInner / max(r, uInner), 1.5);
 
     // Turbulence stretched along the orbital direction -> streaky bands.
     vec2 sample1 = vec2(swirl * 2.2, r * 1.05);
@@ -100,20 +104,31 @@ export interface AccretionDisk {
   update(time: number, cameraPosition: THREE.Vector3): void;
 }
 
+export interface DiskConfig {
+  /** Inner edge — the ISCO of the active regime (prograde ISCO in SPIN mode). */
+  innerRadius: number;
+  outerRadius: number;
+  /** Doppler-beaming strength; boost it with spin. */
+  beta?: number;
+  /** Frame-drag spiral shear, 0 for Schwarzschild. */
+  twist?: number;
+}
+
 export function createAccretionDisk(
-  schwarzschildRadius: number,
+  config: DiskConfig,
   texture: THREE.Texture = glowTexture(),
 ): AccretionDisk {
   const group = new THREE.Group();
-  const inner = schwarzschildRadius * 1.35;
-  const outer = schwarzschildRadius * 8.6;
+  const inner = config.innerRadius;
+  const outer = config.outerRadius;
 
   const material = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
       uInner: { value: inner },
       uOuter: { value: outer },
-      uBeta: { value: 0.34 },
+      uBeta: { value: config.beta ?? 0.34 },
+      uTwist: { value: config.twist ?? 0 },
       uCameraPos: { value: new THREE.Vector3() },
     },
     vertexShader: DISK_VERTEX,
@@ -136,7 +151,7 @@ export function createAccretionDisk(
   group.add(haze);
 
   // Hot ambient glow hugging the inner rim.
-  const rimGlow = glowSprite(texture, 0xffb060, schwarzschildRadius * 5.4, 0.16);
+  const rimGlow = glowSprite(texture, 0xffb060, inner * 4.0, 0.12);
   rimGlow.renderOrder = 0;
   group.add(rimGlow);
 

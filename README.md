@@ -90,8 +90,11 @@ safety/certificate candidate checks, and verification-problem IR export.
 ### EVENT HORIZON demo
 
 A standalone cinematic black-hole exploration page built on the Schwarzschild
-geodesic machinery: pilot a probe near the horizon among companion stars on
-precessing relativistic orbits. Generate its data bundle and open
+and Kerr geodesic machinery: pilot a probe near the horizon among companion
+stars on precessing relativistic orbits. The default SPIN regime is a rapidly
+rotating Kerr hole (`a = 0.9 M`) with an ergosphere, frame dragging, and
+prograde/retrograde ISCO asymmetry; a Resonance Scan (`F`) locks nearby
+phenomena and quotes backend-exact numbers. Generate the data bundle and open
 `http://127.0.0.1:5173/blackhole.html`:
 
 ```sh

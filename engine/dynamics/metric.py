@@ -505,6 +505,42 @@ def schwarzschild_equatorial_metric(
     )
 
 
+def kerr_equatorial_metric(
+    mass: sp.Expr | float | None = None,
+    spin: sp.Expr | float | None = None,
+) -> MetricGeometry:
+    """Equatorial-plane Kerr metric in Boyer–Lindquist coordinates ``(t, r, phi)``.
+
+    With ``theta = pi/2`` fixed and ``Delta = r^2 - 2 M r + a^2``:
+
+    ``ds^2 = -(1 - 2M/r) dt^2 - (4 M a / r) dt dphi + (r^2 / Delta) dr^2
+    + (r^2 + a^2 + 2 M a^2 / r) dphi^2``
+
+    in geometrized units ``G = c = 1``. The off-diagonal ``g_tphi`` term is the
+    frame-dragging coupling; setting ``spin = 0`` recovers
+    :func:`schwarzschild_equatorial_metric` with ``r_s = 2 M``. The chart is
+    valid outside the outer horizon ``r_+ = M + sqrt(M^2 - a^2)``.
+    """
+
+    m = sp.Symbol("M", positive=True) if mass is None else mass
+    a = sp.Symbol("a", real=True) if spin is None else spin
+    t = sp.Symbol("t", real=True)
+    r = sp.Symbol("r", positive=True)
+    phi = sp.Symbol("phi", real=True)
+    delta = r**2 - 2 * m * r + a**2
+    metric = sp.Matrix(
+        [
+            [-(1 - 2 * m / r), 0, -2 * m * a / r],
+            [0, r**2 / delta, 0],
+            [-2 * m * a / r, 0, r**2 + a**2 + 2 * m * a**2 / r],
+        ]
+    )
+    parameters = tuple(
+        symbol for symbol in (m, a) if isinstance(symbol, sp.Symbol)
+    )
+    return MetricGeometry(coordinates=(t, r, phi), metric=metric, parameters=parameters)
+
+
 def schwarzschild_metric(
     schwarzschild_radius: sp.Expr | float | None = None,
 ) -> MetricGeometry:
@@ -549,6 +585,7 @@ def two_sphere_metric(radius: sp.Expr | float | None = None) -> MetricGeometry:
 
 __all__ = [
     "MetricGeometry",
+    "kerr_equatorial_metric",
     "schwarzschild_equatorial_metric",
     "schwarzschild_metric",
     "two_sphere_metric",

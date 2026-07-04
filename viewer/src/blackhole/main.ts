@@ -5,7 +5,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import "./blackhole.css";
 
-import { loadDemoBundle } from "./data";
+import { loadDemoBundle, type FrameDragTable } from "./data";
 import { ProbeSim } from "./sim";
 import { InputState } from "./input";
 import { CameraRig } from "./cameraRig";
@@ -15,26 +15,69 @@ import { GradePass } from "./post/gradePass";
 import { createNebulaSky, createStarfield } from "./scene/sky";
 import { createBlackHole } from "./scene/blackHole";
 import { createAccretionDisk } from "./scene/accretionDisk";
+import { createErgosphere } from "./scene/ergosphere";
 import { createCompanions } from "./scene/companions";
 import { createProbe } from "./scene/probe";
 import { createCelestials, createNearStars } from "./scene/celestials";
 import { createAsteroidBelt } from "./scene/asteroidBelt";
 import { createComet, createMeteors } from "./scene/meteors";
 import { Survey, type SurveyTarget } from "./survey";
+import { ResonanceFX } from "./resonance";
 import { FadingStreak, glowTexture } from "./scene/primitives";
 
 declare global {
   interface Window {
     __bhReady?: boolean;
+    __bhMode?: string;
+    __bhErgo?: boolean;
+    /** Debug/test handle for the Playwright smoke tests. */
+    __bhSim?: ProbeSim;
   }
 }
 
 const SIM_TIME_SCALE = 26;
 
+/**
+ * ZAMO drag rate ω(r) for the probe's labeled-approximation frame-drag
+ * advection: interpolated from the backend-exported table when available,
+ * with an ω ∝ r⁻³ tail beyond it (and the same closed form inline as a
+ * bundle-less fallback — part of the approximate client probe model, not a
+ * claim of exactness).
+ */
+function dragRateFunction(table: FrameDragTable | null, spin: number): (r: number) => number {
+  if (table && table.r.length > 1) {
+    const radii = table.r;
+    const omega = table.omega;
+    const last = radii.length - 1;
+    return (r: number) => {
+      if (r <= radii[0]) return omega[0];
+      if (r >= radii[last]) return omega[last] * (radii[last] / r) ** 3;
+      let lo = 0;
+      let hi = last;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (radii[mid] <= r) lo = mid;
+        else hi = mid;
+      }
+      const t = (r - radii[lo]) / (radii[hi] - radii[lo]);
+      return omega[lo] + (omega[hi] - omega[lo]) * t;
+    };
+  }
+  return (r: number) => (2 * spin) / (r ** 3 + spin * spin * r + 2 * spin * spin);
+}
+
 async function boot(): Promise<void> {
   const canvas = document.getElementById("bhCanvas") as HTMLCanvasElement;
   const bundle = await loadDemoBundle();
   const rs = bundle.schwarzschildRadius;
+
+  // --- regime: SPIN (Kerr a = 0.9) is the showcase default; G toggles ------
+  const params = new URLSearchParams(window.location.search);
+  const kerrMode = (params.get("mode") ?? "kerr") !== "schw";
+  const kerr = bundle.kerr;
+  const spin = kerrMode ? kerr.spin : 0;
+  const horizonRadius = kerrMode ? kerr.outerHorizonRadius : rs;
+  window.__bhMode = kerrMode ? "kerr" : "schw";
 
   // --- renderer / scene / camera -----------------------------------------
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -60,13 +103,32 @@ async function boot(): Promise<void> {
   const nearStars = createNearStars();
   scene.add(nearStars.object);
 
-  const blackHole = createBlackHole(rs);
+  const blackHole = createBlackHole(horizonRadius, spin);
   scene.add(blackHole.object);
 
-  const disk = createAccretionDisk(rs, glowMap);
+  const ergosphere = kerrMode
+    ? createErgosphere(kerr.ergosphereEquatorialRadius, kerr.outerHorizonRadius)
+    : null;
+  if (ergosphere) scene.add(ergosphere.object);
+  window.__bhErgo = ergosphere !== null;
+
+  const disk = createAccretionDisk(
+    kerrMode
+      ? {
+          // The disk hugs the prograde ISCO — the visual signature of spin.
+          innerRadius: kerr.iscoRadii.prograde * 0.98,
+          outerRadius: rs * 8.6,
+          beta: 0.46,
+          twist: spin,
+        }
+      : { innerRadius: rs * 1.35, outerRadius: rs * 8.6 },
+    glowMap,
+  );
   scene.add(disk.object);
 
-  const companions = createCompanions(bundle.companions, bundle.photonFlyby, glowMap);
+  const companionOrbits = kerrMode ? kerr.companions : bundle.companions;
+  const flyby = kerrMode ? kerr.photonFlyby : bundle.photonFlyby;
+  const companions = createCompanions(companionOrbits, flyby, glowMap);
   scene.add(companions.object);
 
   const probe = createProbe(glowMap);
@@ -100,14 +162,20 @@ async function boot(): Promise<void> {
   let predictionClock = 0;
 
   // --- simulation ----------------------------------------------------------
-  const sim = new ProbeSim({ schwarzschildRadius: rs, timeScale: SIM_TIME_SCALE });
+  const dragRate = kerrMode ? dragRateFunction(kerr.frameDragging, spin) : null;
+  const sim = new ProbeSim({
+    schwarzschildRadius: rs,
+    horizonRadius,
+    frameDrag: dragRate ?? undefined,
+    timeScale: SIM_TIME_SCALE,
+  });
+  window.__bhSim = sim;
+
+  // --- resonance-scan visuals ---------------------------------------------
+  const resonance = new ResonanceFX(glowMap);
+  scene.add(resonance.object);
 
   // --- science survey ------------------------------------------------------
-  const companionLabels: Record<string, string> = {
-    "inner-rosette": "INNER ROSETTE",
-    "middle-rosette": "MIDDLE ROSETTE",
-    "outer-ring": "OUTER RING",
-  };
   const celestialFactoids: Record<string, string> = {
     "blue-giant": "B-class supergiant · logged for scale, no physics claim",
     "red-dwarf": "M-class dwarf smoldering past the belt",
@@ -115,44 +183,132 @@ async function boot(): Promise<void> {
     pulsar: "lighthouse beacon, spin 1.35 rad/s · set dressing",
   };
   const originAnchor = (out: THREE.Vector3) => out.set(0, 0, 0);
-  const surveyTargets: SurveyTarget[] = [
+
+  const companionLabels: Record<string, string> = {
+    "inner-rosette": "INNER ROSETTE",
+    "middle-rosette": "MIDDLE ROSETTE",
+    "outer-ring": "OUTER RING",
+    "inner-prograde": "INNER PROGRADE STAR",
+    "retro-rosette": "RETROGRADE STAR",
+    "outer-prograde": "OUTER PROGRADE STAR",
+  };
+  const companionTargets: SurveyTarget[] = companions.bodies.map((body) => ({
+    id: `companion-${body.name}`,
+    name: companionLabels[body.name] ?? body.name.toUpperCase(),
+    factoid: kerrMode
+      ? `periapsis advance ${body.precessionPerOrbit.toFixed(2)} rad/orbit along its ${body.sense ?? "orbital"} motion — measured Kerr geodesic, a = ${kerr.spin.toFixed(1)} M`
+      : `periapsis advance ${body.precessionPerOrbit.toFixed(2)} rad/orbit — measured Schwarzschild geodesic`,
+    anchor: (out: THREE.Vector3) => out.copy(body.position),
+    range: 6,
+    dwell: 0.9,
+    glyphColor: body.sense === "retrograde" ? 0x8fc4ff : 0xffc878,
+  }));
+  const celestialTargets: SurveyTarget[] = celestials.bodies.map((body) => ({
+    id: body.id,
+    name: body.name,
+    factoid: celestialFactoids[body.id] ?? "logged",
+    anchor: (out: THREE.Vector3) => out.copy(body.position),
+    range: 12,
+  }));
+
+  const regionTargets: SurveyTarget[] = kerrMode
+    ? [
+        {
+          id: "kerr-photon-ring",
+          name: "PROGRADE LIGHT RING",
+          factoid: `unstable prograde photon orbit r = ${kerr.photonOrbitRadii.prograde.toFixed(3)} M · b_c = ${kerr.criticalImpactParameters.prograde.toFixed(3)} M — symbolic-exact`,
+          anchor: originAnchor,
+          minRange: horizonRadius * 1.06,
+          range: 1.7,
+          dwell: 0.5,
+          glyphRadius: kerr.photonOrbitRadii.prograde,
+          glyphColor: 0xffd27a,
+        },
+        {
+          id: "ergosphere",
+          name: "ERGOSPHERE",
+          factoid: `static limit r = 2M · Ω_H = ${kerr.horizonAngularVelocity.toFixed(3)} / M — no hovering inside`,
+          anchor: originAnchor,
+          minRange: 1.7,
+          range: 2.6,
+          dwell: 0.7,
+          glyphRadius: kerr.ergosphereEquatorialRadius,
+          glyphColor: 0x7fd4ff,
+        },
+        {
+          id: "isco-prograde",
+          name: "PROGRADE ISCO",
+          factoid: `innermost stable prograde orbit r = ${kerr.iscoRadii.prograde.toFixed(3)} M (6M at zero spin) — symbolic-exact`,
+          anchor: originAnchor,
+          minRange: 2.6,
+          range: 3.6,
+          glyphRadius: kerr.iscoRadii.prograde,
+          glyphColor: 0xffa95e,
+        },
+        {
+          id: "accretion-disk",
+          name: "ACCRETION DISK",
+          factoid: `disk inner edge rides the prograde ISCO r = ${kerr.iscoRadii.prograde.toFixed(2)} M — Doppler-boosted approaching limb`,
+          anchor: originAnchor,
+          minRange: 3.6,
+          range: 8.0,
+        },
+        {
+          id: "isco-retrograde",
+          name: "RETROGRADE ISCO",
+          factoid: `counter-rotating orbits destabilize at r = ${kerr.iscoRadii.retrograde.toFixed(3)} M — symbolic-exact`,
+          anchor: originAnchor,
+          minRange: 8.0,
+          range: 10.6,
+          glyphRadius: kerr.iscoRadii.retrograde,
+          glyphColor: 0x8fc4ff,
+        },
+      ]
+    : [
+        {
+          id: "photon-sphere",
+          name: "PHOTON SPHERE",
+          factoid: `unstable light orbits at r = 1.5 rs (b_crit = 3√3·M) — symbolic-exact`,
+          anchor: originAnchor,
+          range: bundle.photonSphereRadius * 1.75,
+          dwell: 0.8,
+          glyphRadius: bundle.photonSphereRadius,
+          glyphColor: 0xffd27a,
+        },
+        {
+          id: "accretion-disk",
+          name: "ACCRETION DISK",
+          factoid: `ISCO at r = 3 rs — no stable circular orbits inside`,
+          anchor: originAnchor,
+          range: bundle.iscoRadius * 2.2,
+          glyphRadius: bundle.iscoRadius,
+          glyphColor: 0xffa95e,
+        },
+      ];
+
+  const survey = new Survey(
+    [...regionTargets, ...companionTargets, ...celestialTargets],
     {
-      id: "photon-sphere",
-      name: "PHOTON SPHERE",
-      factoid: `unstable light orbits at r = 1.5 rs (b_crit = 3√3·M) — symbolic-exact`,
-      anchor: originAnchor,
-      range: bundle.photonSphereRadius * 1.75,
-      dwell: 0.8,
+      onScan: (target, anchor) => {
+        resonance.trigger({
+          anchor,
+          glyphRadius: target.glyphRadius,
+          color: target.glyphColor,
+        });
+      },
     },
-    {
-      id: "accretion-disk",
-      name: "ACCRETION DISK",
-      factoid: `ISCO at r = 3 rs — no stable circular orbits inside`,
-      anchor: originAnchor,
-      range: bundle.iscoRadius * 2.2,
-    },
-    ...companions.bodies.map((body) => ({
-      id: `companion-${body.name}`,
-      name: companionLabels[body.name] ?? body.name.toUpperCase(),
-      factoid: `periapsis advance ${body.precessionPerOrbit.toFixed(2)} rad/orbit — measured Schwarzschild geodesic`,
-      anchor: (out: THREE.Vector3) => out.copy(body.position),
-      range: 6,
-      dwell: 0.9,
-    })),
-    ...celestials.bodies.map((body) => ({
-      id: body.id,
-      name: body.name,
-      factoid: celestialFactoids[body.id] ?? "logged",
-      anchor: (out: THREE.Vector3) => out.copy(body.position),
-      range: 12,
-    })),
-  ];
-  const survey = new Survey(surveyTargets);
+  );
 
   // --- post chain ----------------------------------------------------------
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const lensing = new LensingPass(rs);
+  const lensing = new LensingPass({
+    criticalImpactParameter: kerrMode
+      ? (kerr.criticalImpactParameters.prograde + kerr.criticalImpactParameters.retrograde) / 2
+      : 3 * Math.sqrt(3),
+    horizonRadius,
+    spin,
+  });
   composer.addPass(lensing);
   const bloom = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
@@ -168,6 +324,19 @@ async function boot(): Promise<void> {
 
   // --- hud / input / camera -----------------------------------------------
   const hud = new Hud();
+  hud.setRegime(
+    kerrMode ? `SPIN · a = ${kerr.spin.toFixed(2)} M` : "SCHWARZSCHILD · a = 0",
+    kerrMode
+      ? "physics-engine · kerr exterior"
+      : "physics-engine · schwarzschild exterior",
+    kerrMode ? "M" : "rs",
+    kerrMode,
+  );
+  const signalDetail = document.getElementById("bhSignalLostDetail");
+  if (signalDetail && kerrMode) {
+    signalDetail.textContent = "telemetry terminated · r ≤ r₊";
+  }
+
   const rig = new CameraRig(camera);
 
   const input = new InputState(canvas, {
@@ -179,6 +348,20 @@ async function boot(): Promise<void> {
       prediction.object.visible = predictionOn;
     },
     onToggleMarkers: () => survey.toggleMarkers(),
+    onResonanceScan: () => {
+      if (rig.introRunning() || sim.captured) return;
+      const locked = survey.fireResonance(sim.position);
+      if (!locked) {
+        // Empty-handed ping: a quiet ripple from the probe itself.
+        resonance.trigger({ anchor: sim.position, ping: true });
+      }
+    },
+    onToggleSpin: () => {
+      const next = kerrMode ? "schw" : "kerr";
+      const url = new URL(window.location.href);
+      url.searchParams.set("mode", next);
+      window.location.assign(url.toString());
+    },
     onAnyInput: () => {
       rig.skipIntro();
       hud.dismissTitle();
@@ -263,6 +446,7 @@ async function boot(): Promise<void> {
     starfield.update(elapsed);
     nearStars.update(elapsed);
     disk.update(simTime * 0.24, camera.position);
+    ergosphere?.update(elapsed);
     companions.update(simTime);
     celestials.update(dt);
     belt.update(dt);
@@ -270,6 +454,7 @@ async function boot(): Promise<void> {
     comet.update(dt);
     probe.update(dt, sim.position, sim.velocity, thrustWorld, thrusting);
     probe.object.visible = !sim.captured;
+    resonance.update(dt);
 
     if (predictionOn && controllable) {
       predictionClock -= dt;
@@ -285,18 +470,20 @@ async function boot(): Promise<void> {
     const pointer = input.takePointer();
     rig.applyPointer(pointer.dx, pointer.dy, pointer.wheel);
     rig.update(dt, sim.position, danger, elapsed);
-    lensing.updateFromCamera(camera);
+    lensing.setShimmer(resonance.shimmer());
+    lensing.updateFromCamera(camera, elapsed);
     grade.set(elapsed, danger * (sim.captured ? 0 : 1), redshift, Math.max(fadeIn, fadeOut));
 
     survey.update(dt, sim.position, camera, controllable);
 
     hud.update(
       elapsed,
-      sim.radius() / rs,
+      kerrMode ? sim.radius() : sim.radius() / rs,
       sim.speed(),
       sim.timeDilationFactor(),
       danger,
       sim.captured,
+      kerrMode ? sim.dragRate() : null,
     );
 
     composer.render();

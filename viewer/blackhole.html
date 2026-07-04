@@ -10,15 +10,18 @@
 
     <div id="bhHud" class="bh-hud" aria-hidden="false">
       <div id="bhTitleCard" class="bh-title-card">
-        <p class="bh-title-eyebrow">physics-engine · schwarzschild exterior</p>
+        <p class="bh-title-eyebrow" id="bhEyebrow">physics-engine · schwarzschild exterior</p>
         <h1 class="bh-title">EVENT HORIZON</h1>
         <p class="bh-title-sub">a cinematic exploration</p>
       </div>
 
+      <div id="bhMode" class="bh-mode">SPIN · a = 0.90 M</div>
+
       <div class="bh-readouts" id="bhReadouts">
         <div class="bh-readout"><span class="bh-readout-label">radius</span><span id="bhRadius" class="bh-readout-value">—</span></div>
         <div class="bh-readout"><span class="bh-readout-label">speed</span><span id="bhSpeed" class="bh-readout-value">—</span></div>
-        <div class="bh-readout"><span class="bh-readout-label">√(1−rs/r)</span><span id="bhDilation" class="bh-readout-value">—</span></div>
+        <div class="bh-readout"><span class="bh-readout-label">√(1−2M/r)</span><span id="bhDilation" class="bh-readout-value">—</span></div>
+        <div class="bh-readout" id="bhDragWrap" hidden><span class="bh-readout-label">drag ω</span><span id="bhDrag" class="bh-readout-value">—</span></div>
       </div>
 
       <div id="bhWarning" class="bh-warning" hidden>PROXIMITY WARNING</div>
@@ -31,7 +34,7 @@
         <span id="bhMarkerDist" class="bh-marker-dist"></span>
       </div>
 
-      <div class="bh-hint" id="bhHint">drift · <b>H</b> help</div>
+      <div class="bh-hint" id="bhHint">drift · <b>F</b> scan · <b>H</b> help</div>
 
       <div id="bhHelp" class="bh-help" hidden>
         <p class="bh-help-title">PROBE CONTROLS</p>
@@ -40,6 +43,8 @@
           <dt>A / D</dt><dd>thrust left / right</dd>
           <dt>Q / E</dt><dd>thrust down / up</dd>
           <dt>Space</dt><dd>retro-brake</dd>
+          <dt>F</dt><dd>resonance scan</dd>
+          <dt>G</dt><dd>regime: SPIN (Kerr) / Schwarzschild</dd>
           <dt>drag / wheel</dt><dd>orbit camera / zoom</dd>
           <dt>C</dt><dd>camera: chase / observatory</dd>
           <dt>P</dt><dd>predicted path</dd>
@@ -48,22 +53,26 @@
           <dt>H</dt><dd>close help</dd>
         </dl>
         <p class="bh-help-note">
-          Survey: drift close to a marked object and hold position for a
-          moment to scan it. Nine targets are logged in the archive chip,
-          top right.
+          Survey: drift close to a marked phenomenon and press <b>F</b> to
+          resonance-scan it (or simply hold position). Each lock rings
+          spacetime and traces the exact reference orbit; progress lives in
+          the archive chip, top right.
         </p>
         <p class="bh-help-note">
-          Rosette orbits and the bent light pulse are Schwarzschild geodesics
-          integrated by the Python backend. The probe itself flies in the
-          pseudo-Newtonian Paczyński–Wiita potential −M/(r−r<sub>s</sub>) — an
-          approximation, not general relativity. The belt, meteors, comet, and
+          Rosette orbits, the bent light pulse, and every reference radius are
+          geodesic data integrated by the Python backend — in SPIN mode,
+          equatorial Kerr at a&nbsp;=&nbsp;0.9&nbsp;M with genuine
+          frame-dragging and prograde/retrograde asymmetry. The probe itself
+          flies a labeled pseudo-Newtonian approximation (Paczyński–Wiita pull
+          plus ZAMO drag), not general relativity. The ergosphere shimmer,
+          disk, and lensing are cinematography; the belt, meteors, comet, and
           named stars are set dressing.
         </p>
       </div>
 
       <div id="bhSignalLost" class="bh-signal-lost" hidden>
         <h2>SIGNAL LOST</h2>
-        <p>telemetry terminated · r ≤ r<sub>s</sub></p>
+        <p id="bhSignalLostDetail">telemetry terminated · r ≤ r<sub>s</sub></p>
       </div>
     </div>
 
