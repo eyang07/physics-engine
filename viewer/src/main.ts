@@ -39,6 +39,7 @@ import { drawVectorFieldOverlay, robustMagnitudeMax } from "./vectorFieldCanvas"
 import { drawWaveScene } from "./waveCanvas";
 import { resolveRendererSurface } from "./rendererRegistry";
 import { createInvariantHUD } from "./render/InvariantHUD";
+import { createDroneConstraintDock } from "./render/DroneConstraintDock";
 import { captureScreenshot, downloadBlob, startRecording, type Recording } from "./render/capture";
 import { createScalarLegend } from "./scalarLegend";
 import { createBodyLegend } from "./bodyLegend";
@@ -181,6 +182,13 @@ stage.appendChild(scalarFieldDensityReadout.element);
 // own dedicated measured readout so the corner never doubles up.
 const invariantHUD = createInvariantHUD();
 stage.appendChild(invariantHUD.element);
+
+// FE-092 — the drone lens' self-contained constraint dock (geofence / keep-out /
+// disturbance-robustness). Selecting a constraint emphasizes its 3D geometry;
+// the highlight stays inside the Systems view (no Verification cross-link).
+const constraintDock = createDroneConstraintDock();
+stage.appendChild(constraintDock.element);
+constraintDock.onSelect((id) => threeScene.highlightConstraint(id));
 
 const trajectorySource = new StaticSource();
 const structurePanel = new StructurePanel(principlesPanel, invariantsPanel, parametersPanel, loopPhaseArc);
@@ -727,6 +735,14 @@ function applyVisualization() {
     invariantHUD.show();
   }
 
+  // FE-092: the constraint dock is the drone lens' own panel; other lenses clear
+  // any active highlight and hide it.
+  if (selectedVisualization.id === "droneGeofence") {
+    constraintDock.show();
+  } else {
+    constraintDock.hide();
+  }
+
   // The normal-mode selector + superposition scrub show only for the mode lens.
   renderModeControls();
   // The 1D wave series toggle (standing/traveling, amplitude/intensity) shows
@@ -778,6 +794,7 @@ async function loadAndRender() {
   trajectory = loaded;
   pendulumBounds = example.id === "pendulum" ? computePendulumBounds(loaded) : null;
   invariantHUD.setTrajectory(loaded);
+  constraintDock.setTrajectory(loaded);
   timeline.setDuration(trajectoryDuration(loaded));
   applyVisualization();
   void structurePanel.show(example.id, loaded);
@@ -933,6 +950,7 @@ function render(now: number) {
   structurePanel.update(current.phase);
   diagnosticsPanel.update(current.phase);
   invariantHUD.update(current.index);
+  constraintDock.update(current.index);
   requestAnimationFrame(render);
 }
 

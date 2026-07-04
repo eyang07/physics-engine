@@ -456,6 +456,97 @@ body.cinematic .workbench {
   color: var(--text-primary);
 }
 
+/* FE-092: the drone lens' self-contained constraint dock (geofence / keep-out /
+   disturbance-robustness) with a top-down (q1, q2) phase inset. */
+.constraint-dock {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  z-index: 2;
+  width: 208px;
+  display: grid;
+  gap: var(--space-2, 8px);
+  padding: 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-frost);
+  backdrop-filter: blur(20px);
+  color: var(--text-muted);
+}
+
+.constraint-dock[hidden] {
+  display: none;
+}
+
+.constraint-dock__title {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.constraint-dock__list {
+  display: grid;
+  gap: 6px;
+}
+
+.constraint-dock__item {
+  display: grid;
+  gap: 2px;
+  padding: 7px 9px;
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--constraint-color, var(--cool));
+  border-radius: var(--radius-sm, 7px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.constraint-dock__item[hidden] {
+  display: none;
+}
+
+.constraint-dock__item:hover {
+  border-color: var(--hairline-strong);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.constraint-dock__item--active {
+  border-color: var(--constraint-color, var(--cool));
+  background: color-mix(in srgb, var(--constraint-color, var(--cool)) 14%, transparent);
+}
+
+.constraint-dock__item-title {
+  font-size: var(--text-sm, 13px);
+  font-weight: var(--weight-bold);
+  color: var(--text-primary);
+}
+
+.constraint-dock__item-detail {
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--text-faint);
+}
+
+.constraint-dock__inset {
+  display: block;
+  margin-top: 2px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm, 7px);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.constraint-dock__caption {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  text-align: center;
+}
+
 /* FE-068: measured spacetime readout. The tracks compare backend-exported
    accumulated coordinate time and proper time on one qualitative scale. */
 .spacetime-readout {

@@ -64,9 +64,15 @@ and trajectory data; it must not re-derive physics.
   the exported span, 0.25× slow-mo, ramped clock speed.
 - **Capture + cinematic** (`render/capture.ts`): PNG screenshot and WebM
   recording of the live canvas; a chrome-off cinematic mode (Esc exits).
-- **Drone flagship** (`render/adapters/drone.ts`, `render/RegionMesh.ts`):
-  exported geofence/keep-out region meshes labeled "measured", guard-band
-  rollout + thrust-event glyphs, margin HUD. See `docs/demos/drone.md`.
+- **Drone flagship** (`render/adapters/drone.ts`, `render/RegionMesh.ts`,
+  `render/DroneConstraintDock.ts`): exported geofence/keep-out region meshes
+  labeled "measured", guard-band rollout + thrust-event glyphs, margin HUD.
+  FE-092 adds the Tier-3 disturbance "fan" — the backend-exported one-step
+  reachable successor set (`metadata.disturbanceFan`) rendered at the playhead
+  — and a self-contained constraint dock: a measured constraint list plus a
+  top-down (q1, q2) phase inset where selecting a constraint emphasizes its 3D
+  geometry and inset locus. The dock stays inside the Systems view (no
+  Verification cross-link). See `docs/demos/drone.md`.
 
 Flagship demo notes live in `docs/demos/` (drone, kepler, double-pendulum,
 geodesic), each stating what is shown, its rigor labels, and MVP vs stretch.
@@ -138,15 +144,14 @@ The Vite main-bundle chunk-size warning is known and non-fatal.
 
 ## Next Work
 
-The render-pipeline/presentation program (FE-080–FE-090) is complete: stage
+The render-pipeline/presentation program (FE-080–FE-092) is complete: stage
 core, ACES+IBL, bloom/FXAA composer, adapter registry (no mode `if/else`
 remains), fat-line trails, camera rig, invariant HUD, timeline, capture/
-cinematic mode, and the geofenced-drone flagship MVP.
+cinematic mode, and the geofenced-drone flagship (MVP + FE-092 disturbance fan
+and self-contained constraint dock / phase inset).
 
 Remaining, tracked in `task-queue.md`:
 
-- **FE-092** — drone flagship stretch: Tier-3 disturbance fan (needs a
-  backend successor export) and synced 3D ↔ 2D-phase ↔ obligation selection.
 - Consume BE-110/BE-111 as they land: prefer exported flow/potential
   descriptors everywhere and delete the remaining TS-side fallbacks (pendulum
   H surface, Hénon potential lift).

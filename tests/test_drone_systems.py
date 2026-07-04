@@ -4,11 +4,16 @@ import json
 
 import numpy as np
 
-from engine.export import DRONE_SYSTEMS_SCHEMA_VERSION, validate_drone_systems_trajectory
+from engine.export import (
+    DRONE_DISTURBANCE_FAN_SCHEMA_VERSION,
+    DRONE_SYSTEMS_SCHEMA_VERSION,
+    validate_drone_systems_trajectory,
+)
 from engine.verification.ir import RegionGeometrySpec
 from scripts.example_specs import DRONE
 from scripts.generate_drone import generate_drone_trajectory, write_drone_trajectory
 from engine.export.manifest import system_entry
+from systems.drone_point_mass import DEFAULT_DISTURBANCE, DroneParams
 
 
 def test_drone_systems_trajectory_exports_measured_geometry() -> None:
@@ -63,6 +68,33 @@ def test_drone_systems_trajectory_exports_measured_geometry() -> None:
         "domain-keep-out",
     }
     assert all(item["rigor"] == "measured" for item in geometry["regionGeometry"])
+
+    validate_drone_systems_trajectory(trajectory)
+
+
+def test_drone_disturbance_fan_is_measured_one_step_reachable_set() -> None:
+    trajectory = generate_drone_trajectory()
+    params = DroneParams()
+
+    fan = trajectory.metadata["disturbanceFan"]
+    assert fan["schemaVersion"] == DRONE_DISTURBANCE_FAN_SCHEMA_VERSION
+    assert fan["rigor"] == "measured"
+    assert fan["kind"] == "tier3-one-step-reachable"
+    assert fan["disturbanceBound"] == DEFAULT_DISTURBANCE.bound
+    # One reachable set per sample that has a successor (all but the last).
+    assert len(fan["samples"]) == trajectory.states.shape[0] - 1
+    assert [entry["sampleIndex"] for entry in fan["samples"]] == list(range(trajectory.states.shape[0] - 1))
+
+    # The reachable set is exactly the axis-aligned rectangle centered on the
+    # nominal successor with half-width dt^2/2 * w on each axis (the matched
+    # additive disturbance box mapped one step forward).
+    half_width = params.timestep**2 / 2 * DEFAULT_DISTURBANCE.bound
+    for entry in fan["samples"]:
+        vertices = np.asarray(entry["vertices"])
+        assert vertices.shape == (4, 2)
+        centroid = vertices.mean(axis=0)
+        assert np.allclose(centroid, entry["nominalSuccessor"], atol=1e-9)
+        assert np.allclose(vertices.max(axis=0) - vertices.min(axis=0), 2 * half_width, atol=1e-9)
 
     validate_drone_systems_trajectory(trajectory)
 

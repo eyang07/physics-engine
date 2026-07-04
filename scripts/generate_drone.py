@@ -9,6 +9,7 @@ import numpy as np
 from engine.export import (
     DRONE_STATE_NAMES,
     Trajectory,
+    drone_disturbance_fan_metadata,
     drone_systems_metadata,
     measured_event_marker,
     measured_series_record,
@@ -18,10 +19,13 @@ from engine.export.render_hints import bounds, camera, reference_geometry, rende
 from scripts.export_verification_problems import drone_geofence_obstacle_problem
 from scripts.generation import write_trajectory_outputs
 from systems.drone_point_mass import (
+    DEFAULT_DISTURBANCE,
     DEFAULT_OBSTACLE,
     DEFAULT_PLANE_INITIAL_STATE,
+    DisturbanceSpec,
     DroneParams,
     ObstacleSpec,
+    horizontal_plane_disturbed_successor_vertices,
     horizontal_plane_rollout,
 )
 
@@ -102,6 +106,41 @@ def _guard_band_events(
     return events
 
 
+def _disturbance_fan(
+    *,
+    plane_states: np.ndarray,
+    altitude: float,
+    params: DroneParams,
+    disturbance: DisturbanceSpec,
+) -> dict[str, object]:
+    """The Tier-3 one-step reachable successor set from each rollout sample.
+
+    ``plane_states`` are the ``(q1, q2, v1, v2)`` rollout states; the last has no
+    successor, so the fan spans samples ``0..N-1``. Each entry is the exact
+    reachable ``(q1, q2)`` rectangle under the matched disturbance box.
+    """
+
+    sample_indices: list[int] = []
+    nominal_successors: list[list[float]] = []
+    vertices: list[list[list[float]]] = []
+    for index in range(len(plane_states) - 1):
+        corner_states = horizontal_plane_disturbed_successor_vertices(
+            plane_states[index],
+            params=params,
+            disturbance=disturbance,
+        )
+        sample_indices.append(index)
+        nominal_successors.append([float(plane_states[index + 1][0]), float(plane_states[index + 1][1])])
+        vertices.append([[float(state[0]), float(state[1])] for state in corner_states])
+    return drone_disturbance_fan_metadata(
+        disturbance_bound=disturbance.bound,
+        altitude=altitude,
+        sample_indices=sample_indices,
+        nominal_successors=nominal_successors,
+        vertices=vertices,
+    )
+
+
 def drone_renderer_hints(
     *,
     params: DroneParams,
@@ -150,10 +189,8 @@ def generate_drone_trajectory(
         step_count=step_count,
     )
     time = rollout.steps.astype(float) * params.timestep
-    states = _lift_plane_rollout_to_3d(
-        rollout.states,
-        altitude=0.5 * (params.q3_bounds[0] + params.q3_bounds[1]),
-    )
+    altitude = 0.5 * (params.q3_bounds[0] + params.q3_bounds[1])
+    states = _lift_plane_rollout_to_3d(rollout.states, altitude=altitude)
     controls = _sample_aligned_controls(
         rollout.controls,
         hover_thrust=params.hover_thrust,
@@ -209,6 +246,12 @@ def generate_drone_trajectory(
                 time=time,
                 controls=controls,
                 safety_margin=safety_margin,
+            ),
+            "disturbanceFan": _disturbance_fan(
+                plane_states=rollout.states,
+                altitude=altitude,
+                params=params,
+                disturbance=DEFAULT_DISTURBANCE,
             ),
             "droneGeometry": drone_systems_metadata(
                 geofence={

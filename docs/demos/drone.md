@@ -22,6 +22,19 @@ render the same deterministic artifacts.
   `control_magnitude` series render in the invariant HUD with sparklines and a
   live playhead value; the control spike at the guard-band sample is visible
   during playback.
+- **Tier-3 disturbance fan** (FE-092) — the exported one-step reachable
+  successor set (`metadata.disturbanceFan`): a translucent rectangle with
+  corner markers and spokes at the playhead showing where the drone could be
+  next under the worst-case bounded wind `W = [-w, w]^2`. It is the *exact*
+  reachable `(q1, q2)` set of the matched-disturbance guard-band closed loop
+  (affine in the disturbance, so the box corners are its vertices), tagged
+  `rigor: "measured"` — an admissible-next-state set, never a robustness proof.
+- **Constraint dock** (FE-092) — a self-contained corner panel listing the
+  measured constraints (geofence safe set, obstacle keep-out, disturbance
+  robustness) with a top-down `(q1, q2)` phase inset synced to the playhead.
+  Selecting a constraint emphasizes its 3D geometry and its inset locus. The
+  dock stays inside the Systems view; it does **not** link to the Verification
+  obligation table (the two domains are intentionally decoupled).
 
 ## Rigor
 
@@ -35,17 +48,20 @@ artifact (`droneGeometry.regionGeometry` mirrors the verification
 
 ## Files
 
-- `viewer/src/render/adapters/drone.ts` — the lens (`droneGeofence`).
+- `viewer/src/render/adapters/drone.ts` — the lens (`droneGeofence`) + fan.
+- `viewer/src/render/DroneConstraintDock.ts` — the constraint dock + phase inset.
 - `viewer/src/render/RegionMesh.ts` — translucent region box/cylinder.
 - `viewer/src/render/InvariantHUD.ts` — the measured-series readout.
 - `systems/drone_point_mass.py`, `scripts/generate_drone.py` — the backend
-  source of truth (BE-108).
+  source of truth (BE-108; the disturbance fan reuses the Tier-3 set-valued
+  plane closed loop, `horizontal_plane_disturbed_successor_vertices`).
 
-## MVP vs stretch
+## Status
 
-- **Shipped (MVP+)**: static geofence + obstacle + standoff shell, nominal
-  rollout with trail, guard-band thrust glyphs, measured margin/control HUD,
-  rigor labels.
-- **Stretch (queued as FE-092)**: Tier-3 disturbance "fan" of successor
-  states (needs a backend successor export) and synced
-  3D ↔ 2D-phase ↔ obligation-table selection.
+Complete (MVP + FE-092 stretch): static geofence + obstacle + standoff shell,
+nominal rollout with trail, guard-band thrust glyphs, measured margin/control
+HUD, rigor labels, the Tier-3 disturbance fan, and the self-contained
+constraint dock with a synced `(q1, q2)` phase inset. Obligation-table sync was
+deliberately kept inside the Systems view (a local measured-constraint dock)
+rather than cross-linking the Verification workbench, per the domain-separation
+rule.

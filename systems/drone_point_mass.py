@@ -811,4 +811,101 @@ def horizontal_plane_disturbed_coasting(
     )
 
 
+def horizontal_plane_disturbed_system(
+    params: DroneParams = DroneParams(),
+    disturbance: DisturbanceSpec = DEFAULT_DISTURBANCE,
+) -> ControlledDiscreteSystem:
+    """The disturbed coupled ``(q1, q2, v1, v2)`` plane sub-dynamics (open loop).
+
+    The Tier-2 coupled plane with the matched additive disturbance ``(w1, w2)``
+    on each control channel: ``u_i -> u_i + w_i`` on axis ``i``, with the
+    admissible disturbance box ``W = [-w, w]^2``. Both axes stay dynamically
+    decoupled; only the geometric keep-out couples them.
+    """
+
+    disturbance.assert_authority(params)
+    q1, q2, v1, v2 = _PLANE_STATE
+    u1, u2 = _PLANE_CONTROLS
+    w1, w2 = _PLANE_DISTURBANCE
+    dt = _rational(params.timestep)
+    accel1 = u1 + w1
+    accel2 = u2 + w2
+    update = (
+        q1 + dt * v1 + dt**2 / 2 * accel1,
+        q2 + dt * v2 + dt**2 / 2 * accel2,
+        v1 + dt * accel1,
+        v2 + dt * accel2,
+    )
+    return ControlledDiscreteSystem(
+        state=_PLANE_STATE,
+        controls=_PLANE_CONTROLS,
+        update=update,
+        disturbances=_PLANE_DISTURBANCE,
+        control_bounds=Box(
+            lower=(-params.horizontal_thrust, -params.horizontal_thrust),
+            upper=(params.horizontal_thrust, params.horizontal_thrust),
+        ),
+        disturbance_bounds=Box(
+            lower=(-disturbance.bound, -disturbance.bound),
+            upper=(disturbance.bound, disturbance.bound),
+        ),
+    )
+
+
+def horizontal_plane_disturbed_closed_loop(
+    params: DroneParams = DroneParams(),
+    disturbance: DisturbanceSpec = DEFAULT_DISTURBANCE,
+) -> DiscreteSystem:
+    """The branching ``(q1, q2, v1, v2)`` closed loop, retaining ``(w1, w2)`` free.
+
+    Substitutes the per-axis guard-band law ``(u1, u2) = g(q, v)`` while keeping
+    the disturbance ``(w1, w2)`` as free parameters, so the map is the set-valued
+    Tier-3 plane successor relation ``{F(x, g(x), w) : w in W}`` (rather than
+    zeroing the disturbance as the nominal reduction would). Mirrors the per-axis
+    :func:`horizontal_disturbed_axis_closed_loop`.
+    """
+
+    system = horizontal_plane_disturbed_system(params, disturbance)
+    law = horizontal_plane_control_law(params)
+    closed_update = tuple(sp.simplify(expr.subs(law)) for expr in system.update)
+    return DiscreteSystem(
+        state=_PLANE_STATE,
+        update=closed_update,
+        parameters=_PLANE_DISTURBANCE,
+    )
+
+
+# Counter-clockwise winding of the disturbance box corners (w1, w2) in the
+# (q1, q2) plane: q1+ grows with w1, q2+ grows with w2, so this order traces the
+# reachable rectangle's boundary without self-intersection for rendering.
+def _disturbance_box_corners(bound: float) -> tuple[tuple[float, float], ...]:
+    return ((-bound, -bound), (bound, -bound), (bound, bound), (-bound, bound))
+
+
+def horizontal_plane_disturbed_successor_vertices(
+    state: Sequence[float],
+    params: DroneParams = DroneParams(),
+    disturbance: DisturbanceSpec = DEFAULT_DISTURBANCE,
+) -> tuple[tuple[float, float, float, float], ...]:
+    """Vertices of the one-step reachable set from ``state`` over ``W = [-w, w]^2``.
+
+    Evaluates the set-valued plane closed loop at the four disturbance-box
+    corners. The guard-band control is a function of the (fixed) current state,
+    so the successor map is affine in ``(w1, w2)`` and each axis' successor
+    depends on its own disturbance alone; the reachable ``(q1, q2)`` successor
+    set is therefore *exactly* the axis-aligned rectangle with these corner
+    successors as vertices -- a measured reachable set, not an over-approximation.
+    Returned as full ``(q1, q2, v1, v2)`` successors in corner-winding order.
+    """
+
+    closed_loop = horizontal_plane_disturbed_closed_loop(params, disturbance)
+    compiled = sp.lambdify(
+        (*_PLANE_STATE, *_PLANE_DISTURBANCE), list(closed_loop.update), "numpy"
+    )
+    return tuple(
+        tuple(float(value) for value in compiled(*state, w1, w2))
+        for w1, w2 in _disturbance_box_corners(disturbance.bound)
+    )
+
+
 system = build_system()

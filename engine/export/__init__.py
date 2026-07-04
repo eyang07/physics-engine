@@ -20,8 +20,11 @@ from engine.export.field_export import (
     vector_field_grid,
 )
 from engine.export.drone_systems import (
+    DRONE_DISTURBANCE_FAN_KIND,
+    DRONE_DISTURBANCE_FAN_SCHEMA_VERSION,
     DRONE_STATE_NAMES,
     DRONE_SYSTEMS_SCHEMA_VERSION,
+    drone_disturbance_fan_metadata,
     drone_region_geometry,
     drone_systems_metadata,
     validate_drone_systems_trajectory,
@@ -94,6 +97,8 @@ __all__ = [
     "COMPONENT_TRAJECTORY",
     "Conserved",
     "DERIVED_SERIES_SCHEMA_VERSION",
+    "DRONE_DISTURBANCE_FAN_KIND",
+    "DRONE_DISTURBANCE_FAN_SCHEMA_VERSION",
     "DRONE_STATE_NAMES",
     "DRONE_SYSTEMS_SCHEMA_VERSION",
     "EVENT_MARKERS_SCHEMA_VERSION",
@@ -130,6 +135,7 @@ __all__ = [
     "build_package_manifest",
     "bounds",
     "camera",
+    "drone_disturbance_fan_metadata",
     "drone_region_geometry",
     "drone_systems_metadata",
     "field_lines",

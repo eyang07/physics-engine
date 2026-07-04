@@ -73,4 +73,10 @@ export interface SystemAdapter {
    * membrane's rectangular/circular families). No-op when absent.
    */
   selectSurface?(index: number): void;
+  /**
+   * Optional (FE-092): emphasize one exported constraint region by id (or clear
+   * with null), keeping the highlight self-contained in the Systems lens. Used
+   * by the drone lens' constraint dock; a no-op for adapters without regions.
+   */
+  highlightConstraint?(id: string | null): void;
 }

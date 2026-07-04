@@ -1,186 +1,24 @@
 # Task Queue
 
-This file is the shared implementation queue for coding agents working in this
-repository. Tasks are ranked in the order they should be attempted, with the
-most immediately implementable task first in each section.
-
-## Agent Workflow
-
-- Pick exactly one task from either the frontend or backend queue.
-- Before editing, verify that the task still matches the current repository
-  state and does not duplicate uncommitted work.
-- Keep the Python-to-TypeScript boundary intact: Python computes and exports;
-  TypeScript renders generated data.
-- When the task is complete, remove it from this queue in the same change.
-- Do not add tasks for generated data under `data/generated/` or
-  `viewer/public/data/*.json`.
+Shared implementation queue for coding agents. Pick one task (frontend or
+backend), keep the Python-computes / TypeScript-renders boundary intact, and
+remove the task from this file in the same change. Never queue generated data
+under `data/generated/` or `viewer/public/data/*.json`.
 
 ## Task Format
-
-Each task should use this structure:
 
 ```md
 1. **TASK-ID: Short imperative title**
    - Goal: One sentence describing the outcome.
    - Scope: Main files or modules expected to change.
-   - Acceptance: Concrete checks, tests, or visible behavior that prove the task
-     is done.
+   - Acceptance: Concrete checks or visible behavior that prove it done.
+   - Check: Commands to run (e.g. `pytest -q`, `cd viewer && npm run build`).
 ```
-
-Tasks below also carry Type / Deps / Notes / Check / Risk / Reviewer lines. The
-theme of the current program is **frontend rendering/animation quality**, plus
-the minimal backend export additions needed for *truthful* visualization. See
-"Design Context & Rationale" at the end of this file for the why behind each
-task. Guardrails: no rewrite, no faked physics, no frontend-fabricated
-verification claims, keep mathematical data and render hints in separate tagged
-schema channels, no heavy new dependencies (three.js post-processing is already
-vendored), and existing examples must keep working (visual-regression parity
-before any intentional re-baseline).
-
-## Recommended Order
-
-The render-pipeline program (FE-080–FE-091, BE-107–BE-109) is complete. The
-remaining work: **BE-110 → BE-111** (flow hints, then the FE follow-up that
-deletes the last TS-side fallbacks), BE-112 docs, and FE-092 (drone stretch)
-once its backend successor export exists.
 
 ## Frontend Queue
 
-1. **FE-092: Drone flagship stretch — disturbance fan + obligation sync**
-    - Goal: Extend the FE-090 drone lens with the Tier-3 disturbance "fan" of
-      successor states and synced 3D ↔ 2D-phase ↔ obligation-table selection
-      (the deferred FE-090 stretch items; the MVP + thrust glyphs + measured
-      margin HUD landed with FE-090).
-    - Scope: `viewer/src/render/adapters/drone.ts`, verification selection
-      plumbing; may need a backend export for the disturbance successors.
-    - Acceptance: fan renders only backend-exported successor sets (labeled
-      measured); selecting an obligation highlights the matching geometry.
-    - Type: frontend/demo. Deps: FE-090 (done), backend successor export.
-    - Check: `cd viewer && npm run build && npm run test:visual`.
+_No open frontend tasks._
 
 ## Backend Queue
 
 _No open backend tasks._
-
----
-
-## Design Context & Rationale
-
-Reference material behind the tasks above (previously `docs/physics-engine-improvement-plan.md`).
-Vision reference for *visual ambition*: high-quality physics animation (e.g. the
-black-hole simulation video) — beautiful animation, cinematic camera, strong
-rendering — while staying mathematically serious and honest about rigor. The
-reference is inspiration, **not** a mandate to build black-hole physics.
-
-### What is already good (preserve this)
-- **Backend layering** is clean and correct: `engine/mechanics`, `engine/dynamics`,
-  `engine/verification`, `engine/numerics`, `engine/export`; thin symbolic
-  `systems/`; thin `scripts/` generators. Symbolic-first: `manifest.py` derives
-  Lagrangian/Hamiltonian/Euler–Lagrange/Noether as LaTeX; `SystemSpec.series()`
-  samples *declared* conserved quantities so the viewer never recomputes them.
-- **Rigor discipline** (`VISION.md` §7 ladder) is enforced in code and copy;
-  `engine/export/verification_package.py` is a real, round-trip-tested bundle.
-- **Drone flagship backend** (`systems/drone_point_mass.py`) is unusually
-  complete (exact ZOH sampled-data dynamics, guard-band feedback, decoupled
-  axes, Tier-2 obstacle keep-out, Tier-3 disturbance-robust set-valued dynamics).
-- **`Trajectory` contract** (`engine/export/trajectory.py`): `time`, `states`,
-  authoritative `state_names`, optional `metadata`, `series`, `orientation`.
-- **Frontend primitives worth keeping:** `viewer/src/flow.ts` `FlowField`
-  (particle-advection field — the strongest rendering idea, designed to scale);
-  `viewer/src/fieldSurface.ts` `FieldSurface`; `viewer/src/design/colormaps.ts`
-  (viridis/magma/twilight + `scalarScale`/`bodyPalette`);
-  `viewer/src/design/theme.ts` + `tokens.css` (single design-token source).
-- **Verification domain** (`viewer/src/verification/`): a well-structured React
-  island (`Masthead`, `DocketRail`, `StateSpaceFigure` Canvas2D, `ObligationTable`,
-  `CertificateTraces`, `Appendix`) with `status.ts` as the single honesty spine;
-  renders 12 problems from `verification-problem/v3`. Keep Systems and
-  Verification as separate views that share deterministic artifacts.
-
-### Key problems the tasks address
-- **No modern render pipeline.** `threeScene.ts:1381` builds a bare
-  `WebGLRenderer` — no tone mapping, no explicit `outputColorSpace`, no IBL/env,
-  **no post-processing** (only `preserveDrawingBuffer` appears in `src/`).
-  Lighting is one `HemisphereLight` + one `DirectionalLight`
-  (`threeScene.ts:1401`); `MeshStandardMaterial` with no env map reads flat. This
-  is the biggest gap vs. the reference. → FE-081, FE-082.
-- **`threeScene.ts` is a 1,870-line monolith** with a 13-branch `if/else` on
-  `ThreeMode` in both `setVisualization()` and `render()`; no per-system adapter
-  interface. This blocks nearly every other frontend improvement. → FE-080,
-  FE-083, FE-084.
-- **Trails are thin aliased GL lines** (`makeFadingTrail`/`lineFromPoints` use
-  `LineBasicMaterial`). → FE-085.
-- **Idle-motion hack:** per-mode `root.rotation.y = Math.sin(elapsed…)` fights
-  user orbit and isn't a real camera system. → FE-086.
-- **No timeline scrub / capture / cinematic mode in Systems view** (only
-  play/pause + speed slider), despite Verification already having a `PlaybackBar`
-  and `preserveDrawingBuffer: true` already being set. → FE-087, FE-089.
-- **Physics recomputed in TypeScript** (boundary smell): `pendulumHamiltonian`/
-  `PENDULUM_GRAVITY` (`threeScene.ts:48,220`), the pendulum phase-flow ODE
-  (`threeScene.ts:290`), `henonPotential` (`threeScene.ts:1002`). → BE-110.
-- **Renderer hints are hand-authored per generator** with no versioned/typed
-  contract in `engine/export/`. → BE-107.
-- **`series` carries only conserved quantities** — no velocity/accel/force/
-  energy-split/margin/event channels for honest overlays. → BE-109.
-- **No safe-set/region geometry in the Systems view** (only 2D in Verification),
-  so the drone flagship has no 3D visualization. → BE-108, FE-090.
-
-### Visual design direction
-Identity: a **clean scientific instrument** with *selective* game-engine polish —
-mathematically serious, never arcade ("orbital-mechanics console / observatory
-readout"). Keep the ink-900 dark base + amber accent (`--accent #f0b46a`) + cool
-teal (`--cool`) from `tokens.css`; reserve amber for the live object, teal for
-reference/context, viridis/magma for scalar fields. ACES tone mapping + subtle
-IBL for soft realism; bloom only on emissive/live elements, kept low. Live bodies
-slightly emissive/low-roughness; reference surfaces translucent/matte with faint
-IBL sheen + guide lines. Keep KaTeX + Space Grotesk/IBM Plex; upgrade 3D labels
-toward crisper SDF/DOM overlays without increasing label density. One compact
-collapsible corner HUD from `series`. Safe-set meshes labeled by rigor
-("safe set — measured", never "proved"). Slow, deliberate hero framing with eased
-preset changes and an optional idle auto-orbit; calm pacing + slow-mo toggle. A
-chrome-off "presentation/cinematic" mode mirrors the restraint of the existing
-Verification "dossier" presentation.
-
-### Reference-derived ideas (feasibility-labeled)
-- **Copy conceptually (pure frontend):** tone-mapped HDR + gentle bloom (the main
-  reason the reference reads as "beautiful"); deep non-flat background
-  (gradient/vignette) so objects sit in space; long additive fading trails; slow
-  eased camera.
-- **Adapt:** accretion-disk color ramp → reuse as an honest scalar-field ramp
-  (viridis/magma) for energy density / curvature; particle streams → the existing
-  `FlowField`, made data-driven (BE-110).
-- **Needs backend support:** any geodesic/lensing demo must come from the
-  *existing* Schwarzschild/wormhole exports (`systems/schwarzschild.py`,
-  `systems/wormhole.py` + their Flamm/Ellis embedding meshes) — render the
-  exported embedding + geodesic; do not add a lensing shader implying physics the
-  export doesn't contain.
-- **Out of scope / cinematic metaphor only (must be visibly labeled as
-  stylization):** true gravitational lensing / photon rings, volumetric accretion
-  disks, relativistic beaming as *simulation* (`VISION.md` §6, §14).
-
-### Flagship demos (prefer existing systems)
-1. **Geofenced drone** (roadmap flagship, `VISION.md` §13): backend already rich;
-   3D geofence + obstacle + live drone/trail + margin HUD; link to obligation
-   table. MVP: static box + obstacle + nominal-rollout trail. Stretch: Tier-3
-   disturbance fan, thrust glyphs, synced 3D↔2D↔obligation. → FE-090, BE-108/109.
-2. **Kepler / central force** (cleanest beautiful orbit; `makeKeplerGroup` already
-   has focus body, plane, force samples, flow): long additive trail, glowing
-   central body + bloom, eased hero camera, energy/L HUD; data-drive the flow.
-3. **Double pendulum** (iconic chaos; variants exist): fading bob trail,
-   phase-space inset, slow-mo to watch divergence; stretch: two nearby ICs
-   (measured sensitive dependence).
-4. **Schwarzschild / wormhole geodesic** (the black-hole-inspired demo done
-   honestly): re-light the existing embedding lens with IBL + bloom +
-   curvature-colored funnel; no new physics.
-
-### Architecture changes (targeted, incremental — no rewrite)
-New `viewer/src/render/**` layer: `stage.ts` (renderer/scene/camera/lights/env/
-composer), `SystemAdapter.ts` + registry (replaces the `if/else`), `Trail.ts`,
-`InvariantHUD.ts`, `RegionMesh.ts`, `CameraRig.ts`, `post.ts`, `environment.ts`,
-`capture.ts`; `viewer/src/playback/Timeline.ts` (shared scrub + event markers).
-Backend: `engine/export/render_hints.py` (`render-hints/v1`), derived-series/event
-export, and a shared region-geometry helper. `threeScene.ts` shrinks to a thin
-facade; `main.ts` stays largely unchanged; every new schema field is versioned,
-tested (`tests/test_manifest.py`, `tests/test_verification_package.py`), and
-justified by a named consuming demo (case-study-driven, `VISION.md` §10) — never
-added speculatively. Keep mathematical data (top-level `series`/`states`) and
-render hints (`metadata.rendererHints`) in separate tagged channels.

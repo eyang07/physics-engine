@@ -223,6 +223,19 @@ export class ThreeScene {
     }
   }
 
+  // FE-092 — forward a constraint-region highlight to the active adapter (the
+  // drone lens); a no-op for adapters without exported regions. Stays inside the
+  // Systems view — no coupling to the Verification workbench.
+  highlightConstraint(id: string | null) {
+    if (!this.adapter?.highlightConstraint) {
+      return;
+    }
+    this.adapter.highlightConstraint(id);
+    if (this.active) {
+      this.stage.render();
+    }
+  }
+
   private applyCameraHints(
     hints: RendererHints,
     fallbackPosition: Vector3Tuple,
