@@ -295,13 +295,15 @@ def _envelope(claim: Envelope, solvers, rlimits) -> Result:
         for v in sorted(probes)
     )
     outcomes = {str(v): probes[v].outcome for v in sorted(probes)}
+    probed = [{"value": str(v), "claim": part.id, "outcome": probes[v].outcome}
+              for v, part in zip(sorted(probes), parts)]
     return Result(
         claim.id, "envelope",
         f"a survey over {claim.parameter}: each probed value is decided separately, either safe "
         f"(continuous-time safety closed by an invariant) or unsafe (refuted by a replayed trace); "
         f"nothing is claimed between probed values",
         "each probe is its own sampled-safety claim (invariant or replayed trace); " + BISECTION_CAVEAT,
-        SAMPLED_SIDE, None, evidence={"parameter": claim.parameter, "outcomes": outcomes, "bisection": bisection},
+        SAMPLED_SIDE, None, evidence={"parameter": claim.parameter, "outcomes": outcomes, "probes": probed, "bisection": bisection},
         parts=parts,
     )
 

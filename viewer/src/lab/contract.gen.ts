@@ -151,6 +151,10 @@ export interface Evidence {
     [k: string]: "safe" | "unsafe" | "open";
   };
   parameter?: string;
+  /**
+   * the probed values in increasing order, each with its part
+   */
+  probes?: EnvelopeProbe[];
   proposer?: string;
   search?: LevelSearchRecord;
 }
@@ -200,6 +204,14 @@ export interface InvariantRecord {
    * SymPy srepr
    */
   source: string;
+}
+export interface EnvelopeProbe {
+  /**
+   * the part's claim id
+   */
+  claim: string;
+  outcome: "safe" | "unsafe" | "open";
+  value: Rational;
 }
 export interface LevelSearchRecord {
   /**

@@ -42,7 +42,7 @@ A **claim** (one `engine.verify.Result`):
 | `queries` | `[{ id, role, logic, sha256, path, meaning, unsatMeans }]`; `role` is `condition` (`unsat` means it holds) or `witness` (a validated `sat` model shows the hypotheses are non-empty) |
 | `verdicts` | `[{ queryId, solver, version, result, model, modelValidated, resourceUsage, reason }]`, one per query and solver |
 | `counterexample` | `null`, or `{ kind, ... }`: `model` (the validated model of a refuted condition), `sample-time-trace` / `between-samples-trace` (exact states, held inputs, disturbances, exit `tau` and exit state; replayed exactly before export), `between-samples-point` (states of the invariant whose exact flow exits) |
-| `evidence` | claim-specific: `invariant` (`source` srepr and `display`), `inference` (template, every iteration and its example), `proposer`, `level` and `search` (bisection probes), `parameter` / `outcomes` / `bisection` (envelope), `decoupling` and per-group `invariants` (composition) |
+| `evidence` | claim-specific: `invariant` (`source` srepr and `display`), `inference` (template, every iteration and its example), `proposer`, `level` and `search` (bisection probes), `parameter` / `outcomes` / `probes` (`[{ value, claim, outcome }]`, the part of each probed value) / `bisection` (envelope), `decoupling` and per-group `invariants` (composition) |
 | `parts` | sub-claims, each a full claim record (the probes of an envelope) |
 | `figure` | `null` or a figure block (below) |
 

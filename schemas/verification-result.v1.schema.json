@@ -314,6 +314,36 @@
             "parameter": {
               "type": "string"
             },
+            "probes": {
+              "description": "the probed values in increasing order, each with its part",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "claim": {
+                    "description": "the part's claim id",
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "safe",
+                      "unsafe",
+                      "open"
+                    ]
+                  },
+                  "value": {
+                    "$ref": "#/$defs/rational"
+                  }
+                },
+                "required": [
+                  "claim",
+                  "outcome",
+                  "value"
+                ],
+                "title": "EnvelopeProbe",
+                "type": "object"
+              },
+              "type": "array"
+            },
             "proposer": {
               "type": "string"
             },

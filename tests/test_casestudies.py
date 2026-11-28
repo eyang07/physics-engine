@@ -75,6 +75,11 @@ def test_double_integrator_envelope_and_explicit_set() -> None:
         "1/8": "safe", "1/4": "safe", "3/8": "safe", "1/2": "unsafe", "3/4": "unsafe",
     }
     assert "not proved" in claims["dt-envelope"]["evidence"]["bisection"]["assumption"]
+    probes = claims["dt-envelope"]["evidence"]["probes"]
+    assert [p["value"] for p in probes] == ["1/8", "1/4", "3/8", "1/2", "3/4"]
+    assert [p["claim"] for p in probes] == [p["id"] for p in claims["dt-envelope"]["parts"]]
+    assert claims["dt-envelope"]["standing"] == "surveyed"
+    assert "each probed value is decided separately" in claims["dt-envelope"]["statement"]
     parts = {p["id"]: p for p in claims["dt-envelope"]["parts"]}
     assert parts["dt-envelope:3-4"]["counterexample"]["kind"] == "sample-time-trace"
     assert parts["dt-envelope:1-2"]["counterexample"]["kind"] == "between-samples-trace"
