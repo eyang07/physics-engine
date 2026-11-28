@@ -18,7 +18,7 @@ from engine.smt import STANDING_CLOSED_BY_BOTH, STANDING_REFUTED, TraceReplayErr
 from engine.smt.bmc import bmc_between_samples, replay_between_samples_trace
 from engine.smt.envelope import BISECTION_CAVEAT, SAFE, UNSAFE, probe
 from engine.smt.infer import infer_invariant
-from labs.legacy.scripts.drone_sampled_smt import axis_loop, explicit_k
+from casestudies import double_integrator, drone
 from systems.drone_point_mass import DisturbanceSpec
 
 R = sp.Rational
@@ -29,6 +29,19 @@ def _sets(loop, speed=R(1, 4)):
     initial = sp.And(-R(3, 4) <= q, q <= R(3, 4), sp.Abs(v) <= speed)
     return initial, sp.And(-1 <= q, q <= 1)
 
+
+def axis_loop(axis: int, dt, wind=None):
+    """The guard-band point-mass axis (``casestudies.double_integrator``; with wind, the drone axis at dt = 1/4)."""
+
+    assert axis == 1
+    if wind is not None:
+        assert dt == R(1, 4)
+        return drone.axis_loop(1, wind)
+    return double_integrator.loop(dt)
+
+
+def explicit_k(q, v):
+    return double_integrator.explicit_k()
 
 def test_explicit_k_is_sample_inductive_but_unsafe_between_samples() -> None:
     loop = axis_loop(1, R(1, 8))

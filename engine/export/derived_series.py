@@ -17,11 +17,10 @@ These helpers describe the *measured overlay* channels that ride alongside a
 Both record kinds are tagged `rigor="measured"`: they are backend-sampled
 evidence aligned to the trajectory samples, never recomputed physics in the
 viewer and never a proof or certification. The `measured` tag keeps them
-distinct from certified-numeric enclosures and proved results. Producers:
-`scripts/generate_drone.py` (`safety_margin` / `control_magnitude` series plus
-guard-band events), `scripts/generate_kepler_problem.py` and
-`scripts/generate_bead_on_hoop.py` (`kinetic_energy` / `potential_energy`
-energy-split series). The contract is documented in `docs/BACKEND.md`.
+distinct from certified-numeric enclosures and proved results. Producers
+include the gallery generators under `scripts/` (for example
+`scripts/generate_kepler_problem.py` and `scripts/generate_bead_on_hoop.py`,
+with `kinetic_energy` / `potential_energy` energy-split series). The contract is documented in `docs/BACKEND.md`.
 """
 
 from __future__ import annotations

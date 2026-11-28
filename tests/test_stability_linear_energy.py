@@ -15,7 +15,7 @@ from engine.stability.linear import (
     quadratic_lyapunov,
     solve_lyapunov,
 )
-from scripts.continuous_smt import spring_closed_loop
+from casestudies.controlled_spring import closed_loop as spring_closed_loop
 from systems.pendulum import build_system as build_pendulum
 from systems.reversed_van_der_pol import build_system as build_van_der_pol
 

@@ -1,4 +1,5 @@
-"""Core never depends on labs: no module under ``engine/`` may import ``labs``."""
+"""Import direction: ``engine/`` and ``systems/`` never import ``labs``;
+``casestudies/`` may import ``engine`` and ``systems`` but not ``labs``."""
 
 from __future__ import annotations
 
@@ -39,5 +40,27 @@ def test_core_systems_never_import_labs() -> None:
         for path in system_files
         for module in sorted(_imported_modules(path))
         if module == "labs" or module.startswith("labs.")
+    ]
+    assert offenders == []
+
+
+def test_casestudies_never_import_labs() -> None:
+    files = sorted((REPO_ROOT / "casestudies").rglob("*.py"))
+    assert files, "expected case-study sources to scan"
+    offenders = [
+        f"{path.relative_to(REPO_ROOT)} imports {module}"
+        for path in files
+        for module in sorted(_imported_modules(path))
+        if module == "labs" or module.startswith("labs.")
+    ]
+    assert offenders == []
+
+
+def test_engine_never_imports_casestudies_or_scripts() -> None:
+    offenders = [
+        f"{path.relative_to(REPO_ROOT)} imports {module}"
+        for path in sorted((REPO_ROOT / "engine").rglob("*.py"))
+        for module in sorted(_imported_modules(path))
+        if module.split(".")[0] in ("casestudies", "scripts")
     ]
     assert offenders == []

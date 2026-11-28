@@ -14,8 +14,8 @@ set ``Safe_i`` (disturbance boxes being products as well), the product
 ``K = K_1 x ... x K_m`` closes them for ``Init = Init_1 x ... x Init_m`` and
 ``Safe = Safe_1 x ... x Safe_m``: each condition on the product is the
 conjunction of the per-group conditions because no group's motion reads
-another group's variables. This is why the product of per-axis invariants
-is an invariant of the 3-D drone. :func:`check_decoupling` returns the
+another group's variables: the product of per-group invariants is an
+invariant of the whole loop. :func:`check_decoupling` returns the
 evidence; it raises nothing, the caller decides what an uncoupled report
 means.
 """

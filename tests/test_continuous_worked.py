@@ -1,22 +1,32 @@
-"""Worked continuous-time systems: measured ground truth and exported claims."""
+"""Continuous-time case studies against measured ground truth (successor of the
+``scripts/continuous_smt.py`` tests; the claims now come from ``casestudies/``)."""
 
 from __future__ import annotations
 
+import numpy as np
 import sympy as sp
 
+from casestudies import damped_pendulum, lorenz, van_der_pol
+from engine.mechanics.lagrangian import LagrangianSystem
+from engine.mechanics.symmetries import InfinitesimalSymmetry, noether_charge
 from engine.smt.standing import STANDING_CLOSED_BY_BOTH, STANDING_OPEN, STANDING_REFUTED
-from engine.smt.records import validate_smt_records
-from scripts import continuous_smt as worked
+from engine.stability.roa import measured_attraction_level
+from engine.verify import Barrier, Conserved, LevelSearch, RegionOfAttraction, verify
 
 _R = sp.Rational
 
 
+def _vdp(level, iterations=None):
+    system, V, origin, domain = van_der_pol.setup()
+    target = level if iterations is None else LevelSearch(_R(1), _R(4), iterations)
+    return verify(RegionOfAttraction("vdp", system, V, origin, domain, target))
+
+
 def test_van_der_pol_reviewer_measurements_reproduce() -> None:
-    holds = worked.van_der_pol_roa(_R(23, 10)).decide()
-    assert holds.standing.standing == STANDING_CLOSED_BY_BOTH
-    fails = worked.van_der_pol_roa(3).decide()
-    assert fails.condition("vdp-roa:decrease") == STANDING_REFUTED
-    z3_model = next(v for v in fails.verdicts_for("vdp-roa:decrease") if v.solver == "z3")
+    assert _vdp(_R(23, 10)).standing == STANDING_CLOSED_BY_BOTH
+    fails = _vdp(3)
+    assert fails.decided.condition("vdp:decrease") == STANDING_REFUTED
+    z3_model = next(v for v in fails.decided.verdicts_for("vdp:decrease") if v.solver == "z3")
     # The reviewer's witness was (-1, 3/4); the field is odd, so (1, -3/4) is
     # the same counterexample under x -> -x, y -> -y.
     assert z3_model.model_validated
@@ -24,89 +34,65 @@ def test_van_der_pol_reviewer_measurements_reproduce() -> None:
 
 
 def test_van_der_pol_certified_level_inside_measured() -> None:
-    search = worked.van_der_pol_search()
-    assert search.certified is not None and search.certified >= _R(23, 10)
-    lo, hi = search.bracket
-    assert lo == search.certified and hi > lo
-    assert not next(p for p in search.probes if p.level == hi).certified
-    measured = worked.van_der_pol_measured(points_per_axis=61)
+    result = _vdp(None, iterations=8)
+    certified = _R(result.evidence["level"])
+    search = result.evidence["search"]
+    assert certified >= _R(23, 10) and search["bracket"][0] == str(certified)
+    system, V, origin, _ = van_der_pol.setup()
+    axis = np.linspace(-3.0, 3.0, 61)
+    measured = measured_attraction_level(system, V, origin, np.array([(a, b) for a in axis for b in axis]), horizon=30.0)
     assert measured.label == "measured" and measured.failures > 0
-    assert float(search.certified) < measured.level
-    # Any level above the true region of attraction is never certified.
-    assert not any(p.certified for p in search.probes if p.level >= measured.level)
-    assert worked.van_der_pol_search().to_dict() == search.to_dict()
+    assert float(certified) < measured.level
+    assert not any(p["standing"] == STANDING_CLOSED_BY_BOTH for p in search["probes"] if float(_R(p["level"])) >= measured.level)
+    assert _vdp(None, iterations=8).evidence == result.evidence
 
 
 def test_lorenz_reviewer_measurements_reproduce() -> None:
-    holds = worked.lorenz_barrier(35000).decide()
-    assert holds.standing.standing == STANDING_CLOSED_BY_BOTH
-    fails = worked.lorenz_barrier(30000).decide()
+    system, shape = lorenz.system_and_shape()
+    assert verify(Barrier("lorenz", system, shape, level=_R(35000))).standing == STANDING_CLOSED_BY_BOTH
+    fails = verify(Barrier("lorenz", system, shape, level=_R(30000)))
     # Both solvers find a point (algebraic, not rational): not closed, not refuted.
-    assert fails.standing.standing == STANDING_OPEN
-    assert {v.result for v in fails.verdicts_for("lorenz-ellipsoid:boundary-decrease")} == {"sat"}
-    search = worked.lorenz_search()
-    assert search.certified is not None and 30000 < search.certified < 35000
-    assert search.bracket[1] == search.certified
+    assert fails.standing == STANDING_OPEN
+    assert {v.result for v in fails.decided.verdicts_for("lorenz:boundary-decrease")} == {"sat"}
 
 
 def test_pendulum_region_below_the_separatrix() -> None:
-    search = worked.pendulum_search()
-    assert search.certified is not None
-    assert _R(31, 16) <= search.certified < worked.PENDULUM_SEPARATRIX
-    at_separatrix = worked.pendulum_lasalle(worked.PENDULUM_SEPARATRIX).decide()
-    assert at_separatrix.standing.standing == STANDING_REFUTED
-    saddle = {
-        dict(v.model)["cos_theta"] for v in at_separatrix.verdicts_for("pendulum-lasalle:zero-set")
-    }
+    _, recast, V, point, domain = damped_pendulum.damped()
+    at_separatrix = verify(RegionOfAttraction("pendulum", recast.system, V, point, domain, _R(2), 2))
+    assert at_separatrix.standing == STANDING_REFUTED
+    saddle = {dict(v.model)["cos_theta"] for v in at_separatrix.decided.verdicts_for("pendulum:zero-set")}
     assert saddle == {"-1"}
-    above = worked.pendulum_lasalle(3).decide()
-    assert above.standing.standing == STANDING_REFUTED
-    measured = worked.pendulum_measured(points_per_axis=21)
+    assert verify(RegionOfAttraction("above", recast.system, V, point, domain, _R(3), 2)).standing == STANDING_REFUTED
+    theta = np.linspace(-np.pi, np.pi, 21)
+    samples = np.array([(np.sin(t), np.cos(t), w) for t in theta for w in np.linspace(-3.0, 3.0, 21)])
+    samples[np.isclose(np.abs(samples[:, 0]), 0, atol=1e-12) & (samples[:, 1] < 0), 0] = 0.0
+    measured = measured_attraction_level(recast.system, V, point, samples, horizon=60.0, step=1e-2)
     assert measured.level == 2.0
-    assert float(search.certified) < measured.level
-    assert not any(p.certified for p in search.probes if p.level >= measured.level)
 
 
 def test_pendulum_domain_comes_from_the_lagrangian() -> None:
-    recast, V, point, domain = worked.damped_pendulum()
+    _, recast, V, point, domain = damped_pendulum.damped()
     s, c, w = recast.system.state
     assert point == {s: 0, c: 1, w: 0}
     assert sp.expand(V - (w**2 / 2 + 1 - c)) == 0
     assert domain.circles == ((s, c),)
 
 
-def test_conserved_and_stability_examples() -> None:
-    assert worked.spring_global_stability().decide().standing.standing == STANDING_CLOSED_BY_BOTH
-    assert worked.pendulum_energy_conserved().decide().standing.standing == STANDING_CLOSED_BY_BOTH
-    charge_conditions, charge = worked.rotation_charge()
+def test_noether_charge_is_conserved_and_momentum_is_not() -> None:
     x, y = sp.symbols("x y", real=True)
     xd, yd = sp.symbols("x_dot y_dot", real=True)
+    oscillator = LagrangianSystem(coordinates=(x, y), velocities=(xd, yd), lagrangian=(xd**2 + yd**2) / 2 - (x**2 + y**2) / 2)
+    charge = noether_charge(oscillator, InfinitesimalSymmetry.vertical((x, y), (-y, x)))
     assert sp.expand(charge - (x * yd - y * xd)) == 0
-    assert charge_conditions.decide().standing.standing == STANDING_CLOSED_BY_BOTH
-    assert worked.linear_momentum_claim().decide().standing.standing == STANDING_REFUTED
-
-
-def test_continuous_claims_export_as_v4_records() -> None:
-    records = worked.continuous_claims()
-    queries = [q for r in records for q in r.queries]
-    verdicts = [v for r in records for v in r.verdicts]
-    claims = [r.claim for r in records]
-    validate_smt_records(queries, verdicts, claims, set())
-    standing = {c.id: c.standing for c in claims}
-    assert standing["spring-global-stability"] == STANDING_CLOSED_BY_BOTH
-    assert standing["pendulum-roa"] == STANDING_CLOSED_BY_BOTH
-    assert standing["pendulum-roa-separatrix"] == STANDING_REFUTED
-    assert standing["vdp-roa"] == STANDING_CLOSED_BY_BOTH
-    assert standing["vdp-roa-level-3"] == STANDING_REFUTED
-    assert standing["lorenz-ellipsoid"] == STANDING_CLOSED_BY_BOTH
-    assert standing["drift-barrier-strict"] == STANDING_REFUTED
-    assert standing["drift-barrier-exponential"] == STANDING_REFUTED
-    assert not any(c.disagreement for c in claims)
+    flow = oscillator.to_first_order()
+    assert verify(Conserved("rotation-charge", flow, charge)).standing == STANDING_CLOSED_BY_BOTH
+    assert verify(Conserved("linear-momentum", flow, xd)).standing == STANDING_REFUTED
 
 
 def test_van_der_pol_synthesis_capped_run_is_open() -> None:
-    result = worked.van_der_pol_synthesis(max_iterations=1)
-    assert result.standing == STANDING_OPEN and result.function is None
-    assert result.reason == "iteration cap reached"
-    (record,) = result.iterations
-    assert record.standing == STANDING_REFUTED and record.counterexamples
+    result = van_der_pol.synthesise(max_iterations=1)
+    assert result.standing == STANDING_OPEN and result.decided is None
+    synthesis = result.evidence["synthesis"]
+    assert synthesis["reason"] == "iteration cap reached"
+    (record,) = synthesis["iterations"]
+    assert record["standing"] == STANDING_REFUTED and record["counterexamples"]

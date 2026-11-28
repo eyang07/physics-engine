@@ -9,7 +9,7 @@ The bracket is narrowed at exact midpoints (no floats), so every probe level
 is a rational with a power-of-two denominator over the bracket. Certification
 need not be monotone in the level; the result reports the best certified
 probe (largest for a region of attraction, smallest with ``seek="smallest"``
-for an invariant outer bound such as the Lorenz ellipsoid), the final bracket
+for an invariant outer bound such as an absorbing ellipsoid), the final bracket
 and every probe.
 
 :func:`measured_attraction_level` is a **measured** estimate, never a

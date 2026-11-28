@@ -3,8 +3,7 @@
 At each sample ``t_k = k dt`` the controller reads the state ``x_k`` and
 commands ``u_k = law(x_k)`` (a ``Piecewise`` with first-match guards); the
 input is held over ``[t_k, t_k + dt]`` and the disturbance ``w_k`` is any
-value in its box, held constant over the same interval (the model behind the
-repository's exact disturbed drone maps). The motion between samples is the
+value in its box, held constant over the same interval. The motion between samples is the
 exact flow ``phi(x_k, u_k, w_k, tau)`` of :mod:`engine.sampled.exact_zoh`.
 
 **Held-input encoding.** In SMT conditions the held input is a free
