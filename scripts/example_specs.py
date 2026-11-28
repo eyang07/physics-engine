@@ -22,7 +22,7 @@ from engine.export.manifest import (
     StateVar,
     SystemSpec,
 )
-from engine.export.field_export import FIELD_LINES_HINT, SCALAR_FIELD_HINT, VECTOR_FIELD_HINT
+from engine.export.render_hints import FIELD_LINES_HINT, SCALAR_FIELD_HINT, VECTOR_FIELD_HINT
 from engine.mechanics import normal_modes
 from engine.mechanics.symmetries import InfinitesimalSymmetry
 from systems.bead_on_hoop import build_system as build_bead_on_hoop

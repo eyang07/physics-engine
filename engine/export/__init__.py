@@ -11,14 +11,6 @@ from engine.export.manifest import (
     system_entry,
     write_manifest,
 )
-from engine.export.field_export import (
-    FIELD_LINES_HINT,
-    SCALAR_FIELD_HINT,
-    VECTOR_FIELD_HINT,
-    field_lines,
-    scalar_field_grid,
-    vector_field_grid,
-)
 from engine.export.drone_systems import (
     DRONE_DISTURBANCE_FAN_KIND,
     DRONE_DISTURBANCE_FAN_SCHEMA_VERSION,
@@ -37,7 +29,10 @@ from engine.export.derived_series import (
 )
 from engine.export.trajectory import Trajectory
 from engine.export.render_hints import (
+    FIELD_LINES_HINT,
     RENDER_HINTS_SCHEMA_VERSION,
+    SCALAR_FIELD_HINT,
+    VECTOR_FIELD_HINT,
     bounds,
     camera,
     flow,
@@ -138,12 +133,9 @@ __all__ = [
     "drone_disturbance_fan_metadata",
     "drone_region_geometry",
     "drone_systems_metadata",
-    "field_lines",
     "flow",
     "measured_event_marker",
     "measured_series_record",
-    "scalar_field_grid",
-    "vector_field_grid",
     "read_package",
     "read_package_index",
     "read_package_summaries",

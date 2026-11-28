@@ -1,6 +1,6 @@
 """Measured vector-calculus diagnostics for sampled fields.
 
-The symbolic :mod:`engine.fields` objects remain the source of mathematical
+The symbolic :mod:`labs.fields` objects remain the source of mathematical
 truth. This module deliberately emits finite-difference and quadrature
 diagnostics labeled as measured evidence: useful numerical checks of exported
 field data, never proofs of Gauss/Stokes identities.
@@ -14,7 +14,7 @@ from typing import Mapping, Sequence
 import numpy as np
 import sympy as sp
 
-from engine.fields.fields import VectorField
+from labs.fields.fields import VectorField
 
 MEASURED_FIELD_NOTE = (
     "Measured finite-sample vector-calculus diagnostic; agreement is numerical "

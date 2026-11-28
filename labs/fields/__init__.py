@@ -1,6 +1,6 @@
 """Scalar and vector fields over space, with differential operators."""
 
-from engine.fields.diagnostics import (
+from labs.fields.diagnostics import (
     MEASURED_FIELD_NOTE,
     MeasuredFieldGrid,
     MeasuredFieldIntegral,
@@ -13,8 +13,8 @@ from engine.fields.diagnostics import (
     sphere_surface_quadrature,
     surface_flux,
 )
-from engine.fields.field_lines import integrate_field_lines, seeds_on_segment
-from engine.fields.fields import (
+from labs.fields.field_lines import integrate_field_lines, seeds_on_segment
+from labs.fields.fields import (
     ScalarField,
     VectorField,
     curl,

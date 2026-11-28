@@ -5,7 +5,7 @@ from typing import Sequence
 
 import sympy as sp
 
-from engine.fields import ScalarField, VectorField
+from labs.fields import ScalarField, VectorField
 
 
 def _coordinate_tuple(coordinates: Sequence[sp.Symbol]) -> tuple[sp.Symbol, sp.Symbol]:

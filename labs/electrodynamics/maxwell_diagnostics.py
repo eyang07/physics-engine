@@ -7,7 +7,7 @@ from typing import Sequence
 import numpy as np
 import sympy as sp
 
-from engine.fields import VectorField, measured_divergence_grid
+from labs.fields import VectorField, measured_divergence_grid
 
 
 def _triplet(values: Sequence[object], name: str) -> tuple[sp.Expr, sp.Expr, sp.Expr]:

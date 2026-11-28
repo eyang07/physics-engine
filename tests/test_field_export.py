@@ -9,13 +9,15 @@ from engine.export import (
     SCALAR_FIELD_HINT,
     VECTOR_FIELD_HINT,
     SystemSpec,
+    system_entry,
+)
+from labs.export import (
     field_lines,
     scalar_field_grid,
-    system_entry,
     vector_field_grid,
 )
 from engine.export.manifest import Conserved, Parameter, StateVar
-from engine.fields import ScalarField, VectorField
+from labs.fields import ScalarField, VectorField
 
 
 def test_scalar_field_grid_is_deterministic_and_labels_hint() -> None:

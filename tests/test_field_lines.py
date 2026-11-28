@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import sympy as sp
 
-from engine.fields import (
+from labs.fields import (
     VectorField,
     integrate_field_lines,
     seeds_on_segment,

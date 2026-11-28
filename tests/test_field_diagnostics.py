@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import sympy as sp
 
-from engine.fields import (
+from labs.fields import (
     VectorField,
     gauss_flux_check,
     measured_curl_grid,

@@ -14,7 +14,7 @@ import numpy as np
 import sympy as sp
 from sympy.core.function import AppliedUndef
 
-from engine.fields import MeasuredFieldGrid, VectorField, measured_divergence_grid
+from labs.fields import MeasuredFieldGrid, VectorField, measured_divergence_grid
 from labs.relativity.minkowski import minkowski_eta
 
 

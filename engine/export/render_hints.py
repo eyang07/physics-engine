@@ -8,6 +8,11 @@ import numpy as np
 
 RENDER_HINTS_SCHEMA_VERSION = "render-hints/v1"
 
+#: Renderer-hint vocabulary for field channels (grids and polylines) in exports.
+SCALAR_FIELD_HINT = "scalar-field"
+VECTOR_FIELD_HINT = "vector-field"
+FIELD_LINES_HINT = "field-lines"
+
 AxisBounds = Mapping[str, Sequence[float]]
 Vector3 = Sequence[float]
 

@@ -19,7 +19,7 @@ from typing import Mapping, Sequence
 import numpy as np
 import sympy as sp
 
-from engine.fields.fields import VectorField
+from labs.fields.fields import VectorField
 from engine.numerics.integrators import rk4_step
 
 

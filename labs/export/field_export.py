@@ -1,6 +1,6 @@
 """Deterministic export payloads for scalar/vector fields and field lines.
 
-These builders turn a symbolic :mod:`engine.fields` field into JSON-ready
+These builders turn a symbolic :mod:`labs.fields` field into JSON-ready
 rendering data: scalar-field grids (heatmap/contour), vector-field grids
 (glyph/quiver), and field-line polylines. The values are exact samples of the
 symbolic field — deterministic given the same axes and parameters — not measured
@@ -14,11 +14,8 @@ from typing import Mapping, Sequence
 
 import numpy as np
 
-from engine.fields import ScalarField, VectorField
-
-SCALAR_FIELD_HINT = "scalar-field"
-VECTOR_FIELD_HINT = "vector-field"
-FIELD_LINES_HINT = "field-lines"
+from engine.export.render_hints import FIELD_LINES_HINT, SCALAR_FIELD_HINT, VECTOR_FIELD_HINT
+from labs.fields import ScalarField, VectorField
 
 
 def _axes_payload(axes: Sequence[Sequence[float]]) -> list[list[float]]:
