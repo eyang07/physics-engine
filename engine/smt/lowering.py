@@ -17,6 +17,10 @@ so they would silently restrict the domain; every lowered ``sqrt`` therefore
 returns the side-condition ``a >= 0`` in :attr:`LoweredProblem.definedness`,
 which the caller must close as its own query.
 
+Symbols are identified by name in SMT-LIB, so two distinct SymPy symbols
+with the same name (``Symbol("a", real=True)`` and ``Symbol("a")``, or a
+``Dummy``) would silently become one variable; any such collision raises.
+
 Output is canonical: symbols are declared in sorted name order, commutative
 arguments are sorted by ``sympy.default_sort_key`` and nothing depends on hash
 order. The logic is ``QF_LRA`` when every product has at most one non-constant
@@ -82,6 +86,7 @@ def _sorted(args: Sequence[sp.Basic]) -> list[sp.Basic]:
 @dataclass
 class _Context:
     symbols: set[str] = field(default_factory=set)
+    by_name: dict[str, sp.Symbol] = field(default_factory=dict)
     sqrt_vars: dict[sp.Basic, str] = field(default_factory=dict)
     sqrt_defs: list[str] = field(default_factory=list)
     definedness: list[sp.Basic] = field(default_factory=list)
@@ -97,6 +102,13 @@ def _term(node: sp.Basic, ctx: _Context) -> str:
             raise UnsupportedSmtNodeError(
                 f"symbol {node.name!r} carries assumptions {sorted(extra)} that a "
                 "Real declaration does not encode"
+            )
+        seen = ctx.by_name.setdefault(node.name, node)
+        if seen != node:
+            # Two distinct SymPy symbols would become one solver variable.
+            raise UnsupportedSmtNodeError(
+                f"two distinct symbols share the name {node.name!r} "
+                f"({sp.srepr(seen)} and {sp.srepr(node)}); rename one"
             )
         ctx.symbols.add(node.name)
         return smt_symbol(node.name)
