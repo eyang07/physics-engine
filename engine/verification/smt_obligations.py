@@ -44,6 +44,19 @@ def _relation(lhs: sp.Basic, comparison: str, rhs: sp.Basic) -> sp.Basic:
     return _RELATIONS[comparison](lhs, rhs)
 
 
+def region_formula(problem: VerificationProblem, role: str) -> sp.Basic:
+    """The exported region with ``role`` (e.g. ``safe``, ``initial``) as an
+    exact SymPy formula ``expression <= level``, so claims are posed on the
+    package's own sets."""
+
+    matches = [r for r in problem.regions if r.role == role]
+    if len(matches) != 1:
+        raise ValueError(f"expected one {role!r} region, found {len(matches)}")
+    region = matches[0]
+    level = _exact(region.level, region.level_exact, f"region {region.id}")
+    return sp.Le(_expression(region.expression), level)
+
+
 def obligation_condition(
     problem: VerificationProblem,
     obligation_id: str,
@@ -176,4 +189,10 @@ def with_smt_claims(
     )
 
 
-__all__ = ["ClaimRecords", "claim_records", "obligation_condition", "with_smt_claims"]
+__all__ = [
+    "ClaimRecords",
+    "claim_records",
+    "obligation_condition",
+    "region_formula",
+    "with_smt_claims",
+]

@@ -3207,10 +3207,25 @@ def drone_disturbed_geofence_obstacle_trajectory(
     return time, result.states[:, :2]
 
 
-def _drone_geofence_problem_with_smt() -> VerificationProblem:
-    from scripts.drone_axis_smt import drone_geofence_problem_with_smt
+def _with_smt(problem_name: str) -> Callable[[], VerificationProblem]:
+    """Factory for an exported drone problem plus its v4 SMT claims."""
 
-    return drone_geofence_problem_with_smt()
+    def factory() -> VerificationProblem:
+        from scripts.drone_sampled_smt import problem_with_sampled_claims
+
+        return problem_with_sampled_claims(problem_name)
+
+    factory.__name__ = f"{problem_name}_with_smt"
+    return factory
+
+
+_drone_geofence_problem_with_smt = _with_smt("drone_geofence_problem")
+
+
+def _drone_obstacle_keepout_problem_with_smt() -> VerificationProblem:
+    from scripts.drone_keepout_smt import keepout_problem_with_smt
+
+    return keepout_problem_with_smt()
 
 
 def viewer_verification_examples() -> tuple[ViewerVerificationExample, ...]:
@@ -3239,12 +3254,12 @@ def viewer_verification_examples() -> tuple[ViewerVerificationExample, ...]:
             variable_to_state_axis=_DRONE_PHASE_AXES,
         ),
         ViewerVerificationExample(
-            problem_factory=drone_vertical_geofence_problem,
+            problem_factory=_with_smt("drone_vertical_geofence_problem"),
             trajectory_factory=drone_vertical_geofence_trajectory,
             variable_to_state_axis=_DRONE_VERTICAL_PHASE_AXES,
         ),
         ViewerVerificationExample(
-            problem_factory=drone_obstacle_keepout_problem,
+            problem_factory=_drone_obstacle_keepout_problem_with_smt,
             trajectory_factory=drone_obstacle_keepout_trajectory,
             variable_to_state_axis=_DRONE_PLANE_PHASE_AXES,
         ),
@@ -3254,7 +3269,7 @@ def viewer_verification_examples() -> tuple[ViewerVerificationExample, ...]:
             variable_to_state_axis=_DRONE_PLANE_PHASE_AXES,
         ),
         ViewerVerificationExample(
-            problem_factory=drone_disturbed_geofence_problem,
+            problem_factory=_with_smt("drone_disturbed_geofence_problem"),
             trajectory_factory=drone_disturbed_geofence_trajectory,
             variable_to_state_axis=_DRONE_PHASE_AXES,
         ),
@@ -3264,7 +3279,7 @@ def viewer_verification_examples() -> tuple[ViewerVerificationExample, ...]:
             variable_to_state_axis=_DRONE_PLANE_PHASE_AXES,
         ),
         ViewerVerificationExample(
-            problem_factory=drone_vertical_disturbed_geofence_problem,
+            problem_factory=_with_smt("drone_vertical_disturbed_geofence_problem"),
             trajectory_factory=drone_vertical_disturbed_geofence_trajectory,
             variable_to_state_axis=_DRONE_VERTICAL_PHASE_AXES,
         ),
