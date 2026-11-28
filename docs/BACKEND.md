@@ -490,11 +490,11 @@ proofs of convergence. See `docs/FOURIER_LAB.md`.
 Current backend baseline (Python 3.12 via `uv`, see `uv.lock`):
 
 ```sh
-uv run pytest -q          # or: make test       (tests/ + labs/tests/)
+uv run pytest -q          # or: make test       (tests/, labs/tests/, labs/legacy/tests/)
 uv run pytest -q tests    # or: make test-core
 ```
 
-Latest known result: `1139 passed` (530 core, 609 labs).
+Latest known result: `1344 passed` (443 core, 609 labs, 292 legacy).
 
 Use focused tests while iterating:
 

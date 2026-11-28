@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 import sympy as sp
 
-from metadata_assertions import assert_embedded_certificate_trajectory
+from tests.metadata_assertions import assert_embedded_certificate_trajectory
 from labs.legacy.export import (
     PACKAGE_INDEX_FILENAME,
     REGIME_DISTURBANCE_ROBUST,
