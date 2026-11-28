@@ -43,9 +43,13 @@ with these limits:
   analysis, optics/metric geometry, the black-hole demo) is kept but lives in
   `labs/`, out of the core path.
 
-The SMT core (`engine/smt/`, package v4) has landed. Only the drone
-horizontal axis carries SMT claims so far, and only at sample times:
-between-samples safety is the next phase. Obligations keep their
+The SMT core (`engine/smt/`, package v4) and the sampled-data lane have
+landed. The drone flagship is decided at **all times**, samples and
+between samples: exact zero-order-hold flows (`engine/sampled/`), an
+example-guided inference loop that feeds between-samples counterexamples
+back into the template, a safe-`dt` envelope, the 3-D geofence by
+composition, and replayable traces where safety fails (under the exported
+wind model and for the obstacle keep-out). Obligations keep their
 `rigor="external-required"` label; claim standings sit beside them.
 
 ## 3. Claim Types
@@ -104,9 +108,10 @@ and verification-package JSON contracts.
   `engine/` imports `labs` (enforced by `tests/test_import_direction.py`).
 - Viewer (`viewer/src/`, lab-only views under `viewer/src/labs/`).
 
-Planned core packages: `engine/smt/` (lowering, solvers, queries, BMC,
-induction, Horn clauses, inference, envelope), `engine/properties/`,
-`engine/sampled/`, `engine/stability/`, and `casestudies/`.
+Core packages: `engine/smt/` (lowering, solvers, queries, BMC and
+between-samples BMC, induction, Horn clauses, inference, envelope),
+`engine/properties/` (claim to conditions), `engine/sampled/` (exact ZOH,
+sampled loops, decoupling). Planned: `engine/stability/`, `casestudies/`.
 
 ## 6. Roadmap
 
@@ -115,9 +120,9 @@ Execution is tracked in `task-queue.md`, one phase at a time:
 1. **SMT core** (done) — SymPy to SMT-LIB lowering, Z3/cvc5 runners,
    verdicts and standing in Python, package v4 carrying the query files; the
    drone axis shown refuted as exported, then closed with an invariant.
-2. **Sampled-data safety** — exact zero-order-hold maps, invariant inference
-   with between-samples safety, counterexample traces, a safe-`dt` envelope;
-   repair the drone flagship.
+2. **Sampled-data safety** (done) — exact zero-order-hold maps, invariant
+   inference with between-samples safety, counterexample traces, a safe-`dt`
+   envelope; the drone flagship repaired (see `docs/BACKEND.md`).
 3. **Continuous-time lane** — Lagrangian/Hamiltonian to first-order bridge,
    exact trig recast, Lyapunov candidates and synthesis, regions of
    attraction.

@@ -280,6 +280,23 @@ Capabilities below are listed by topic; lab items say so.
     Spacer as an untrusted invariant proposer, always re-checked).
     `engine.verification.smt_obligations` poses exported obligations as
     queries; `scripts/drone_axis_smt.py` decides the drone-axis claims.
+    Every claim carries witness queries (its hypotheses alone); it is closed
+    only when each has a validated model (`vacuity: non-vacuous`). Symbols
+    sharing a name are rejected; thresholds are read from exact `levelExact` /
+    `rhsExact` strings or refused unless they are small-denominator dyadics.
+  - Sampled-data lane: `engine.sampled.exact_zoh` (exact sample map and flow
+    with `tau` free for affine plants with nilpotent linear part; anything
+    else is refused), `engine.sampled.loop` (piecewise law at the sample, held
+    input encoded as `u = law(x)`, disturbance held per interval),
+    `engine.sampled.compose` (structural axis decoupling),
+    `engine.properties.sampled` (initiation, consecution and between-samples
+    safety; the lemma and its side conditions are in the module docstring),
+    `engine.smt.bmc_between` (exits at any `tau` on a sample interval, exact
+    replay), `engine.smt.infer` (template loop: `QF_LIA` learner over grid
+    offsets, z3 verifier, both-solver acceptance, every iteration recorded)
+    and `engine.smt.envelope` (probes and bisection; bisection assumes a
+    single boundary, which is not proved). `scripts/drone_sampled_smt.py` and
+    `scripts/drone_keepout_smt.py` export the flagship claims.
   - Backend-agnostic verification-problem IR v4 in `engine.verification`
     (spec in `docs/verification-ir.md`): continuous and discrete dynamics,
     control/disturbance channels, explicit assumptions, first-class candidate
@@ -383,9 +400,20 @@ In-engine decisions are limited to the SMT queries above: a `closed` claim
 means Z3 and/or cvc5 returned `unsat` on every shipped query, a `refuted`
 claim carries an exactly re-validated model. These are solver results on the
 stated queries, not certificates; obligations keep `external-required`.
-Between-samples safety, the continuous-time lane and invariant inference
-beyond Spacer are later phases (see `docs/VISION.md`); broad validated
-numerics remain out of scope.
+The continuous-time lane is the next phase (see `docs/VISION.md`); broad
+validated numerics remain out of scope.
+
+Drone flagship standings (pinned Z3 5.4.1, cvc5 1.4.2, `dt = 1/4` unless
+noted): horizontal and vertical axes safe at all times with an inferred
+invariant (closed by both); `dt` envelope 1/8, 1/4, 3/8 safe, 7/16 open,
+1/2 unsafe (exit between samples on interval 8), 3/4 unsafe (4-step trace);
+the explicit `K` at `dt = 1/8` is sample-inductive but refuted between
+samples; the 3-D geofence closes by composition. Under the exported wind
+model (`|w| <= 1/2`, held per interval) both axes are refuted by 6-step
+traces, and with any `w > 0` no convex invariant exists (a rest state in the
+braking band is pushed outward, and convexity forces the creep to repeat).
+The keep-out lemmas close as exported, but their standoff assumption is not
+preserved and the closed loop reaches the obstacle in 3 steps (refuted).
 
 ## Registered Viewer Examples
 
@@ -470,4 +498,4 @@ ignored and should not be committed.
 Verification moves into the engine, centred on Z3 and cvc5 (see
 `docs/VISION.md`). The phases are queued in `task-queue.md`: SMT core,
 sampled-data safety, continuous-time lane, case studies, frontend. The SMT
-core has landed; only the drone horizontal axis carries SMT claims so far.
+core and the sampled-data lane have landed.

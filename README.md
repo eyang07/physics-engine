@@ -34,7 +34,14 @@ diagnostics, controlled dynamics, safety metadata, and verification artifacts.
     every `sat` model, bounded model checking with exact trace replay, 1- and
     k-induction, and Z3 Spacer as an untrusted invariant proposer. Claim
     standing (`refuted` / `closed` / `closed-by-both` / `open`) is computed in
-    Python from the verdicts.
+    Python from the verdicts; a claim is closed only with a validated
+    non-vacuity witness.
+  - Sampled-data safety (`engine/sampled/`, `engine/properties/sampled.py`,
+    `engine/smt/{bmc_between,infer,envelope}.py`): exact zero-order-hold sample
+    maps and in-between flows for plants with polynomial flow, continuous-time
+    safety conditions (between samples included, disturbance quantified),
+    between-samples counterexample search, example-guided invariant inference
+    and a safe-parameter envelope. The drone flagship is decided with them.
   - Backend-agnostic verification-problem IR v4 encoding continuous and
     discrete dynamics, control/disturbance channels, explicit assumptions,
     candidate certificates, and obligations for external inspection/discharge,

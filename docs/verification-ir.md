@@ -62,6 +62,32 @@ from the stored verdicts on construction and rejects a mismatch, so a recorded
 solvers answered `unsat` on the shipped queries; it is a solver result, not a
 certificate.
 
+**Non-vacuity.** Contradictory hypotheses make every condition `unsat`, so
+each claim also lists `witnessQueryIds`: queries (`role: "witness"`; every
+other query has `role: "condition"`) asserting the claim's hypotheses alone.
+A validated `sat` model of a witness is the stored evidence that the
+hypotheses are non-empty (for an invariant or BMC claim the witness is the
+initial set; otherwise one witness per condition). The claim's `vacuity` is
+`non-vacuous` when every witness has a validated model and no solver says
+`unsat`, `vacuous` when some witness is `unsat`, else `unchecked`; a claim
+whose conditions are all closed is recorded `closed`/`closed-by-both` only
+when it is `non-vacuous`, otherwise `open`. Readers recompute `vacuity` too.
+
+**Exact thresholds.** `RegionSpec` may carry `levelExact` and
+`AssumptionSpec`/`ObligationSpec` may carry `rhsExact`: the exact rational
+(`"p"` or `"p/q"` in lowest terms) of the float beside it, written by the
+exporters from the exact SymPy values and checked to round to that float.
+SMT lowering uses the exact string; without one it accepts a float only if
+its binary value is a dyadic rational with denominator at most `2^20`, and
+refuses anything else. An irrational threshold (e.g. `sqrt(2)/4`) has no
+exact field; the caller must supply its exact value. Problems with free
+parameters are lowered only when the caller asks for the universal reading.
+
+**Continuous-time claims.** Sampled-data claims (`engine/properties/sampled.py`)
+use three conditions per invariant -- initiation, consecution and
+between-samples safety (`tau` and the disturbance free) -- and store
+inference iterations, envelope probes and replayable traces in `evidence`.
+
 ## Design decisions
 
 1. **Schema bump.** `SCHEMA_VERSION` is now `verification-problem/v4`.
