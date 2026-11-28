@@ -49,7 +49,7 @@ from engine.sampled.compose import check_decoupling
 from engine.sampled.exact_zoh import ExactZoh
 from engine.sampled.loop import SampledLoop
 from engine.smt.bmc import bmc
-from engine.smt.chc import propose_invariant
+from engine.smt.chc import propose_and_check
 from engine.smt.envelope import BISECTION_CAVEAT, SAFE, UNSAFE, Probe, bisect_values, decide_loop, slug
 from engine.smt.infer import infer_invariant
 from engine.smt.induction import LEMMA as INDUCTION_LEMMA, check_invariant
@@ -364,19 +364,22 @@ def verify(claim: Any, *, solvers: Sequence[str] = SOLVERS, rlimits: Mapping[str
             counterexample=None if found.trace is None else {"kind": "sample-time-trace", **found.trace.to_dict()},
         )
     if isinstance(claim, Invariance):
-        invariant, evidence = claim.invariant, {"given": claim.invariant is not None}
-        if invariant is None:
-            proposal = propose_invariant(claim.system, initial=claim.initial, safe=claim.safe, disturbances=claim.disturbances)
-            invariant = proposal.invariant
-            evidence["proposer"] = f"z3 spacer {proposal.z3_version}: {proposal.result} (untrusted; re-checked below)"
         statement = f"every sampled state reachable from {{{claim.initial}}} lies in {{{claim.safe}}}"
         side = ("sample times only: nothing is said between samples",)
-        if invariant is None:
-            return Result(claim.id, "invariance", statement, INDUCTION_LEMMA, side, None, evidence=evidence)
-        decided = check_invariant(claim.system, initial=claim.initial, invariant=invariant, safe=claim.safe,
-                                  disturbances=claim.disturbances, prefix=claim.id, solvers=solvers, rlimits=rlimits)
+        options = dict(initial=claim.initial, safe=claim.safe, disturbances=claim.disturbances,
+                       prefix=claim.id, solvers=solvers, rlimits=rlimits)
+        if claim.invariant is not None:
+            invariant, evidence = claim.invariant, {"given": True}
+            decided = check_invariant(claim.system, invariant=invariant, **options)
+        else:
+            checked = propose_and_check(claim.system, **options)
+            invariant, decided = checked.proposal.invariant, checked.checked
+            evidence = {"given": False, "proposer": f"z3 spacer {checked.proposal.z3_version}: "
+                        f"{checked.proposal.result} (untrusted; re-checked by the queries)"}
+        if invariant is not None:
+            evidence["invariant"] = _invariant_evidence(invariant)
         return _result(claim, "invariance", statement, INDUCTION_LEMMA, side, decided,
-                       evidence={**evidence, "invariant": _invariant_evidence(invariant)}, invariant=invariant)
+                       evidence=evidence, invariant=invariant)
     if isinstance(claim, SampledSafety):
         return _sampled(claim, solvers, rlimits)
     if isinstance(claim, Envelope):

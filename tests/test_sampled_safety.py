@@ -16,7 +16,7 @@ from engine.properties.sampled import (
 )
 from engine.smt import STANDING_CLOSED_BY_BOTH, STANDING_REFUTED, TraceReplayError, bmc, check_invariant
 from engine.smt.bmc import bmc_between_samples, replay_between_samples_trace
-from engine.smt.envelope import BISECTION_CAVEAT, SAFE, UNSAFE, probe
+from engine.smt.envelope import BISECTION_CAVEAT, SAFE, UNSAFE, decide_loop
 from engine.smt.infer import infer_invariant
 from casestudies import double_integrator, drone
 from systems.drone_point_mass import DisturbanceSpec
@@ -175,9 +175,9 @@ def test_envelope_probes_quarter_safe_three_quarters_unsafe() -> None:
         return axis_loop(1, dt)
 
     initial, safe = _sets(factory(R(1, 4)))
-    quarter = probe(factory, R(1, 4), initial=initial, safe=safe, prefix="e:q")
+    quarter = decide_loop(factory(R(1, 4)), R(1, 4), initial=initial, safe=safe, prefix="e:q")
     assert quarter.outcome == SAFE and quarter.standing == STANDING_CLOSED_BY_BOTH
-    three = probe(factory, R(3, 4), initial=initial, safe=safe, prefix="e:t")
+    three = decide_loop(factory(R(3, 4)), R(3, 4), initial=initial, safe=safe, prefix="e:t")
     assert three.outcome == UNSAFE and three.trace_kind == "sample-time"
     assert len(three.trace["states"]) == 5
     assert "not proved" in BISECTION_CAVEAT

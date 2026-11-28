@@ -237,10 +237,6 @@ def compound_standing(parts: Sequence[tuple[str, str]]) -> tuple[str, str]:
     return standing, vacuity
 
 
-def standing_by_query(standing: ClaimStanding) -> Mapping[str, str]:
-    return {c.query_id: c.standing for c in standing.conditions}
-
-
 __all__ = [
     "ClaimStanding",
     "ConditionStanding",
@@ -258,6 +254,5 @@ __all__ = [
     "claim_standing",
     "compound_standing",
     "condition_standing",
-    "standing_by_query",
     "witness_standing",
 ]

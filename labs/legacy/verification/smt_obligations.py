@@ -15,11 +15,11 @@ from typing import Any, Mapping, Sequence
 import sympy as sp
 
 from engine.smt.query import Query, build_condition
+from labs.legacy.verification.smt_records import ClaimSpec
 from labs.legacy.verification.ir import ExpressionSpec, VerificationProblem, exact_threshold
 from engine.smt.records import (
     ROLE_CONDITION,
     ROLE_WITNESS,
-    ClaimSpec,
     QuerySpec,
     VerdictSpec,
     query_path,

@@ -12,27 +12,34 @@ engine with a browser viewer.
 - Python is the source of mathematical truth.
 - TypeScript renders generated data and must not re-derive physics.
 - Generated trajectories and manifests are deterministic and regenerable.
-- Safety/certificate support is currently candidate metadata plus
-  verification-problem IR, not proof or certification. The direction is
-  in-engine discharge with Z3 and cvc5 only (no proof assistants); see
-  `docs/VISION.md`.
+- Verification is in-engine with Z3 and cvc5 only (no proof assistants):
+  `engine/verify.py` is the front door, `engine/package.py` writes
+  `verification-result/v1`. A `closed` standing is a solver result on the
+  stated queries, not a proof; see `docs/VISION.md`.
 
 Important directories:
 
 - `engine/mechanics/` - Lagrangian/Hamiltonian mechanics and symbolic structure.
 - `engine/dynamics/` - first-order, controlled, discrete, cotangent, Kepler
   orbit, diagnostics, and safety-candidate tools.
-- `engine/verification/` - backend-agnostic verification-problem IR.
+- `engine/smt/`, `engine/sampled/`, `engine/properties/`, `engine/stability/`
+  - the verification core; `engine/verify.py` (claims and `verify`),
+  `engine/package.py` (compact package), `engine/figures.py` (figure data).
+  `engine/` is general code only: no case-study or system names
+  (`tests/test_engine_names.py`).
 - `engine/numerics/` - integration and exact-rational intervals.
 - `engine/export/` - trajectory, manifest and render-hint JSON contracts.
+- `casestudies/` - one small declarative file per case study;
+  `python -m casestudies`. May import `engine` and `systems`, never `labs`.
 - `systems/` - pure symbolic definitions of core systems.
 - `scripts/` - core registry (`example_specs.py`), combined registry
   (`registry.py`), generators.
 - `tests/` - core backend and export regression tests.
 - `labs/` - relativity, electrodynamics, fields, field theory, Fourier
   analysis, media/metric/ray optics, with `labs/systems/`, `labs/scripts/`
-  and `labs/tests/`. Labs may import `engine`; `engine/` must never import
-  `labs` (`tests/test_import_direction.py`).
+  and `labs/tests/`. `labs/legacy/` holds the verification-problem v3/v4 IR,
+  its packaging and exporters (still read by the viewer). Labs may import
+  `engine`; `engine/` must never import `labs` (`tests/test_import_direction.py`).
 - `viewer/` - Vite/TypeScript viewer; lab-only views in `viewer/src/labs/`.
 
 ## Working Principles
@@ -51,9 +58,11 @@ Important directories:
 ## Common Commands
 
 ```sh
-make test        # uv run pytest -q (tests/ and labs/tests/)
+make test        # uv run pytest -q (tests/, labs/tests/, labs/legacy/tests/)
 make test-core   # uv run pytest -q tests
 make data        # uv run python -m scripts.generate_all_examples
+make casestudies # uv run python -m casestudies
+make legacy-data # legacy verification files the current viewer reads
 make viewer      # cd viewer && npm run build
 make check       # test + viewer
 cd viewer && npm run dev

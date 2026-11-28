@@ -90,8 +90,8 @@ from labs.legacy.verification.ir import (
     VariableSpec,
     VerificationProblem,
 )
+from labs.legacy.verification.smt_records import ClaimSpec
 from engine.smt.records import (
-    ClaimSpec,
     QuerySpec,
     VerdictSpec,
     query_path,

@@ -15,12 +15,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from engine.smt.records import (
-    ClaimSpec,
-    QuerySpec,
-    VerdictSpec,
-    validate_smt_records,
-)
+from engine.smt.records import QuerySpec, VerdictSpec
+from labs.legacy.verification.smt_records import ClaimSpec, validate_smt_records
 
 SCHEMA_VERSION = "verification-problem/v4"
 SCHEMA_VERSION_V3 = "verification-problem/v3"

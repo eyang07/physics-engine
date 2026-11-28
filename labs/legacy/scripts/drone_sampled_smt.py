@@ -19,17 +19,17 @@ continuous point-mass plant (:mod:`engine.sampled`). Claims:
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from functools import lru_cache
-from typing import Any
+from typing import Any, Callable, Mapping
 
 import sympy as sp
 
 from engine.properties.sampled import between_samples_counterexamples, check_sampled_safety
 from engine.sampled import SampledLoop, exact_rational, exact_zoh, sampled_loop
 from engine.sampled.compose import check_decoupling
-from engine.smt.bmc import bmc
-from engine.smt.bmc import bmc_between_samples
-from engine.smt.envelope import bisect, probe
+from engine.smt.bmc import bmc, bmc_between_samples
+from engine.smt.envelope import Probe, bisect_values, decide_loop, slug
 from engine.smt.infer import infer_invariant
 from engine.smt.induction import check_invariant
 from engine.smt.query import build_witness
@@ -54,6 +54,51 @@ LEMMA = (
     "constant within each interval; phi is the exact flow."
 )
 
+
+# Legacy evidence shape of the Phase 2 envelope (moved from engine/smt/envelope.py).
+
+
+def probe(
+    factory: Callable[[sp.Rational], SampledLoop], value: sp.Rational, *, prefix: str, **options: Any
+) -> Probe:
+    """:func:`decide_loop` on ``factory(value)``."""
+
+    return decide_loop(factory(sp.Rational(value)), value, prefix=prefix, **options)
+
+
+@dataclass(frozen=True)
+class Envelope:
+    parameter: str
+    probes: tuple[Probe, ...]
+    bisection: Mapping[str, Any] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "parameter": self.parameter,
+            "probes": [p.to_dict() for p in self.probes],
+        }
+        if self.bisection is not None:
+            payload["bisection"] = dict(self.bisection)
+        return payload
+
+
+def bisect(
+    factory: Callable[[sp.Rational], SampledLoop],
+    *,
+    parameter: str,
+    safe_value: sp.Rational,
+    unsafe_value: sp.Rational,
+    steps: int,
+    prefix: str,
+    **options: Any,
+) -> Envelope:
+    """:func:`bisect_values` over ``factory`` (probe prefixes ``prefix:<value>``)."""
+
+    probes, bisection = bisect_values(
+        lambda v: probe(factory, v, prefix=f"{prefix}:{slug(v)}", **options),
+        safe_value=safe_value, unsafe_value=unsafe_value, steps=steps,
+    )
+    return Envelope(parameter, probes, bisection)
 
 def _params(dt: sp.Rational) -> drone.DroneParams:
     return drone.DroneParams(timestep=float(dt))

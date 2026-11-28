@@ -10,7 +10,7 @@ Each probe value ``p`` builds the sampled loop for ``p`` and returns one of:
   between-samples one (:func:`engine.smt.bmc.bmc_between_samples`);
 - ``open``: neither within the iteration cap and the search depth.
 
-A probe's outcome is a fact about that value only. :func:`bisect` searches
+A probe's outcome is a fact about that value only. :func:`bisect_values` searches
 between a known-safe and a known-unsafe value and **assumes the safe values
 form one interval with a single boundary between them; that is not proved**,
 so the bracket it returns locates the boundary only under that assumption.
@@ -19,7 +19,7 @@ so the bracket it returns locates the boundary only under that assumption.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Mapping
 
 import sympy as sp
 
@@ -120,30 +120,6 @@ def decide_loop(
     return Probe(value, OPEN, "open", detail, inference, decided=decided)
 
 
-def probe(
-    factory: Callable[[sp.Rational], SampledLoop], value: sp.Rational, *, prefix: str, **options: Any
-) -> Probe:
-    """:func:`decide_loop` on ``factory(value)``."""
-
-    return decide_loop(factory(sp.Rational(value)), value, prefix=prefix, **options)
-
-
-@dataclass(frozen=True)
-class Envelope:
-    parameter: str
-    probes: tuple[Probe, ...]
-    bisection: Mapping[str, Any] | None = None
-
-    def to_dict(self) -> dict[str, Any]:
-        payload: dict[str, Any] = {
-            "parameter": self.parameter,
-            "probes": [p.to_dict() for p in self.probes],
-        }
-        if self.bisection is not None:
-            payload["bisection"] = dict(self.bisection)
-        return payload
-
-
 def slug(value: sp.Rational) -> str:
     return ("m" if value < 0 else "") + str(abs(value)).replace("/", "-")
 
@@ -181,35 +157,13 @@ def bisect_values(
     return tuple(sorted(probes, key=lambda p: p.value)), bisection
 
 
-def bisect(
-    factory: Callable[[sp.Rational], SampledLoop],
-    *,
-    parameter: str,
-    safe_value: sp.Rational,
-    unsafe_value: sp.Rational,
-    steps: int,
-    prefix: str,
-    **options: Any,
-) -> Envelope:
-    """:func:`bisect_values` over ``factory`` (probe prefixes ``prefix:<value>``)."""
-
-    probes, bisection = bisect_values(
-        lambda v: probe(factory, v, prefix=f"{prefix}:{slug(v)}", **options),
-        safe_value=safe_value, unsafe_value=unsafe_value, steps=steps,
-    )
-    return Envelope(parameter, probes, bisection)
-
-
 __all__ = [
     "BISECTION_CAVEAT",
-    "Envelope",
     "OPEN",
     "Probe",
     "SAFE",
     "UNSAFE",
-    "bisect",
     "bisect_values",
     "decide_loop",
-    "probe",
     "slug",
 ]

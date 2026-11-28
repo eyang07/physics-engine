@@ -1,5 +1,11 @@
 # Verification-Problem IR — Design Spec (v4)
 
+> **Legacy.** Since Phase 4 this IR lives in `labs/legacy/verification/`
+> (module paths below that say `engine/verification/` now read
+> `labs/legacy/verification/`). It is kept for the current viewer; new work
+> uses `engine/verify.py` and `verification-result/v1`
+> (`docs/verification-result.md`).
+
 Advances `docs/VISION.md` §10/§11 priority 3, building on the
 safety/certificate layer (`docs/safety-certificates.md`). Status:
 **implemented** (see Verification record at the bottom).

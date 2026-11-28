@@ -43,14 +43,13 @@ with these limits:
   analysis, optics/metric geometry, the black-hole demo) is kept but lives in
   `labs/`, out of the core path.
 
-The SMT core (`engine/smt/`, package v4) and the sampled-data lane have
-landed. The drone flagship is decided at **all times**, samples and
-between samples: exact zero-order-hold flows (`engine/sampled/`), an
-example-guided inference loop that feeds between-samples counterexamples
-back into the template, a safe-`dt` envelope, the 3-D geofence by
-composition, and replayable traces where safety fails (under the exported
-wind model and for the obstacle keep-out). Obligations keep their
-`rigor="external-required"` label; claim standings sit beside them.
+The verification core has landed as a **small general framework with one
+front door**: a claim is a frozen value naming a system, its sets and an
+optional candidate, and `engine.verify.verify(claim)` returns its standing,
+queries, verdicts, counterexample and evidence. Nothing under `engine/`
+knows any particular system (a test enforces it). Every example, the
+point-mass drone included, is an equal case study of a few dozen lines in
+`casestudies/`, packaged as `verification-result/v1`.
 
 ## 3. Claim Types
 
@@ -102,20 +101,26 @@ Python computes; TypeScript renders. The boundary is the manifest, trajectory
 and verification-package JSON contracts.
 
 - Core (`engine/`, `systems/`, `scripts/`, `tests/`): mechanics, dynamics,
-  numerics, export contracts and the verification-problem IR, with the
-  mechanical, controlled and drone systems.
+  numerics, the verification core and its front door, the compact package,
+  and gallery export contracts. General code only.
+- Case studies (`casestudies/`): one small declarative file per example;
+  they import `engine` and `systems`, never `labs`.
 - Labs (`labs/`): relativity, electrodynamics, fields, field theory, Fourier
   analysis, media/metric/ray-bundle optics, Schwarzschild orbits, and their
   systems, generators and tests. Labs may import `engine`; nothing under
   `engine/` imports `labs` (enforced by `tests/test_import_direction.py`).
+- Legacy (`labs/legacy/`): the verification-problem v3/v4 IR and its
+  package writer, stub adapters and exporters, kept for the current viewer
+  until it reads `verification-result/v1`.
 - Viewer (`viewer/src/`, lab-only views under `viewer/src/labs/`).
 
-Core packages: `engine/smt/` (lowering, solvers, queries, BMC and
-between-samples BMC, induction, Horn clauses, inference, envelope),
-`engine/properties/` (claim to conditions: sampled, Lyapunov, barrier,
-conserved), `engine/sampled/` (exact ZOH, sampled loops, decoupling),
-`engine/stability/` (exact Lyapunov equation, energy candidates, level
-bisection, synthesis). Planned: `casestudies/`.
+Core packages: `engine/smt/` (lowering, solvers, queries, standing, bounded
+search at and between samples, induction, Horn clauses, inference, envelope,
+trig recast, records), `engine/properties/` (claim to conditions: sampled,
+Lyapunov, barrier, conserved), `engine/sampled/` (exact ZOH, sampled loops,
+decoupling), `engine/stability/` (exact Lyapunov equation, energy candidates,
+level bisection, synthesis), and `engine/verify.py`, `engine/package.py`,
+`engine/figures.py`.
 
 ## 6. Roadmap
 
@@ -126,15 +131,18 @@ Execution is tracked in `task-queue.md`, one phase at a time:
    drone axis shown refuted as exported, then closed with an invariant.
 2. **Sampled-data safety** (done) — exact zero-order-hold maps, invariant
    inference with between-samples safety, counterexample traces, a safe-`dt`
-   envelope; the drone flagship repaired (see `docs/BACKEND.md`).
+   envelope.
 3. **Continuous-time lane** (done) — Lagrangian/Hamiltonian to first-order
    bridge, exact trig recast, Lyapunov candidates and synthesis, regions of
    attraction by bisection, LaSalle and barrier forms, conserved quantities.
-4. **Case studies** — one CLI (`python -m casestudies`) for double-integrator
-   geofence, drone, controlled spring, damped pendulum, reversed Van der Pol
-   and Lorenz.
-5. **Frontend** — one shell and design system, typed contract, and the Lab
-   view: state-space figure, trace player, condition table, envelope strip.
+4. **Case studies** (done) — one front door (`engine/verify.py`), the compact
+   `verification-result/v1` package, and one CLI (`python -m casestudies`)
+   for the double integrator, drone, controlled spring, damped pendulum,
+   reversed Van der Pol and Lorenz, each an equal test case; the legacy IR
+   moved to `labs/legacy/`.
+5. **Frontend** — one shell and design system, a typed contract for
+   `verification-result/v1`, and the Lab view: state-space figure, trace
+   player, condition table, envelope strip.
 
 ## 7. Non-Goals
 

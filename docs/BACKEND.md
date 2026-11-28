@@ -8,14 +8,23 @@ artifacts.
 
 The backend is split into a core verification path and labs:
 
-- Core: `engine/` (mechanics, dynamics, numerics, export, verification IR),
-  `systems/`, `scripts/` and `tests/`.
+- Core: `engine/` (mechanics, dynamics, numerics, export, and the
+  verification core `smt`, `sampled`, `properties`, `stability` with the front
+  door `engine/verify.py` and the package `engine/package.py`), `casestudies/`,
+  `systems/`, `scripts/` and `tests/`. `engine/` is general code only:
+  `tests/test_engine_names.py` fails if it names a case study or a system.
 - Labs: `labs/` holds relativity, electrodynamics, fields, field theory,
   Fourier analysis, media/metric/ray-bundle geometry, Schwarzschild orbit
   classification, the relativity/EM obligation adapters and the field and
   Fourier export builders, plus `labs/systems/`, `labs/scripts/` and
   `labs/tests/`.
-- Rule: labs may import `engine`; nothing under `engine/` imports `labs`
+- Legacy: `labs/legacy/` holds the verification-problem v3/v4 IR, its
+  package writer, stub adapters, reachability hand-off, the viewer
+  verification contract, the drone systems export, the legacy exporters
+  (`labs/legacy/scripts/`, including the Phase 1-2 drone SMT claims they embed)
+  and their tests. The current viewer still reads its output.
+- Rule: labs may import `engine`; nothing under `engine/` or `systems/`
+  imports `labs`; `casestudies/` imports `engine` and `systems` but not `labs`
   (`tests/test_import_direction.py`).
 - Registry: `scripts/example_specs.py` (core specs and lenses) and
   `labs/scripts/example_specs.py` (lab specs and lenses) are combined in
@@ -272,57 +281,75 @@ Capabilities below are listed by topic; lab items say so.
   - SMT core in `engine.smt`: `lowering` (fail-closed SymPy to SMT-LIB 2,
     exact rationals, first-match `Piecewise`, `sqrt` via a fresh variable plus
     a separate definedness query, automatic `QF_LRA`/`QF_NRA`), `query`
-    (`Query`, `Verdict`), `solvers` (Z3 and cvc5 on the same text, fixed seed,
-    rlimits, every `sat` model re-validated by exact substitution),
-    `standing` (condition and claim standing, disagreement flagged), `bmc`
-    (unrolling with exact trace replay), `induction` (initiation /
-    consecution / safety, k-induction, assumption closure) and `chc` (Z3
-    Spacer as an untrusted invariant proposer, always re-checked).
-    `engine.verification.smt_obligations` poses exported obligations as
-    queries; `scripts/drone_axis_smt.py` decides the drone-axis claims.
-    Every claim carries witness queries (its hypotheses alone); it is closed
-    only when each has a validated model (`vacuity: non-vacuous`). Symbols
-    sharing a name are rejected; thresholds are read from exact `levelExact` /
-    `rhsExact` strings or refused unless they are small-denominator dyadics.
+    (`Query`, `Verdict`, witnesses), `solvers` (Z3 and cvc5 on the same text,
+    fixed seed, rlimits, every `sat` model re-validated by exact
+    substitution), `standing` (condition, claim and compound standing,
+    vacuity, disagreement flagged), `bmc` (bounded search at sample times and
+    between samples, exact trace replay), `induction` (one invariant-condition
+    builder for the sample-time and continuous-time lemmas; k-induction),
+    `chc` (Z3 Spacer as an untrusted proposer, always re-checked), `infer`
+    (template loop: `QF_LIA` learner, z3 verifier, both-solver acceptance,
+    every iteration recorded), `envelope` (invariant-or-trace probes and
+    bisection; bisection assumes a single boundary, which is not proved),
+    `recast` (exact `sin`/`cos` to `s`, `c` on `s^2 + c^2 = 1`) and `records`
+    (query and verdict records shared by the packages). Every claim carries
+    witness queries; it is closed only when each has a validated model.
   - Sampled-data lane: `engine.sampled.exact_zoh` (exact sample map and flow
     with `tau` free for affine plants with nilpotent linear part; anything
     else is refused), `engine.sampled.loop` (piecewise law at the sample, held
     input encoded as `u = law(x)`, disturbance held per interval),
-    `engine.sampled.compose` (structural axis decoupling),
+    `engine.sampled.compose` (structural decoupling into groups) and
     `engine.properties.sampled` (initiation, consecution and between-samples
-    safety; the lemma and its side conditions are in the module docstring),
-    `engine.smt.bmc_between` (exits at any `tau` on a sample interval, exact
-    replay), `engine.smt.infer` (template loop: `QF_LIA` learner over grid
-    offsets, z3 verifier, both-solver acceptance, every iteration recorded)
-    and `engine.smt.envelope` (probes and bisection; bisection assumes a
-    single boundary, which is not proved). `scripts/drone_sampled_smt.py` and
-    `scripts/drone_keepout_smt.py` export the flagship claims.
+    safety; lemma and side conditions in the module docstring).
   - Continuous-time lane: `LagrangianSystem.to_first_order(forces=,
     dissipation=)` (Rayleigh dissipation; records the positive-definite mass
     matrix as a `SideCondition`; refuses explicit time), `energy_balance`
     (`dE/dt = qdot . Q`, `holds` or `inconclusive`), and
-    `HamiltonianSystem.to_first_order()`. `engine.smt.recast` replaces
-    `sin(theta)`/`cos(theta)` by `s`, `c` on `s^2 + c^2 = 1` (bare `theta`
-    refused). `engine.properties.{lyapunov,barrier,conserved}` pose, each with
-    its lemma in the module docstring: strict-form region of attraction on a
-    compact box/circle domain, global stability for homogeneous quadratic `V`,
-    LaSalle form (non-increase posed on all of `D`; on the sublevel set alone
-    it is not sufficient), strict and exponential barriers (both refute
+    `HamiltonianSystem.to_first_order()`. `engine.properties.{lyapunov,
+    barrier,conserved}` pose, each with its lemma in the module docstring:
+    strict-form region of attraction on a compact box/circle domain, global
+    stability for homogeneous quadratic `V`, LaSalle form (non-increase posed
+    on all of `D`), strict and exponential barriers (both refute
     `B = x^2, x' = 1`), and `L_f I = 0`. `engine.stability` has the exact
-    rational Lyapunov equation (`linear`), energy candidates (`energy`), level
-    bisection with a measured simulation comparison (`roa`) and
-    counterexample-guided polynomial synthesis (`synthesis`, cvc5 LP learner,
-    both-solver verifier). `scripts/continuous_smt.py` builds the worked
-    systems (controlled spring, damped pendulum, reversed Van der Pol, Lorenz,
-    conserved charges) and their v4 claim records.
-  - Backend-agnostic verification-problem IR v4 in `engine.verification`
+    rational Lyapunov equation, energy candidates, level bisection with a
+    measured comparison and counterexample-guided synthesis.
+  - The front door, `engine/verify.py`: claim values `BoundedSafety`,
+    `Invariance`, `SampledSafety`, `Envelope`, `Composition`,
+    `RegionOfAttraction`, `GlobalStability`, `Barrier`, `Conserved` (with
+    `LevelSearch` for bisected levels) and `verify(claim) -> Result`
+    (statement, reduction, side conditions, standing, vacuity, queries,
+    verdicts, counterexample, evidence, parts). Tested on systems that appear
+    in no case study (`tests/test_verify_fresh_systems.py`).
+  - The compact package, `engine/package.py`: `verification-result/v1`, one
+    `result.json` plus `smt/*.smt2` per study (spec in
+    `docs/verification-result.md`); the reader re-checks every hash and
+    recomputes every standing and vacuity. `engine/figures.py` computes 2-D
+    slice figure data (grids, vector field, level sets, polytopes, measured
+    trajectories, counterexample arcs), floats for illustration only.
+  - Case studies, `casestudies/` (`python -m casestudies`, `make
+    casestudies`): `double_integrator`, `drone`, `controlled_spring`,
+    `damped_pendulum`, `van_der_pol`, `lorenz`; each one small declarative
+    file. Standings (pinned Z3 5.4.1, cvc5 1.4.2): double integrator safe at
+    all times at `dt = 1/4` with an inferred invariant (closed by both), `dt`
+    probes 1/8, 1/4, 3/8 safe and 1/2, 3/4 unsafe, the explicit set at
+    `dt = 1/8` sample-inductive (closed by both) but refuted between samples;
+    drone vertical axis and 3-D geofence by composition closed by both, wind
+    `|w| <= 1/2` refuted on both axes, keep-out refuted; spring globally
+    stable (closed by both); pendulum level 511/256 closed by both, the
+    separatrix level 2 refuted, undamped energy conserved; Van der Pol level
+    589/256 closed by both, level 3 refuted; Lorenz smallest certified level
+    4281875/128 (closed by both).
+
+  Legacy verification packaging (`labs/legacy/`, kept for the current viewer):
+
+  - Backend-agnostic verification-problem IR v4 in `labs.legacy.verification`
     (spec in `docs/verification-ir.md`): continuous and discrete dynamics,
     control/disturbance channels, explicit assumptions, first-class candidate
     certificates locked to `status="candidate"`, and obligations labeled
     `rigor="external-required"`. Viewer-facing verification exports are
     self-contained and include measured `regionGeometry` scalar-field grids plus
     boundary polylines for safe/unsafe/initial/domain regions.
-  - Certified-numeric enclosure statuses for selected Tier-1 drone geofence
+  - Certified-numeric enclosure statuses for selected Tier-1 geofence
     obligations, all still `externalStatus="external-required"`: exact-rational
     interval enclosures close initial containment, guard-partitioned
     forward-invariance / velocity-bound boxes, and a conservative coast-core box
@@ -383,7 +410,7 @@ Capabilities below are listed by topic; lab items say so.
     export-contract checks only: they keep renderer data coherent but do not
     prove, certify, or discharge any obligation.
   - Measured certificate diagnostics for the viewer
-    (`engine/verification/measured.py`), all `rigor="measured"`: each exported
+    (`labs/legacy/verification/measured.py`), all `rigor="measured"`: each exported
     controlled trajectory carries time-aligned candidate value (`B(x(t))`) and
     flow-derivative (`dB/dt` from the verification dynamics) `series`, joined
     back to the problem through `certificateSeries`
@@ -408,30 +435,17 @@ Capabilities below are listed by topic; lab items say so.
     feedback law metadata. The backend inspection artifact script includes a
     controlled-discrete Lyapunov fixture so this path is covered outside
     unit-only IR tests.
-  - Stub inspection adapter (`engine/verification/inspection_adapter.py`) that
+  - Stub inspection adapter (`labs/legacy/verification/inspection_adapter.py`) that
     consumes the IR and writes canonical problem JSON, a human-readable
     inspection report, and a machine-readable inspection outcome JSON with
     typed diagnostics. The export script also writes a deterministic inspection
     artifact index for backend-only discovery. It records no proof results.
 
-In-engine decisions are limited to the SMT queries above: a `closed` claim
-means Z3 and/or cvc5 returned `unsat` on every shipped query, a `refuted`
-claim carries an exactly re-validated model. These are solver results on the
-stated queries, not certificates; obligations keep `external-required`.
-The continuous-time lane is the next phase (see `docs/VISION.md`); broad
-validated numerics remain out of scope.
-
-Drone flagship standings (pinned Z3 5.4.1, cvc5 1.4.2, `dt = 1/4` unless
-noted): horizontal and vertical axes safe at all times with an inferred
-invariant (closed by both); `dt` envelope 1/8, 1/4, 3/8 safe, 7/16 open,
-1/2 unsafe (exit between samples on interval 8), 3/4 unsafe (4-step trace);
-the explicit `K` at `dt = 1/8` is sample-inductive but refuted between
-samples; the 3-D geofence closes by composition. Under the exported wind
-model (`|w| <= 1/2`, held per interval) both axes are refuted by 6-step
-traces, and with any `w > 0` no convex invariant exists (a rest state in the
-braking band is pushed outward, and convexity forces the creep to repeat).
-The keep-out lemmas close as exported, but their standoff assumption is not
-preserved and the closed loop reaches the obstacle in 3 steps (refuted).
+In-engine decisions are SMT results only: a `closed` claim means Z3 and/or
+cvc5 returned `unsat` on every stated query, a `refuted` claim carries an
+exactly re-validated, replayed model. They are solver results on the stated
+queries, not kernel-checked proofs; legacy obligations keep
+`external-required`. Broad validated numerics remain out of scope.
 
 ## Registered Viewer Examples
 
@@ -486,17 +500,18 @@ Use focused tests while iterating:
 
 ```sh
 uv run pytest tests/test_controlled_dynamics.py tests/test_discrete_dynamics.py -q
-uv run pytest tests/test_safety_certificates.py tests/test_verification_ir.py -q
+uv run pytest tests/test_verify_fresh_systems.py tests/test_package.py -q
 uv run pytest tests/test_event_detection.py -q
-uv run pytest tests/test_candidate_generation.py tests/test_inspection_adapter.py -q
+uv run pytest tests/test_casestudies.py -q
 uv run pytest tests/test_symplectic_integrators.py -q
 ```
 
 Regenerate data when backend output changes:
 
 ```sh
-make data   # uv run python -m scripts.generate_all_examples
-uv run python -m scripts.generate_verification_problems
+make data          # uv run python -m scripts.generate_all_examples
+make casestudies   # uv run python -m casestudies (verification-result/v1)
+make legacy-data   # uv run python -m labs.legacy.scripts.generate_verification_problems
 uv run python -m labs.scripts.generate_blackhole_demo
 ```
 
@@ -505,7 +520,7 @@ Export verification-problem inspection artifacts (backend-only, ignored under
 `inspection-artifacts.index.json`:
 
 ```sh
-uv run python -m scripts.export_verification_problems
+uv run python -m labs.legacy.scripts.export_verification_problems
 ```
 
 Generated outputs under `data/generated/` and `viewer/public/data/*.json` are
@@ -513,7 +528,7 @@ ignored and should not be committed.
 
 ## Next Work
 
-Verification moves into the engine, centred on Z3 and cvc5 (see
-`docs/VISION.md`). The phases are queued in `task-queue.md`: SMT core,
-sampled-data safety, continuous-time lane, case studies, frontend. The SMT
-core and the sampled-data lane have landed.
+The verification core, its front door and the six case studies have landed
+(see `docs/VISION.md`). Next is the frontend (Phase 5, `task-queue.md`): the
+viewer reads `verification-result/v1`, after which the legacy packaging in
+`labs/legacy/` is no longer on any path.

@@ -5,107 +5,105 @@ viewer. Python is the source of mathematical truth; the TypeScript viewer render
 exported trajectories, symbolic structure, diagnostics, and visual lenses without
 re-deriving physics.
 
-## Current Status
+## The front door
 
-The project is a working v0.1 mechanics workbench with a growing v0.2 layer for
-diagnostics, controlled dynamics, safety metadata, and verification artifacts.
+State a claim about a system, call `verify`, read the standing. Nothing in
+`engine/` knows any particular system:
 
-- Python backend:
-  - Lagrangian and Hamiltonian mechanics.
-  - General first-order dynamical systems.
-  - Controlled first-order systems with admissible boxes and deterministic
-    rollouts, plus their discrete-time analogue
-    `x_{k+1} = F(k, x_k, u_k, d_k)` with Euler discretization of autonomous
-    continuous systems.
-  - Cotangent Hamiltonian flow; ray bundles, parameterized media, and metric
-    geometry helpers (in `labs/dynamics/`).
-  - Diagnostics for invariants, Poincare sections, and finite-time Lyapunov
-    exponents; ray travel time, caustic proximity, and wavefront envelopes in
-    labs.
-  - Safety/certificate candidate metadata: safe and unsafe sublevel sets,
-    candidate Lyapunov/barrier functions, continuous and discrete proof
-    obligations, and measured sampling checks, plus event-based unsafe-set
-    entry detection with integrator-located (not grid-snapped) entry times.
-  - Candidate generation: quadratic Lyapunov candidates from a Hurwitz
-    linearization, sublevel barrier candidates, and measured level
-    suggestions — proposals only, never certification.
-  - SMT core (`engine/smt/`): fail-closed SymPy to SMT-LIB 2 lowering, Z3 and
-    cvc5 runners under deterministic resource limits, exact re-validation of
-    every `sat` model, bounded model checking with exact trace replay, 1- and
-    k-induction, and Z3 Spacer as an untrusted invariant proposer. Claim
-    standing (`refuted` / `closed` / `closed-by-both` / `open`) is computed in
-    Python from the verdicts; a claim is closed only with a validated
-    non-vacuity witness.
-  - Sampled-data safety (`engine/sampled/`, `engine/properties/sampled.py`,
-    `engine/smt/{bmc_between,infer,envelope}.py`): exact zero-order-hold sample
-    maps and in-between flows for plants with polynomial flow, continuous-time
-    safety conditions (between samples included, disturbance quantified),
-    between-samples counterexample search, example-guided invariant inference
-    and a safe-parameter envelope. The drone flagship is decided with them.
-  - Continuous-time lane (`engine/properties/{lyapunov,barrier,conserved}.py`,
-    `engine/stability/`, `engine/smt/recast.py`): Lagrangian/Hamiltonian to
-    first-order bridge with Rayleigh dissipation, exact trig-to-polynomial
-    recast, exact rational Lyapunov equation, regions of attraction by
-    level bisection (compared against a measured simulation estimate),
-    LaSalle and barrier forms, conserved quantities, and counterexample-guided
-    Lyapunov synthesis. Worked: controlled spring, damped pendulum, reversed
-    Van der Pol, Lorenz (`scripts/continuous_smt.py`).
-  - Backend-agnostic verification-problem IR v4 encoding continuous and
-    discrete dynamics, control/disturbance channels, explicit assumptions,
-    candidate certificates, and obligations for external inspection/discharge,
-    plus a stub inspection adapter that writes canonical problem JSON and a
-    human-readable report. Viewer-facing verification exports are
-    self-contained: each problem carries measured `regionGeometry` scalar-field
-    grids and boundary polylines for safe/unsafe/initial/domain sets, a
-    controlled trajectory, time-aligned candidate-certificate series, and
-    sampled `proofStatuses`. All of it is measured evidence: the engine does
-    not certify or prove safety.
-- Viewer:
-  - Three-domain Vite/TypeScript workbench — Systems, Verification, and the
-    Fourier Learning Lab — with playback controls, structure panels, invariant
-    lanes, diagnostics, 2D canvas lenses, and Three.js scenes.
-  - A Fourier Learning Lab at `#fourier`, driven by a deterministic Python
-    export bundle. Four animations connect coefficients and series, convolution
-    and good kernels, transforms and decrease, and mean-square projection in
-    Hilbert space.
-  - A read-only verification inspector for the exported IR, with a measured
-    proof-status surface, and Systems↔Verification cross-link navigation.
-  - Safety surfaces for the linked pendulum pair: a phase-plane safe/unsafe-set
-    overlay and candidate-certificate diagnostics lanes, all honestly labeled by
-    rigor and never recomputing physics in TypeScript.
-  - A full-stage Poincaré-section lens, a wavefront/ray-bundle lens, and
-    fit-to-system camera reset for renderer-hint-backed scenes.
+```python
+import sympy as sp
+from engine.dynamics import FirstOrderSystem
+from engine.verify import GlobalStability, verify
+
+x, y = sp.symbols("x y", real=True)
+sink = FirstOrderSystem((x, y), (-x + y, -x - y))                  # a system
+claim = GlobalStability("sink", sink, x**2 + y**2, {x: 0, y: 0})   # a claim
+result = verify(claim)                                              # Z3 and cvc5
+print(result.standing, result.vacuity)        # closed-by-both non-vacuous
+for query in result.decided.queries:
+    print(query.id, query.logic, query.meaning)
+```
+
+Claims (`engine/verify.py`): `BoundedSafety` and `Invariance` of a discrete
+map; `SampledSafety` of a sampled loop, between samples included (invariant
+given, or inferred, else a replayed counterexample trace), `Envelope` over one
+rational parameter and `Composition` of decoupled groups;
+`RegionOfAttraction` (strict or LaSalle form, level given or bisected),
+`GlobalStability`, `Barrier` (strict or exponential form) and `Conserved` for
+polynomial vector fields. A `Result` carries the statement, the reduction and
+its side conditions, the standing (`refuted` / `closed` / `closed-by-both` /
+`open`) and vacuity computed from the verdicts, every query and verdict, any
+counterexample, and the evidence. `closed` means the named solver(s) returned
+`unsat` on the stated queries; it is not a kernel-checked proof.
+
+`engine/package.py` writes one `result.json` plus its `smt/*.smt2` files per
+study (`verification-result/v1`, `docs/verification-result.md`); its reader
+re-checks every file hash and recomputes every standing.
+
+## Case studies
+
+Every example is an equal, small, declarative file under `casestudies/`:
+
+| Study | Claims (standing) |
+|---|---|
+| `double_integrator` | inferred invariant at `dt = 1/4` (closed by both); `dt` envelope (1/8, 1/4, 3/8 safe; 1/2, 3/4 unsafe); an explicit set inductive at the samples of `dt = 1/8` (closed by both) but refuted between them |
+| `drone` | vertical axis (closed by both); 3-D geofence by composition (closed by both); wind `\|w\| <= 1/2` on either axis and the obstacle keep-out (refuted, replayed traces) |
+| `controlled_spring` | global asymptotic stability (closed by both) |
+| `damped_pendulum` | from its Lagrangian: LaSalle region of attraction `V <= 511/256` (closed by both); the separatrix level `2` (refuted); undamped energy conserved |
+| `van_der_pol` | region of attraction `V <= 589/256` (closed by both); `V <= 3` (refuted); synthesis opt-in (`--synthesis`) |
+| `lorenz` | absorbing ellipsoid, smallest certified level `4281875/128` (closed by both) |
+
+```sh
+uv run python -m casestudies --list
+uv run python -m casestudies drone --out /tmp/results   # default: data/generated/casestudies/
+make casestudies
+```
+
+## Engine
+
+- `engine/mechanics/` - Lagrangian/Hamiltonian mechanics, symmetries,
+  constraints, coordinates, Poisson/symplectic utilities, and the bridge to
+  first-order systems (with Rayleigh dissipation).
+- `engine/dynamics/` - first-order, controlled, discrete, cotangent, Kepler
+  orbit, diagnostics, and safety-candidate tools.
+- `engine/smt/` - fail-closed SymPy to SMT-LIB 2 lowering, Z3 and cvc5 under
+  deterministic resource limits, exact re-validation of every `sat` model,
+  standing and vacuity, bounded search (at samples and between samples) with
+  exact trace replay, induction, Spacer as an untrusted proposer, invariant
+  inference, envelope probes, exact trig recast, package records.
+- `engine/sampled/` - exact zero-order-hold maps and in-between flows,
+  sampled loops, structural decoupling.
+- `engine/properties/` - claim to conditions: sampled safety, Lyapunov,
+  barrier, conserved quantity.
+- `engine/stability/` - exact rational Lyapunov equation, energy candidates,
+  level bisection (with a measured comparison), Lyapunov synthesis.
+- `engine/verify.py`, `engine/package.py`, `engine/figures.py` - the front
+  door, the compact package, figure data for the viewer.
+- `engine/numerics/`, `engine/export/` - integration and exact intervals;
+  trajectory, manifest and render-hint JSON for the gallery.
 
 ## Repository Layout
 
-Core (the verification path):
-
-- `engine/mechanics/` - Lagrangian/Hamiltonian mechanics, symmetries,
-  constraints, coordinates, Poisson/symplectic utilities.
-- `engine/dynamics/` - first-order, controlled, discrete, cotangent, Kepler
-  orbit, diagnostics, and safety-candidate tools.
-- `engine/verification/` - versioned verification-problem IR and adapters.
-- `engine/numerics/` - fixed-step RK4, adaptive, symplectic, event-located
-  integration, and exact-rational intervals.
-- `engine/export/` - trajectory, manifest, render-hint and verification
-  package JSON contracts.
+- `engine/` - general code only (a test fails if it names a case study or a
+  system).
+- `casestudies/` - the six case studies and the CLI; may import `engine` and
+  `systems`, never `labs`.
 - `systems/` - pure symbolic definitions of the core systems.
-- `scripts/` - core registry (`example_specs.py`), combined gallery registry
-  (`registry.py`), generators, and the `generate_all_examples` entry point.
-- `tests/` - core backend tests, including the import-direction test.
-
-Labs (kept, outside the core path; may import `engine`, never the reverse):
-
-- `labs/relativity/`, `labs/electrodynamics/`, `labs/fields/`,
-  `labs/fieldtheory/`, `labs/analysis/` (Fourier), `labs/dynamics/` (media,
-  metric geometry, ray bundles, Schwarzschild orbits), `labs/export/`,
-  `labs/verification/` (relativity/EM obligation adapters).
-- `labs/systems/`, `labs/scripts/`, `labs/tests/` - lab systems, generators
-  (including the black-hole demo and Fourier Lab) and tests.
-- `labs/stardrift/` - standalone `stardrift.html` page.
-
-Viewer: `viewer/` (Vite/TypeScript/Three.js/KaTeX); lab-only views live under
-`viewer/src/labs/`.
+- `scripts/` - gallery registry (`example_specs.py`, `registry.py`),
+  generators, and the `generate_all_examples` entry point.
+- `tests/` - core backend tests, including import-direction and engine-names
+  tests.
+- `labs/` - kept, outside the core path; may import `engine`, never the
+  reverse: relativity, electrodynamics, fields, field theory, Fourier
+  analysis, media/metric/ray optics, Schwarzschild orbits, their systems,
+  generators and tests, `labs/stardrift/`.
+- `labs/legacy/` - the verification-problem v3/v4 IR, its package writer,
+  stub adapters, reachability hand-off and exporters
+  (`python -m labs.legacy.scripts.generate_verification_problems`, `make
+  legacy-data`), which the current viewer still reads until it switches to
+  `verification-result/v1`.
+- `viewer/` - Vite/TypeScript/Three.js/KaTeX; lab-only views under
+  `viewer/src/labs/`.
 
 ## Examples
 
@@ -114,7 +112,7 @@ The gallery lists 31 systems.
 Core: simple pendulum, geodesic on a sphere, electron in a magnetic field,
 uniform gravitational field, ideal spring (stiffness variants), coupled
 oscillators, Kepler problem, bead on a rotating hoop, double pendulum
-(variants), geofenced drone, N-body gravity (figure-eight and Sun-plus-planets
+(variants), point-mass drone, N-body gravity (figure-eight and Sun-plus-planets
 variants), free asymmetric top, heavy symmetric top, Lorenz attractor (rho
 variants), Hénon-Heiles, vibrating string, membrane modes, dispersive wave
 packet, relativistic particle in a potential.
@@ -152,9 +150,10 @@ runtime deps include `z3-solver` and `cvc5`). The `Makefile` is the command
 surface:
 
 ```sh
-make test       # uv run pytest -q   (tests/ and labs/tests/, 1139 tests)
+make test       # uv run pytest -q   (tests/, labs/tests/, labs/legacy/tests/)
 make test-core  # uv run pytest -q tests
 make data       # uv run python -m scripts.generate_all_examples
+make casestudies  # uv run python -m casestudies
 make viewer     # cd viewer && npm run build
 make check      # test, then viewer
 ```
@@ -180,12 +179,8 @@ CI (`.github/workflows/ci.yml`) runs the Python tests and the viewer build.
 
 ## Direction
 
-Verification is moving into the engine, centred on Z3 and cvc5: claims are
-limited to what an SMT query can close or refute, with no proof assistants.
-The drone horizontal axis is the first problem decided in-engine: its exported
-lemmas close alone but are refuted as a composed argument, a re-checked
-invariant closes sample-time safety at `dt = 1/4`, and `dt = 3/4` has a
-replayed counterexample trace. A `closed` standing means the named solver(s)
-returned `unsat` on the shipped queries; it is not a kernel-checked proof.
-Obligations keep their `external-required` label, and simulation is never
-presented as proof. See `docs/VISION.md` and `task-queue.md`.
+Verification lives in the engine, centred on Z3 and cvc5: claims are limited
+to what an SMT query can close or refute, with no proof assistants. The
+framework is small and general; each case study is one test case of it. Next
+is the viewer (Phase 5), which will read `verification-result/v1`. Simulation
+is never presented as proof. See `docs/VISION.md` and `task-queue.md`.
