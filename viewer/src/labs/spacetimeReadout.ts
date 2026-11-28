@@ -1,6 +1,6 @@
-import { invariantResiduals, type Trajectory } from "./data/trajectory";
-import type { Sample } from "./playback";
-import { clamp } from "./util";
+import { invariantResiduals, type Trajectory } from "../data/trajectory";
+import type { Sample } from "../playback";
+import { clamp } from "../util";
 
 type NumberSeries = readonly number[];
 

@@ -1,13 +1,13 @@
-import { theme } from "./design/theme";
+import { theme } from "../design/theme";
 import {
   rendererHints,
   wavefrontField,
   type Trajectory,
   type WavefrontSnapshot,
-} from "./data/trajectory";
-import { magma, scalarScale, type ScalarScale } from "./design/colormaps";
-import type { Sample } from "./playback";
-import { clamp } from "./util";
+} from "../data/trajectory";
+import { magma, scalarScale, type ScalarScale } from "../design/colormaps";
+import type { Sample } from "../playback";
+import { clamp } from "../util";
 
 type Point = {
   x: number;

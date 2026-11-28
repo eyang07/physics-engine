@@ -5,12 +5,12 @@
  * surface. The viewer projects sampled frames only; it does not solve or step a
  * PDE. The conservation residual is handled by the companion readout module.
  */
-import type { ScalarFieldSeries } from "./data/trajectory";
-import { scalarScale, viridis } from "./design/colormaps";
-import { theme } from "./design/theme";
-import { drawStageBackground } from "./pendulumCanvas";
-import type { Sample } from "./playback";
-import { clamp } from "./util";
+import type { ScalarFieldSeries } from "../data/trajectory";
+import { scalarScale, viridis } from "../design/colormaps";
+import { theme } from "../design/theme";
+import { drawStageBackground } from "../pendulumCanvas";
+import type { Sample } from "../playback";
+import { clamp } from "../util";
 
 type Point = { x: number; y: number };
 

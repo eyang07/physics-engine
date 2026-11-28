@@ -9,7 +9,7 @@
  * curves and numbers are backend-exported; the "added harmonic" is the
  * difference of two exported partial sums.
  */
-import { theme } from "../../design/theme";
+import { theme } from "../../../design/theme";
 import type { SeriesData, SeriesExample } from "../data";
 import {
   type Area,

@@ -9,7 +9,7 @@
  * lobes fill rose below zero so the comparison kernel reads honestly.
  * Every frame (kernel, product, value, output) is backend-exported.
  */
-import { theme } from "../../design/theme";
+import { theme } from "../../../design/theme";
 import type { ConvolutionData, KernelVariant } from "../data";
 import {
   type Area,

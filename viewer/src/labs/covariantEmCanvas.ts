@@ -6,12 +6,12 @@
  * trajectory points, renderer bounds, and field vectors; it does not integrate
  * the Lorentz force or derive fields from potentials.
  */
-import type { Trajectory, Vector3Tuple } from "./data/trajectory";
-import { theme } from "./design/theme";
-import { drawStageBackground } from "./pendulumCanvas";
-import type { Sample } from "./playback";
-import { clamp } from "./util";
-import { drawVectorGlyph } from "./vectorFieldCanvas";
+import type { Trajectory, Vector3Tuple } from "../data/trajectory";
+import { theme } from "../design/theme";
+import { drawStageBackground } from "../pendulumCanvas";
+import type { Sample } from "../playback";
+import { clamp } from "../util";
+import { drawVectorGlyph } from "../vectorFieldCanvas";
 
 type Vec4 = [number, number, number, number];
 type Vec2 = [number, number];

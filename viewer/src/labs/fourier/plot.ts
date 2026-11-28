@@ -6,7 +6,7 @@
  * naked on top of a curve. Every value drawn through these helpers comes
  * from backend-exported samples — nothing mathematical is computed here.
  */
-import { theme } from "../design/theme";
+import { theme } from "../../design/theme";
 
 export type Area = { x: number; y: number; width: number; height: number };
 export type Range = readonly [number, number];

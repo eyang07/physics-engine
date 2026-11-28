@@ -10,7 +10,7 @@
  * moderate-decrease and Schwartz decay classes through their exported
  * weighted suprema, presented as bounds on decay — not as an L2 statement.
  */
-import { theme } from "../../design/theme";
+import { theme } from "../../../design/theme";
 import type { HilbertData } from "../data";
 import {
   type Area,

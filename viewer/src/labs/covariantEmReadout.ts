@@ -1,4 +1,4 @@
-import { invariantResiduals, type InvariantResidual, type Trajectory } from "./data/trajectory";
+import { invariantResiduals, type InvariantResidual, type Trajectory } from "../data/trajectory";
 
 type InvariantKey = "mass_shell" | "faraday_scalar" | "electric_magnetic";
 

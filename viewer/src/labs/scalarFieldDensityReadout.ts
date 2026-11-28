@@ -1,4 +1,4 @@
-import type { Trajectory } from "./data/trajectory";
+import type { Trajectory } from "../data/trajectory";
 
 export type ScalarFieldDensityReadoutSnapshot = {
   measuredLabel: string;

@@ -21,20 +21,20 @@ import {
 import { drawPhaseScene, drawPotentialContourScene, drawPotentialScene } from "./phasePotentialCanvas";
 import { StructurePanel } from "./structurePanel";
 import { DiagnosticsPanel } from "./diagnosticsPanel";
-import { drawWavefrontScene } from "./wavefrontCanvas";
-import { drawCovariantEmScene } from "./covariantEmCanvas";
-import { createCovariantEmReadout, covariantEmReadoutSnapshot } from "./covariantEmReadout";
-import { drawSpacetimeScene, drawTwinParadoxScene } from "./spacetimeCanvas";
-import { createSpacetimeReadout, spacetimeReadoutSnapshot } from "./spacetimeReadout";
-import { createTwinReadout, twinReadoutSnapshot } from "./twinReadout";
+import { drawWavefrontScene } from "./labs/wavefrontCanvas";
+import { drawCovariantEmScene } from "./labs/covariantEmCanvas";
+import { createCovariantEmReadout, covariantEmReadoutSnapshot } from "./labs/covariantEmReadout";
+import { drawSpacetimeScene, drawTwinParadoxScene } from "./labs/spacetimeCanvas";
+import { createSpacetimeReadout, spacetimeReadoutSnapshot } from "./labs/spacetimeReadout";
+import { createTwinReadout, twinReadoutSnapshot } from "./labs/twinReadout";
 import { drawPoincareSectionScene } from "./poincareSectionCanvas";
 import { drawNormalModeScene } from "./normalModeCanvas";
 import { drawScalarFieldScene, fieldPlotArea } from "./scalarFieldCanvas";
-import { drawScalarFieldDensityScene } from "./scalarFieldDensityCanvas";
+import { drawScalarFieldDensityScene } from "./labs/scalarFieldDensityCanvas";
 import {
   createScalarFieldDensityReadout,
   scalarFieldDensityReadoutSnapshot,
-} from "./scalarFieldDensityReadout";
+} from "./labs/scalarFieldDensityReadout";
 import { drawVectorFieldOverlay, robustMagnitudeMax } from "./vectorFieldCanvas";
 import { drawWaveScene } from "./waveCanvas";
 import { resolveRendererSurface } from "./rendererRegistry";
@@ -701,7 +701,7 @@ function setDomain(domain: Domain) {
       unmountVerification();
       unmountVerification = null;
     }
-    void import("./fourier/mount").then(({ mountFourierApp, unmountFourierApp }) => {
+    void import("./labs/fourier/mount").then(({ mountFourierApp, unmountFourierApp }) => {
       if (activeDomain === "fourier") {
         mountFourierApp(fourierDomain);
         unmountFourier = unmountFourierApp;
