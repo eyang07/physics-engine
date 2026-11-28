@@ -29,3 +29,15 @@ def test_engine_never_imports_labs() -> None:
         if module == "labs" or module.startswith("labs.")
     ]
     assert offenders == []
+
+
+def test_core_systems_never_import_labs() -> None:
+    system_files = sorted((REPO_ROOT / "systems").rglob("*.py"))
+    assert system_files, "expected core system sources to scan"
+    offenders = [
+        f"{path.relative_to(REPO_ROOT)} imports {module}"
+        for path in system_files
+        for module in sorted(_imported_modules(path))
+        if module == "labs" or module.startswith("labs.")
+    ]
+    assert offenders == []
