@@ -17,9 +17,19 @@ export class Hud {
   private readonly warning = document.getElementById("bhWarning")!;
   private readonly help = document.getElementById("bhHelp")!;
   private readonly signalLost = document.getElementById("bhSignalLost")!;
+  private readonly signalTitle = document.getElementById("bhSignalLostTitle")!;
+  private readonly signalDetail = document.getElementById("bhSignalLostDetail")!;
+  private readonly fuelFill = document.getElementById("bhFuelFill")!;
+  private readonly hullFill = document.getElementById("bhHullFill")!;
+  private readonly scoreEl = document.getElementById("bhScore")!;
+  private readonly creditsEl = document.getElementById("bhCredits")!;
+  private readonly dockPrompt = document.getElementById("bhDockPrompt")!;
   private lastUpdate = 0;
   private titleDismissed = false;
   private radiusUnit = "rs";
+  private lastScore = -1;
+  private lastCredits = -1;
+  private lastDockText: string | null = null;
 
   /** Regime chrome: mode chip, title eyebrow, radius unit, ω readout. */
   setRegime(
@@ -48,8 +58,21 @@ export class Hud {
     this.help.hidden = !this.help.hidden;
   }
 
-  setSignalLost(lost: boolean): void {
+  /** Docking guidance / docked banner near the bottom center; null hides. */
+  setDockPrompt(text: string | null): void {
+    if (text === this.lastDockText) return;
+    this.lastDockText = text;
+    this.dockPrompt.hidden = text === null;
+    if (text !== null) this.dockPrompt.textContent = text;
+  }
+
+  /** Fail-state overlay; capture and hull breach share it with own copy. */
+  setSignalLost(lost: boolean, title = "SIGNAL LOST", detail?: string): void {
     this.signalLost.hidden = !lost;
+    if (lost) {
+      this.signalTitle.textContent = title;
+      if (detail !== undefined) this.signalDetail.textContent = detail;
+    }
   }
 
   update(
@@ -60,7 +83,25 @@ export class Hud {
     danger: number,
     captured: boolean,
     dragRate: number | null = null,
+    fuelFraction = 1,
+    hullFraction = 1,
+    score = 0,
+    credits = 0,
   ): void {
+    // Bars and score answer immediately; numeric readouts stay throttled.
+    this.fuelFill.style.width = `${(fuelFraction * 100).toFixed(1)}%`;
+    this.fuelFill.classList.toggle("bh-bar-low", fuelFraction < 0.25);
+    this.hullFill.style.width = `${(hullFraction * 100).toFixed(1)}%`;
+    this.hullFill.classList.toggle("bh-bar-low", hullFraction < 0.35);
+    if (score !== this.lastScore) {
+      this.lastScore = score;
+      this.scoreEl.textContent = `SCORE ${score}`;
+    }
+    if (credits !== this.lastCredits) {
+      this.lastCredits = credits;
+      this.creditsEl.textContent = `CR ${credits}`;
+    }
+
     if (time - this.lastUpdate < 0.16) return;
     this.lastUpdate = time;
 

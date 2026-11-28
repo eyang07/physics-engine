@@ -12,10 +12,37 @@
       <div id="bhTitleCard" class="bh-title-card">
         <p class="bh-title-eyebrow" id="bhEyebrow">physics-engine · schwarzschild exterior</p>
         <h1 class="bh-title">EVENT HORIZON</h1>
-        <p class="bh-title-sub">a cinematic exploration</p>
+        <p class="bh-title-sub">out of haven station · a cozy dock on a difficult orbit</p>
       </div>
 
       <div id="bhMode" class="bh-mode">SPIN · a = 0.90 M</div>
+      <div id="bhScore" class="bh-score">SCORE 0</div>
+      <div id="bhCredits" class="bh-credits">CR 0</div>
+      <div id="bhTrial" class="bh-trial" hidden></div>
+
+      <div id="bhMission" class="bh-mission">
+        <p id="bhMissionIndex" class="bh-mission-index">MISSION</p>
+        <p id="bhMissionTitle" class="bh-mission-title">—</p>
+        <p class="bh-mission-objective">
+          <span id="bhMissionObjective">—</span>
+          <span id="bhMissionProgress" class="bh-mission-progress"></span>
+        </p>
+      </div>
+
+      <div id="bhBars" class="bh-bars">
+        <div class="bh-bar-row">
+          <span class="bh-bar-label">prop</span>
+          <div class="bh-bar-track"><div id="bhFuelFill" class="bh-bar-fill bh-bar-fuel"></div></div>
+        </div>
+        <div class="bh-bar-row">
+          <span class="bh-bar-label">hull</span>
+          <div class="bh-bar-track"><div id="bhHullFill" class="bh-bar-fill bh-bar-hull"></div></div>
+        </div>
+      </div>
+
+      <div id="bhRadarWrap" class="bh-radar">
+        <canvas id="bhRadar" class="bh-radar-canvas"></canvas>
+      </div>
 
       <div class="bh-readouts" id="bhReadouts">
         <div class="bh-readout"><span class="bh-readout-label">radius</span><span id="bhRadius" class="bh-readout-value">—</span></div>
@@ -25,6 +52,21 @@
       </div>
 
       <div id="bhWarning" class="bh-warning" hidden>PROXIMITY WARNING</div>
+      <div id="bhDockPrompt" class="bh-dock-prompt" hidden></div>
+
+      <div id="bhUpgrades" class="bh-upgrades" hidden>
+        <p class="bh-upgrades-title">OKONKWO'S OUTFITTERS · HAVEN STATION</p>
+        <p id="bhUpgradeCredits" class="bh-upgrades-credits">CR 0</p>
+        <div id="bhUpgradeList" class="bh-upgrades-list"></div>
+        <p class="bh-upgrades-note">U closes · don't lean on the glass · burn any thruster to undock</p>
+      </div>
+
+      <div id="bhDialogue" class="bh-dialogue" hidden>
+        <p class="bh-dlg-head"><span id="bhDlgName" class="bh-dlg-name">KIP</span><span id="bhDlgTitle" class="bh-dlg-title">DOCKMASTER DRONE</span></p>
+        <p id="bhDlgText" class="bh-dlg-text"></p>
+        <div id="bhDlgChips" class="bh-dlg-chips"></div>
+        <p class="bh-dlg-note">X closes</p>
+      </div>
 
       <div id="bhSurvey" class="bh-survey">SURVEY 0/9</div>
       <div id="bhToast" class="bh-toast" hidden></div>
@@ -34,29 +76,62 @@
         <span id="bhMarkerDist" class="bh-marker-dist"></span>
       </div>
 
-      <div class="bh-hint" id="bhHint">drift · <b>F</b> scan · <b>H</b> help</div>
+      <div class="bh-hint" id="bhHint"><b>X</b> hail · <b>F</b> scan · <b>M</b> sound · <b>H</b> help</div>
 
       <div id="bhHelp" class="bh-help" hidden>
-        <p class="bh-help-title">PROBE CONTROLS</p>
+        <p class="bh-help-title">PILOT'S HANDBOOK</p>
         <dl>
           <dt>W / S</dt><dd>thrust forward / back</dd>
           <dt>A / D</dt><dd>thrust left / right</dd>
           <dt>Q / E</dt><dd>thrust down / up</dd>
-          <dt>Space</dt><dd>retro-brake</dd>
+          <dt>Space</dt><dd>retro-brake (near Haven: match the station)</dd>
+          <dt>X</dt><dd>hail KIP or Capt. Okonkwo</dd>
+          <dt>U</dt><dd>Okonkwo's Outfitters (while docked)</dd>
           <dt>F</dt><dd>resonance scan</dd>
+          <dt>J</dt><dd>gate trial start / abort</dd>
           <dt>G</dt><dd>regime: SPIN (Kerr) / Schwarzschild</dd>
           <dt>drag / wheel</dt><dd>orbit camera / zoom</dd>
           <dt>C</dt><dd>camera: chase / observatory</dd>
           <dt>P</dt><dd>predicted path</dd>
           <dt>T</dt><dd>survey marker on / off</dd>
-          <dt>R</dt><dd>reset probe</dd>
+          <dt>N</dt><dd>orbital radar on / off</dd>
+          <dt>M</dt><dd>sound on / off</dd>
+          <dt>R</dt><dd>return to Haven dock · <b>Shift+R</b> wipe archive</dd>
           <dt>H</dt><dd>close help</dd>
         </dl>
         <p class="bh-help-note">
+          Home port: you wake docked at HAVEN STATION, a ring habitat on a
+          calm orbit with the black hole hanging in the sky. Press <b>X</b> to
+          hail the locals — KIP, the overworked dockmaster drone buzzing the
+          cradle, and Capt. Okonkwo, the retired freighter captain behind the
+          outfitters counter. Talking is part of the game; they'll point you
+          at the work. Any burn releases the clamps and you're flying.
+        </p>
+        <p class="bh-help-note">
           Survey: drift close to a marked phenomenon and press <b>F</b> to
           resonance-scan it (or simply hold position). Each lock rings
-          spacetime and traces the exact reference orbit; progress lives in
-          the archive chip, top right.
+          spacetime, traces the exact reference orbit, and pays credits;
+          progress lives in the archive chip, top right, and the mission
+          board, top left.
+        </p>
+        <p class="bh-help-note">
+          Flight: burns spend propellant (the wings trickle-charge while you
+          coast far from the hole) and tidal stress near the horizon chews the
+          hull — lose it all and the probe breaks up, and you wake back at the
+          Haven dock. Coming home: point at the station, coast in, and hold
+          <b>Space</b> nearby — the assist matches your orbit to Haven's and
+          the umbilicals latch, refitting the probe.
+        </p>
+        <p class="bh-help-note">
+          Credits: every point scored banks a credit, and credits spend at
+          Okonkwo's Outfitters (<b>U</b> while docked — thrusters, tank,
+          plating, scanner; three marks each). Watch for disk flares: a klaxon
+          and a swelling glow on the disk's inner edge mean a plasma bolus is
+          coming — it shreds hull on contact but pays the best
+          transient-science bounty if you scan it in flight. Press <b>J</b>
+          to race the gate trial; medals pay credits and your best time is
+          kept. Propellant, hull, credits, and the residents of Haven are game
+          fiction on top of the labeled probe model, not physics.
         </p>
         <p class="bh-help-note">
           Rosette orbits, the bent light pulse, and every reference radius are
@@ -71,7 +146,7 @@
       </div>
 
       <div id="bhSignalLost" class="bh-signal-lost" hidden>
-        <h2>SIGNAL LOST</h2>
+        <h2 id="bhSignalLostTitle">SIGNAL LOST</h2>
         <p id="bhSignalLostDetail">telemetry terminated · r ≤ r<sub>s</sub></p>
       </div>
     </div>

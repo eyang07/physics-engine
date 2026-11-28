@@ -5,13 +5,22 @@
  */
 
 export interface InputCallbacks {
-  onReset: () => void;
+  /** `hard` (Shift+R) wipes the saved archive, not just the probe state. */
+  onReset: (hard: boolean) => void;
   onToggleHelp: () => void;
   onCycleCamera: () => void;
   onTogglePrediction: () => void;
   onToggleMarkers: () => void;
   onResonanceScan: () => void;
   onToggleSpin: () => void;
+  onToggleMute: () => void;
+  onToggleRadar: () => void;
+  /** U — the Upgrade Bay panel (only honored while docked). */
+  onToggleUpgrades: () => void;
+  /** J — start (or abort) the gate trial. */
+  onToggleTrial: () => void;
+  /** X — hail the nearest station NPC (or close an open dialogue). */
+  onHail: () => void;
   onAnyInput: () => void;
 }
 
@@ -45,7 +54,7 @@ export class InputState {
       }
       switch (event.code) {
         case "KeyR":
-          this.callbacks.onReset();
+          this.callbacks.onReset(event.shiftKey);
           break;
         case "KeyH":
           this.callbacks.onToggleHelp();
@@ -64,6 +73,21 @@ export class InputState {
           break;
         case "KeyG":
           this.callbacks.onToggleSpin();
+          break;
+        case "KeyM":
+          this.callbacks.onToggleMute();
+          break;
+        case "KeyN":
+          this.callbacks.onToggleRadar();
+          break;
+        case "KeyU":
+          this.callbacks.onToggleUpgrades();
+          break;
+        case "KeyJ":
+          this.callbacks.onToggleTrial();
+          break;
+        case "KeyX":
+          this.callbacks.onHail();
           break;
       }
     });

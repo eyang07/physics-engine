@@ -27,15 +27,26 @@ export interface SurveyTarget {
   /** Reference radius traced by the resonance glyph on a successful scan. */
   glyphRadius?: number;
   glyphColor?: number;
+  /** Score awarded on scan (survey points are game fiction, not physics). */
+  score?: number;
 }
 
 export interface SurveyHooks {
   onScan?: (target: SurveyTarget, anchor: THREE.Vector3) => void;
 }
 
+export interface SurveyOptions {
+  /** Target ids already scanned in a previous session (restored quietly). */
+  restoredIds?: readonly string[];
+}
+
 const MARKER_MARGIN = 0.08; // fraction of the viewport kept clear at edges
 
 export class Survey {
+  /** Scanner-upgrade multipliers: widen lock range, shorten dwell. */
+  rangeScale = 1;
+  dwellScale = 1;
+
   private readonly targets: SurveyTarget[];
   private readonly scanned = new Set<string>();
   private readonly progress = new Map<string, number>();
@@ -48,15 +59,45 @@ export class Survey {
 
   private markersOn = true;
   private toastTimer = 0;
+  private readonly pending: { text: string; seconds: number }[] = [];
   private readonly anchorScratch = new THREE.Vector3();
   private readonly projectScratch = new THREE.Vector3();
 
   constructor(
     targets: SurveyTarget[],
     private readonly hooks: SurveyHooks = {},
+    options: SurveyOptions = {},
   ) {
     this.targets = targets;
+    if (options.restoredIds) {
+      const known = new Set(targets.map((target) => target.id));
+      for (const id of options.restoredIds) {
+        if (known.has(id)) this.scanned.add(id);
+      }
+    }
     this.refreshChip();
+  }
+
+  scannedCount(): number {
+    return this.scanned.size;
+  }
+
+  isScanned(id: string): boolean {
+    return this.scanned.has(id);
+  }
+
+  /**
+   * Raise the shared toast for non-survey events (missions, mode toggles).
+   * If a toast is already up (e.g. the scan that just completed a mission),
+   * the announcement queues behind it instead of stomping it.
+   */
+  announce(text: string, seconds = 5): void {
+    if (this.toastTimer > 0.8) this.pending.push({ text, seconds });
+    else this.showToast(text, seconds);
+  }
+
+  totalCount(): number {
+    return this.targets.length;
   }
 
   /**
@@ -73,7 +114,7 @@ export class Survey {
       if (this.scanned.has(target.id)) continue;
       target.anchor(this.anchorScratch);
       const distance = probePos.distanceTo(this.anchorScratch);
-      if (distance <= target.range && distance >= (target.minRange ?? 0)) {
+      if (distance <= target.range * this.rangeScale && distance >= (target.minRange ?? 0)) {
         if (distance < bestDistance) {
           bestDistance = distance;
           best = target;
@@ -97,6 +138,9 @@ export class Survey {
     if (this.toastTimer > 0) {
       this.toastTimer -= dt;
       if (this.toastTimer <= 0) this.toast.hidden = true;
+    } else if (this.pending.length > 0) {
+      const next = this.pending.shift()!;
+      this.showToast(next.text, next.seconds);
     }
 
     // Nearest unscanned target (by distance beyond scan range) drives both
@@ -110,7 +154,8 @@ export class Survey {
       target.anchor(this.anchorScratch);
       const distance = probePos.distanceTo(this.anchorScratch);
       const floor = target.minRange ?? 0;
-      const gap = Math.max(0, distance - target.range) + Math.max(0, floor - distance);
+      const range = target.range * this.rangeScale;
+      const gap = Math.max(0, distance - range) + Math.max(0, floor - distance);
       if (gap < nearestGap) {
         nearestGap = gap;
         nearest = target;
@@ -118,8 +163,8 @@ export class Survey {
         nearestAnchor.copy(this.anchorScratch);
       }
       // Dwell accumulates for every in-range target, not just the nearest.
-      if (active && distance <= target.range && distance >= floor) {
-        const dwell = target.dwell ?? 1.1;
+      if (active && distance <= range && distance >= floor) {
+        const dwell = (target.dwell ?? 1.1) * this.dwellScale;
         const value = (this.progress.get(target.id) ?? 0) + dt / dwell;
         if (value >= 1) this.scan(target);
         else this.progress.set(target.id, value);

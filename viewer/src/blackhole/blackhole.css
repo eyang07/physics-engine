@@ -194,6 +194,167 @@
   border-color: rgba(120, 220, 170, 0.35);
 }
 
+/* Score chip: third in the top-right stack. */
+.bh-score {
+  position: absolute;
+  right: 1.6rem;
+  top: 6.55rem;
+  font-size: 0.58rem;
+  letter-spacing: 0.3em;
+  padding: 0.42rem 0.6rem 0.42rem 0.9rem;
+  color: rgba(240, 214, 150, 0.85);
+  border: 1px solid rgba(240, 200, 120, 0.2);
+  border-radius: 2px;
+  background: rgba(14, 10, 4, 0.42);
+  backdrop-filter: blur(6px);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity 1.8s ease;
+}
+
+.bh-hud.bh-live .bh-score {
+  opacity: 1;
+}
+
+/* ---- mission panel (top left) ---- */
+
+.bh-mission {
+  position: absolute;
+  left: 1.6rem;
+  top: 1.5rem;
+  max-width: 21rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid rgba(146, 176, 220, 0.16);
+  border-radius: 3px;
+  background: rgba(4, 8, 16, 0.42);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 1.8s ease;
+}
+
+.bh-hud.bh-live .bh-mission {
+  opacity: 1;
+}
+
+.bh-mission-index {
+  margin: 0;
+  font-size: 0.54rem;
+  letter-spacing: 0.34em;
+  color: rgba(140, 168, 208, 0.62);
+}
+
+.bh-mission-title {
+  margin: 0.34rem 0 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.28em;
+  color: rgba(226, 236, 250, 0.94);
+}
+
+.bh-mission-objective {
+  margin: 0.42rem 0 0;
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+  color: rgba(160, 186, 222, 0.72);
+}
+
+.bh-mission-progress {
+  margin-left: 0.5rem;
+  color: #a9e8c9;
+  font-variant-numeric: tabular-nums;
+}
+
+.bh-mission-done .bh-mission-title {
+  color: #a9e8c9;
+}
+
+/* ---- propellant / hull bars (above the readouts) ---- */
+
+.bh-bars {
+  position: absolute;
+  left: 1.6rem;
+  bottom: 5.9rem;
+  width: 13rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgba(146, 176, 220, 0.16);
+  border-radius: 3px;
+  background: rgba(4, 8, 16, 0.42);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 1.8s ease;
+}
+
+.bh-hud.bh-live .bh-bars {
+  opacity: 1;
+}
+
+.bh-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.bh-bar-label {
+  width: 2.5rem;
+  font-size: 0.52rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(140, 168, 208, 0.62);
+}
+
+.bh-bar-track {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(146, 176, 220, 0.14);
+  overflow: hidden;
+}
+
+.bh-bar-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 2px;
+  transition: width 0.25s ease;
+}
+
+.bh-bar-fuel {
+  background: rgba(150, 208, 255, 0.75);
+}
+
+.bh-bar-hull {
+  background: rgba(150, 235, 190, 0.75);
+}
+
+.bh-bar-fill.bh-bar-low {
+  background: rgba(255, 130, 90, 0.9);
+  animation: bh-warn-pulse 1s ease-in-out infinite;
+}
+
+/* ---- orbital radar (bottom right, above the hint) ---- */
+
+.bh-radar {
+  position: absolute;
+  right: 1.6rem;
+  bottom: 3.4rem;
+  width: 11.5rem;
+  height: 11.5rem;
+  opacity: 0;
+  transition: opacity 1.8s ease;
+}
+
+.bh-hud.bh-live .bh-radar {
+  opacity: 0.92;
+}
+
+.bh-radar-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .bh-toast {
   position: absolute;
   left: 50%;
@@ -352,4 +513,227 @@
   font-size: 0.62rem;
   letter-spacing: 0.38em;
   color: rgba(190, 200, 220, 0.55);
+}
+
+/* ---- OUTPOST update: credits chip, dock prompt, upgrade bay, trial ---- */
+
+/* Credits chip: fourth in the top-right stack, under the score. */
+.bh-credits {
+  position: absolute;
+  right: 1.6rem;
+  top: 8.95rem;
+  font-size: 0.58rem;
+  letter-spacing: 0.3em;
+  padding: 0.42rem 0.6rem 0.42rem 0.9rem;
+  color: rgba(150, 232, 200, 0.85);
+  border: 1px solid rgba(120, 220, 170, 0.2);
+  border-radius: 2px;
+  background: rgba(4, 14, 10, 0.42);
+  backdrop-filter: blur(6px);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity 1.8s ease;
+}
+
+.bh-hud.bh-live .bh-credits {
+  opacity: 1;
+}
+
+/* Trial chip: top center, only while a run is live. */
+.bh-trial {
+  position: absolute;
+  left: 50%;
+  top: 1.5rem;
+  transform: translateX(-50%);
+  font-size: 0.64rem;
+  letter-spacing: 0.3em;
+  padding: 0.5rem 0.8rem 0.5rem 1.1rem;
+  color: rgba(143, 255, 224, 0.9);
+  border: 1px solid rgba(120, 240, 200, 0.3);
+  border-radius: 2px;
+  background: rgba(3, 14, 11, 0.5);
+  backdrop-filter: blur(6px);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Docking guidance, above the proximity-warning slot. */
+.bh-dock-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 14.5%;
+  transform: translateX(-50%);
+  font-size: 0.62rem;
+  letter-spacing: 0.34em;
+  padding: 0.5rem 0.9rem 0.5rem 1.24rem;
+  color: rgba(170, 226, 255, 0.9);
+  border: 1px solid rgba(127, 212, 255, 0.32);
+  border-radius: 2px;
+  background: rgba(4, 12, 20, 0.5);
+  backdrop-filter: blur(6px);
+}
+
+/* The Upgrade Bay panel: the one HUD element that takes the pointer. */
+.bh-upgrades {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 20rem;
+  padding: 1rem 1.2rem 0.9rem;
+  border: 1px solid rgba(127, 212, 255, 0.28);
+  border-radius: 3px;
+  background: rgba(4, 10, 18, 0.86);
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+.bh-upgrades-title {
+  margin: 0;
+  font-size: 0.62rem;
+  letter-spacing: 0.32em;
+  color: rgba(170, 216, 250, 0.92);
+}
+
+.bh-upgrades-credits {
+  margin: 0.4rem 0 0.7rem;
+  font-size: 0.58rem;
+  letter-spacing: 0.3em;
+  color: rgba(150, 232, 200, 0.9);
+  font-variant-numeric: tabular-nums;
+}
+
+.bh-upgrade-row {
+  padding: 0.55rem 0;
+  border-top: 1px solid rgba(146, 176, 220, 0.14);
+}
+
+.bh-upgrade-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.bh-upgrade-name {
+  font-size: 0.6rem;
+  letter-spacing: 0.24em;
+  color: rgba(226, 236, 250, 0.92);
+}
+
+.bh-upgrade-pips {
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  color: rgba(143, 255, 224, 0.85);
+}
+
+.bh-upgrade-blurb {
+  margin: 0.3rem 0 0.45rem;
+  font-size: 0.54rem;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  color: rgba(160, 186, 222, 0.68);
+}
+
+.bh-upgrade-buy {
+  font: inherit;
+  font-size: 0.56rem;
+  letter-spacing: 0.24em;
+  padding: 0.34rem 0.7rem;
+  color: rgba(190, 230, 255, 0.92);
+  border: 1px solid rgba(127, 212, 255, 0.4);
+  border-radius: 2px;
+  background: rgba(20, 40, 62, 0.6);
+  cursor: pointer;
+}
+
+.bh-upgrade-buy:hover:enabled {
+  background: rgba(40, 72, 104, 0.75);
+}
+
+.bh-upgrade-buy:disabled {
+  color: rgba(140, 160, 190, 0.45);
+  border-color: rgba(146, 176, 220, 0.16);
+  background: rgba(10, 16, 26, 0.5);
+  cursor: default;
+}
+
+.bh-upgrades-note {
+  margin: 0.7rem 0 0;
+  font-size: 0.5rem;
+  letter-spacing: 0.14em;
+  color: rgba(140, 168, 208, 0.55);
+}
+
+/* ---- HAVEN update: NPC dialogue panel (KIP / Capt. Okonkwo) ---- */
+
+.bh-dialogue {
+  position: absolute;
+  left: 50%;
+  bottom: 22%;
+  transform: translateX(-50%);
+  width: 24rem;
+  max-width: calc(100vw - 3rem);
+  padding: 0.9rem 1.2rem 0.8rem;
+  border: 1px solid rgba(127, 212, 255, 0.28);
+  border-radius: 3px;
+  background: rgba(4, 10, 18, 0.88);
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+.bh-dlg-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  margin: 0 0 0.55rem;
+}
+
+.bh-dlg-name {
+  font-size: 0.68rem;
+  letter-spacing: 0.32em;
+  color: rgba(127, 212, 255, 0.95);
+}
+
+.bh-dlg-title {
+  font-size: 0.5rem;
+  letter-spacing: 0.22em;
+  color: rgba(150, 176, 214, 0.6);
+}
+
+.bh-dlg-text {
+  margin: 0 0 0.7rem;
+  font-size: 0.66rem;
+  line-height: 1.65;
+  letter-spacing: 0.03em;
+  color: rgba(222, 234, 250, 0.92);
+  min-height: 2.2rem;
+}
+
+.bh-dlg-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.bh-dlg-chip {
+  font: inherit;
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  text-align: left;
+  padding: 0.4rem 0.65rem;
+  color: rgba(190, 230, 255, 0.9);
+  border: 1px solid rgba(127, 212, 255, 0.3);
+  border-radius: 2px;
+  background: rgba(16, 32, 50, 0.55);
+  cursor: pointer;
+}
+
+.bh-dlg-chip:hover {
+  background: rgba(40, 72, 104, 0.75);
+}
+
+.bh-dlg-note {
+  margin: 0.6rem 0 0;
+  font-size: 0.5rem;
+  letter-spacing: 0.16em;
+  color: rgba(140, 168, 208, 0.5);
 }

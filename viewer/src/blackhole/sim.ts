@@ -38,6 +38,12 @@ export class ProbeSim {
   readonly position = new THREE.Vector3();
   readonly velocity = new THREE.Vector3();
   captured = false;
+  /** Upgrade-bay multipliers on the base burn authority (game fiction). */
+  thrustMultiplier = 1;
+  brakeMultiplier = 1;
+
+  private prevRadialVelocity = 0;
+  private pendingPeriapsis: number | null = null;
 
   private readonly rs: number;
   private readonly horizon: number;
@@ -55,21 +61,34 @@ export class ProbeSim {
     this.frameDrag = options.frameDrag ?? null;
     this.mass = options.mass ?? this.rs / 2;
     this.timeScale = options.timeScale ?? 26;
-    // Δv per real second is thrustAccel × timeScale: keep burns gentle so a
-    // held key nudges the orbit instead of deorbiting it.
-    this.thrustAccel = options.thrustAccel ?? 0.0022;
-    this.brakeAccel = options.brakeAccel ?? 0.0042;
+    // Δv per real second is thrustAccel × timeScale: authoritative enough
+    // that a held key visibly bends the orbit, still gentle enough that a
+    // tap nudges it.
+    this.thrustAccel = options.thrustAccel ?? 0.0036;
+    this.brakeAccel = options.brakeAccel ?? 0.007;
     this.reset();
   }
 
   reset(): void {
-    // Slightly eccentric prograde start above the disk plane, drifting down
-    // through it so the opening shot has depth.
+    // Slightly eccentric prograde start above the disk plane; the boot path
+    // immediately re-seats the probe at the Haven Station dock, so this is
+    // only the fallback state.
     const r0 = 22;
     this.position.set(r0, 2.2, 0);
     const vCirc = Math.sqrt(this.mass * r0) / (r0 - this.horizon);
     this.velocity.set(0, -0.006, vCirc * 0.96);
     this.captured = false;
+    this.prevRadialVelocity = 0;
+    this.pendingPeriapsis = null;
+  }
+
+  /** Seat the probe at a dock: co-located and co-moving with the station. */
+  spawnAt(position: THREE.Vector3, velocity: THREE.Vector3): void {
+    this.position.copy(position);
+    this.velocity.copy(velocity);
+    this.captured = false;
+    this.prevRadialVelocity = 0;
+    this.pendingPeriapsis = null;
   }
 
   radius(): number {
@@ -94,6 +113,23 @@ export class ProbeSim {
   /** Current ZAMO drag rate ω(r), 0 when frame dragging is off. */
   dragRate(): number {
     return this.frameDrag ? this.frameDrag(this.radius()) : 0;
+  }
+
+  /** Outward radial speed (positive = climbing away from the hole). */
+  radialVelocity(): number {
+    const r = this.radius();
+    return r > 1e-8 ? this.position.dot(this.velocity) / r : 0;
+  }
+
+  /**
+   * Consume the most recent periapsis passage, if one occurred since the
+   * last call: the radius at which radial velocity swung inbound → outbound.
+   * Gameplay telemetry for the graze missions, not a physics claim.
+   */
+  takePeriapsis(): number | null {
+    const value = this.pendingPeriapsis;
+    this.pendingPeriapsis = null;
+    return value;
   }
 
   private accelerationInto(position: THREE.Vector3, out: THREE.Vector3): void {
@@ -128,9 +164,17 @@ export class ProbeSim {
 
   /**
    * Advance by `dtReal` wall-clock seconds. `thrust` is a world-frame unit
-   * (or shorter) direction; `brake` opposes the current velocity.
+   * (or shorter) direction; `brake` opposes the current velocity — or, when
+   * `brakeReference` is given, the velocity *relative* to that reference
+   * (the docking assist: near the station, Space matches its orbit instead
+   * of killing all motion).
    */
-  step(dtReal: number, thrust: THREE.Vector3, brake: boolean): void {
+  step(
+    dtReal: number,
+    thrust: THREE.Vector3,
+    brake: boolean,
+    brakeReference: THREE.Vector3 | null = null,
+  ): void {
     if (this.captured) return;
     let remaining = Math.min(dtReal, 1 / 20) * this.timeScale;
     while (remaining > 0) {
@@ -139,13 +183,15 @@ export class ProbeSim {
 
       this.accelerationInto(this.position, this.scratch);
       this.velocity.addScaledVector(this.scratch, h);
-      this.velocity.addScaledVector(thrust, this.thrustAccel * h);
-      if (brake && this.velocity.lengthSq() > 1e-8) {
-        const drop = Math.min(this.brakeAccel * h, this.velocity.length());
-        this.velocity.addScaledVector(
-          this.scratch.copy(this.velocity).normalize(),
-          -drop,
-        );
+      this.velocity.addScaledVector(thrust, this.thrustAccel * this.thrustMultiplier * h);
+      if (brake) {
+        this.scratch.copy(this.velocity);
+        if (brakeReference) this.scratch.sub(brakeReference);
+        const rel = this.scratch.length();
+        if (rel > 1e-8) {
+          const drop = Math.min(this.brakeAccel * this.brakeMultiplier * h, rel);
+          this.velocity.addScaledVector(this.scratch.normalize(), -drop);
+        }
       }
       // Invisible guardrail: past the leash, bleed outward radial velocity so
       // the probe never strands itself in empty space.
@@ -161,6 +207,13 @@ export class ProbeSim {
       }
       this.position.addScaledVector(this.velocity, h);
       this.advect(this.position, this.velocity, h);
+
+      // Periapsis passage: radial velocity crossing inbound → outbound.
+      const radialVelocity = this.radialVelocity();
+      if (this.prevRadialVelocity < 0 && radialVelocity >= 0) {
+        this.pendingPeriapsis = this.position.length();
+      }
+      this.prevRadialVelocity = radialVelocity;
 
       if (this.position.length() <= this.horizon * CAPTURE_FACTOR) {
         this.captured = true;
