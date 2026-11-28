@@ -7,7 +7,7 @@ streams, companion stars on precessing relativistic orbits, and a repeating
 light pulse bending past the photon region. Around the survey core sits a
 progression game with a home port: the flight starts (and respawns) docked
 at HAVEN STATION, a ring habitat borrowed from the STARDRIFT prototype
-(`stardrift.html`), staffed by its first two residents — KIP the dockmaster
+(`labs/stardrift/stardrift.html`), staffed by its first two residents — KIP the dockmaster
 drone and Capt. Okonkwo, whose outfitters store is the four-track upgrade
 bay. Score banks credits, disk flares erupt as roaming hazards worth
 scanning, and a gate time-trial pays medals. Procedural WebAudio sound, an
@@ -29,7 +29,7 @@ The demo has two regimes:
 
 ```sh
 # 1. Generate the data bundle (from the repository root)
-python -m scripts.generate_blackhole_demo
+uv run python -m labs.scripts.generate_blackhole_demo
 
 # 2. Start the viewer
 cd viewer
@@ -148,8 +148,8 @@ lock, and climb out (or don't).
 Following the repository's rigor discipline, the scene separates its claims:
 
 - **Backend geodesics (exact equations, measured rollouts).**
-  `scripts/generate_blackhole_demo.py` integrates equatorial geodesics with
-  the `systems/schwarzschild.py` and `systems/kerr.py` machinery (geometrized
+  `labs/scripts/generate_blackhole_demo.py` integrates equatorial geodesics with
+  the `labs/systems/schwarzschild.py` and `labs/systems/kerr.py` machinery (geometrized
   units, `M = 1`), both built on the same symbolic `MetricGeometry`
   Levi-Civita derivation — the Kerr system is the Boyer–Lindquist equatorial
   metric with its `g_tφ` frame-dragging coupling, and Schwarzschild is its
@@ -198,12 +198,12 @@ Following the repository's rigor discipline, the scene separates its claims:
 ## Code layout
 
 ```
-scripts/generate_blackhole_demo.py   data bundle generator (both regimes)
-systems/kerr.py                      equatorial Kerr system + reference radii
-tests/test_blackhole_demo_export.py  Schwarzschild bundle regression tests
-tests/test_kerr_demo_export.py       Kerr system + bundle regression tests
+labs/scripts/generate_blackhole_demo.py   data bundle generator (both regimes)
+labs/systems/kerr.py                 equatorial Kerr system + reference radii
+labs/tests/test_blackhole_demo_export.py  Schwarzschild bundle regression tests
+labs/tests/test_kerr_demo_export.py  Kerr system + bundle regression tests
 viewer/blackhole.html                page shell + HUD DOM
-viewer/src/blackhole/
+viewer/src/labs/blackhole/
   main.ts                            bootstrap, regime plumbing, frame loop
   data.ts                            bundle contract + fallback (incl. kerr)
   sim.ts                             pseudo-potential probe + gated ZAMO drag
@@ -235,7 +235,7 @@ post chain (lensing → bloom → grade) cannot regress the scientific views.
 ## QA
 
 ```sh
-pytest -q tests/test_blackhole_demo_export.py tests/test_kerr_demo_export.py
+uv run pytest -q labs/tests/test_blackhole_demo_export.py labs/tests/test_kerr_demo_export.py
 cd viewer && npm run build
 cd viewer && npx playwright test tests/blackhole.spec.ts   # needs `npm run dev` running
 ```

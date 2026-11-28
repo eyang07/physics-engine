@@ -47,9 +47,9 @@ beneath the animation as secondary captions.
 
 ## Data Boundary
 
-`engine/analysis/fourier.py` owns the reusable mathematics.
-`engine/export/fourier_lesson.py` owns the `fourier-lessons/v1` contract, and
-`scripts/generate_fourier_lab.py` creates the bundle. `viewer/src/fourier/`
+`labs/analysis/fourier.py` owns the reusable mathematics.
+`labs/export/fourier_lesson.py` owns the `fourier-lessons/v1` contract, and
+`labs/scripts/generate_fourier_lab.py` creates the bundle. `viewer/src/labs/fourier/`
 parses and renders it without calculating coefficients, transforms,
 convolutions, norms, or convergence diagnostics. The transform lesson's
 translate/modulate/dilate examples additionally export a closed-form
@@ -65,8 +65,8 @@ and must not be committed.
 ## Checks
 
 ```sh
-pytest -q tests/test_fourier_analysis.py
-python -m scripts.generate_fourier_lab
+uv run pytest -q labs/tests/test_fourier_analysis.py
+uv run python -m labs.scripts.generate_fourier_lab
 cd viewer && npm run build
 cd viewer && npx playwright test tests/fourier.spec.ts
 ```

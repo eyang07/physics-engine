@@ -4,9 +4,29 @@ The backend is the Python source of truth for mathematical structure,
 simulation, diagnostics, generated data, safety metadata, and verification
 artifacts.
 
+## Core and Labs
+
+The backend is split into a core verification path and labs:
+
+- Core: `engine/` (mechanics, dynamics, numerics, export, verification IR),
+  `systems/`, `scripts/` and `tests/`.
+- Labs: `labs/` holds relativity, electrodynamics, fields, field theory,
+  Fourier analysis, media/metric/ray-bundle geometry, Schwarzschild orbit
+  classification, the relativity/EM obligation adapters and the field and
+  Fourier export builders, plus `labs/systems/`, `labs/scripts/` and
+  `labs/tests/`.
+- Rule: labs may import `engine`; nothing under `engine/` imports `labs`
+  (`tests/test_import_direction.py`).
+- Registry: `scripts/example_specs.py` (core specs and lenses) and
+  `labs/scripts/example_specs.py` (lab specs and lenses) are combined in
+  gallery order by `scripts/registry.py`; `scripts/generate_all_examples.py`
+  regenerates both.
+
+Capabilities below are listed by topic; lab items say so.
+
 ## Current Capabilities
 
-- Fourier analysis:
+- Fourier analysis (labs):
   - Periodic complex coefficients and partial sums under normalized `dx/(2*pi)`,
     periodic convolution, Dirichlet/Fejer/Poisson/periodized-Gaussian kernels,
     real-line numerical transforms, sampled `L2` geometry, and decay measures.
@@ -48,8 +68,8 @@ artifacts.
   - Deterministic rollouts with measured bound violations, never silent
     clipping.
 - Geometry and rays:
-  - Cotangent Hamiltonian systems.
-  - Ray-bundle integration/export.
+  - Cotangent Hamiltonian systems (core).
+  - Ray-bundle integration/export (labs, as is everything below in this group).
   - Parameterized scalar-speed, refractive-index, and inverse-metric media.
   - Metric geometry helpers for fixed-background geodesics, including symbolic
     Christoffel, Riemann, Ricci, and scalar-curvature calculations.
@@ -132,7 +152,8 @@ artifacts.
     manifest entry declares it with a `rigid-body` renderer hint. The free
     asymmetric top integrates attitude coupled to Euler's equations; the heavy
     symmetric top derives it from its Euler angles.
-  - Field export schema (`engine/export/field_export.py`): deterministic
+  - Field export schema (`labs/export/field_export.py`; the hint
+    constants live in core `engine/export/render_hints.py`): deterministic
     `scalar-field` grids (axes + exact sampled values), `vector-field` grids
     (per-node components + magnitude), and `field-lines` polyline payloads, each
     carrying its renderer hint. Manifest entries can declare their `fields`
@@ -219,7 +240,7 @@ artifacts.
     carry multiple endpoint-sharing worldlines plus measured proper-time totals
     under `metadata.worldlines` / `metadata.properTimeComparison`. These are
     sampled diagnostics, not proof or certification.
-  - Field-line / streamline integration (`engine/fields/field_lines.py`): integral
+  - Field-line / streamline integration (`labs/fields/field_lines.py`): integral
     curves of a vector field's direction (`dx/ds = V/|V|`, unit arc length) via the
     shared RK4 step, with deterministic segment seeding, optional forward+backward
     tracing, and clean termination on the domain box, stagnation points, or listed
@@ -347,32 +368,25 @@ artifacts.
     typed diagnostics. The export script also writes a deterministic inspection
     artifact index for backend-only discovery. It records no proof results.
 
-The backend does not synthesize, prove, or certify safety. Real external
-verification backends, proof discharge, validated numerics, and viewer safety
-surfaces remain future work.
+The backend does not synthesize, prove, or certify safety today. In-engine
+discharge with Z3 and cvc5 is the next phase (see `docs/VISION.md`); broad
+validated numerics remain out of scope.
 
 ## Registered Viewer Examples
 
-- Simple pendulum
-- Geodesic on a sphere
-- Geodesic on a surface of revolution
-- Charged particle in a uniform magnetic field
-- Uniform gravitational field
-- Ideal spring
-- Coupled oscillators
-- Kepler problem
-- Schwarzschild geodesic
-- Ellis wormhole geodesic
-- Bead on a rotating hoop
-- Double pendulum
-- N-body gravity
-- Lorenz attractor
-- Hénon-Heiles system
-- Electromagnetic static field
-- Vibrating string
-- Membrane modes
-- Dispersive wave packet
-- Variable-speed wavefront propagation
+31 systems, in `scripts/registry.py` gallery order:
+
+- Core (`systems/`): simple pendulum, geodesic on a sphere, electron in a
+  magnetic field, uniform gravitational field, ideal spring, coupled
+  oscillators, Kepler problem, bead on a rotating hoop, double pendulum,
+  geofenced drone, N-body gravity, free asymmetric top, heavy symmetric top,
+  Lorenz attractor, Hénon-Heiles, vibrating string, membrane modes, dispersive
+  wave packet, relativistic particle in a potential.
+- Labs (`labs/systems/`): geodesic on a surface of revolution, Schwarzschild
+  geodesic, Ellis wormhole geodesic, electromagnetic field, scalar field
+  density, variable-speed wavefront, relativistic free particle, relativistic
+  cyclotron, crossed E x B drift, relativistic charged particle, twin paradox,
+  uniform proper acceleration.
 
 Backend-only examples include controlled pendulum and controlled spring
 safety/certificate candidates and metric-geometry reference systems.
@@ -387,8 +401,8 @@ safety/certificate candidates and metric-geometry reference systems.
 
 ## Fourier Lesson Export
 
-`python -m scripts.generate_fourier_lab` writes `fourier_lab.json` to the normal
-generated-data locations. `engine.export.fourier_lesson.FourierLessonBundle`
+`uv run python -m labs.scripts.generate_fourier_lab` writes `fourier_lab.json` to the normal
+generated-data locations. `labs.export.fourier_lesson.FourierLessonBundle`
 validates unique lessons and finite JSON data and carries the normalization
 conventions in the payload. The transform lesson's translate/modulate/dilate
 examples include an additive closed-form `frames` parameter sweep (still
@@ -398,28 +412,31 @@ proofs of convergence. See `docs/FOURIER_LAB.md`.
 
 ## Verification
 
-Current backend baseline:
+Current backend baseline (Python 3.12 via `uv`, see `uv.lock`):
 
 ```sh
-pytest -q
+uv run pytest -q          # or: make test       (tests/ + labs/tests/)
+uv run pytest -q tests    # or: make test-core
 ```
 
-Latest known result: `1138 passed`.
+Latest known result: `1139 passed` (530 core, 609 labs).
 
 Use focused tests while iterating:
 
 ```sh
-pytest tests/test_controlled_dynamics.py tests/test_discrete_dynamics.py -q
-pytest tests/test_safety_certificates.py tests/test_verification_ir.py -q
-pytest tests/test_event_detection.py -q
-pytest tests/test_candidate_generation.py tests/test_inspection_adapter.py -q
-pytest tests/test_symplectic_integrators.py -q
+uv run pytest tests/test_controlled_dynamics.py tests/test_discrete_dynamics.py -q
+uv run pytest tests/test_safety_certificates.py tests/test_verification_ir.py -q
+uv run pytest tests/test_event_detection.py -q
+uv run pytest tests/test_candidate_generation.py tests/test_inspection_adapter.py -q
+uv run pytest tests/test_symplectic_integrators.py -q
 ```
 
 Regenerate data when backend output changes:
 
 ```sh
-python -m scripts.generate_all_examples
+make data   # uv run python -m scripts.generate_all_examples
+uv run python -m scripts.generate_verification_problems
+uv run python -m labs.scripts.generate_blackhole_demo
 ```
 
 Export verification-problem inspection artifacts (backend-only, ignored under
@@ -427,7 +444,7 @@ Export verification-problem inspection artifacts (backend-only, ignored under
 `inspection-artifacts.index.json`:
 
 ```sh
-python -m scripts.export_verification_problems
+uv run python -m scripts.export_verification_problems
 ```
 
 Generated outputs under `data/generated/` and `viewer/public/data/*.json` are
@@ -435,12 +452,7 @@ ignored and should not be committed.
 
 ## Next Work
 
-The staged relativity/electrodynamics/fields direction is specified in
-[`BACKEND_PHYSICS_ROADMAP.md`](../BACKEND_PHYSICS_ROADMAP.md) at the repo root.
-
-1. Continue hardening backend verification foundations: richer target-specific
-   adapter checks and robustness tests before adding more case-study breadth.
-2. Factor shared parameter-variant generation helpers if more systems add
-   backend-generated parameter families.
-3. Keep future geometry exports explicit about which payloads are symbolic
-   samples, measured rollout diagnostics, or renderer hints.
+Verification moves into the engine, centred on Z3 and cvc5 (see
+`docs/VISION.md`). The phases are queued in `task-queue.md`: SMT core,
+sampled-data safety, continuous-time lane, case studies, frontend. Until the
+SMT core lands, every exported obligation stays `external-required`.

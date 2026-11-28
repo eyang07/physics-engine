@@ -17,10 +17,11 @@ diagnostics, controlled dynamics, safety metadata, and verification artifacts.
     rollouts, plus their discrete-time analogue
     `x_{k+1} = F(k, x_k, u_k, d_k)` with Euler discretization of autonomous
     continuous systems.
-  - Cotangent Hamiltonian flow, ray bundles, parameterized media, and metric
-    geometry helpers.
-  - Diagnostics for invariants, Poincare sections, finite-time Lyapunov
-    exponents, ray travel time, caustic proximity, and wavefront envelopes.
+  - Cotangent Hamiltonian flow; ray bundles, parameterized media, and metric
+    geometry helpers (in `labs/dynamics/`).
+  - Diagnostics for invariants, Poincare sections, and finite-time Lyapunov
+    exponents; ray travel time, caustic proximity, and wavefront envelopes in
+    labs.
   - Safety/certificate candidate metadata: safe and unsafe sublevel sets,
     candidate Lyapunov/barrier functions, continuous and discrete proof
     obligations, and measured sampling checks, plus event-based unsafe-set
@@ -56,41 +57,55 @@ diagnostics, controlled dynamics, safety metadata, and verification artifacts.
 
 ## Repository Layout
 
+Core (the verification path):
+
 - `engine/mechanics/` - Lagrangian/Hamiltonian mechanics, symmetries,
   constraints, coordinates, Poisson/symplectic utilities.
-- `engine/analysis/` - reusable Fourier-analysis and function-space tools.
-- `engine/dynamics/` - first-order, controlled, cotangent, ray, media, metric,
-  diagnostics, and safety-candidate tools.
+- `engine/dynamics/` - first-order, controlled, discrete, cotangent, Kepler
+  orbit, diagnostics, and safety-candidate tools.
 - `engine/verification/` - versioned verification-problem IR and adapters.
-- `engine/numerics/` - fixed-step RK4, adaptive, symplectic, and
-  event-located integration.
-- `engine/export/` - trajectory and manifest JSON contracts.
-- `systems/` - pure symbolic system definitions.
-- `scripts/` - example registry and deterministic data generators.
-- `viewer/` - TypeScript/Three.js/KaTeX viewer.
-- `tests/` - symbolic, numerical, export, and viewer-adjacent backend tests.
+- `engine/numerics/` - fixed-step RK4, adaptive, symplectic, event-located
+  integration, and exact-rational intervals.
+- `engine/export/` - trajectory, manifest, render-hint and verification
+  package JSON contracts.
+- `systems/` - pure symbolic definitions of the core systems.
+- `scripts/` - core registry (`example_specs.py`), combined gallery registry
+  (`registry.py`), generators, and the `generate_all_examples` entry point.
+- `tests/` - core backend tests, including the import-direction test.
+
+Labs (kept, outside the core path; may import `engine`, never the reverse):
+
+- `labs/relativity/`, `labs/electrodynamics/`, `labs/fields/`,
+  `labs/fieldtheory/`, `labs/analysis/` (Fourier), `labs/dynamics/` (media,
+  metric geometry, ray bundles, Schwarzschild orbits), `labs/export/`,
+  `labs/verification/` (relativity/EM obligation adapters).
+- `labs/systems/`, `labs/scripts/`, `labs/tests/` - lab systems, generators
+  (including the black-hole demo and Fourier Lab) and tests.
+- `labs/stardrift/` - standalone `stardrift.html` page.
+
+Viewer: `viewer/` (Vite/TypeScript/Three.js/KaTeX); lab-only views live under
+`viewer/src/labs/`.
 
 ## Examples
 
-Registered viewer examples:
+The gallery lists 31 systems.
 
-- Simple pendulum
-- Geodesic on a sphere
-- Charged particle in a uniform magnetic field
-- Uniform gravitational field
-- Ideal spring, including precomputed stiffness variants
-- Coupled oscillators with normal-mode metadata
-- Kepler problem
-- Bead on a rotating hoop
-- Double pendulum, including precomputed parameter variants
-- N-body gravity, including figure-eight and Sun-plus-planets variants
-- Lorenz attractor, including precomputed rho variants
-- Hénon-Heiles system
-- Variable-speed wavefront propagation
+Core: simple pendulum, geodesic on a sphere, electron in a magnetic field,
+uniform gravitational field, ideal spring (stiffness variants), coupled
+oscillators, Kepler problem, bead on a rotating hoop, double pendulum
+(variants), geofenced drone, N-body gravity (figure-eight and Sun-plus-planets
+variants), free asymmetric top, heavy symmetric top, Lorenz attractor (rho
+variants), Hénon-Heiles, vibrating string, membrane modes, dispersive wave
+packet, relativistic particle in a potential.
 
-Backend-only examples and helpers include controlled pendulum and controlled
-spring verification cases, metric geometry reference constructors,
-safety/certificate candidate checks, and verification-problem IR export.
+Labs: geodesic on a surface of revolution, Schwarzschild geodesic, Ellis
+wormhole geodesic, electromagnetic field, scalar field density, variable-speed
+wavefront, relativistic free particle, relativistic cyclotron, crossed E x B
+drift, relativistic charged particle, twin paradox, uniform proper
+acceleration.
+
+Backend-only: controlled pendulum and controlled spring verification cases and
+the 12 exported verification problems.
 
 ### EVENT HORIZON demo
 
@@ -103,7 +118,7 @@ phenomena and quotes backend-exact numbers. Generate the data bundle and open
 `http://127.0.0.1:5173/blackhole.html`:
 
 ```sh
-python -m scripts.generate_blackhole_demo
+uv run python -m labs.scripts.generate_blackhole_demo
 cd viewer && npm run dev
 ```
 
@@ -111,44 +126,24 @@ See `docs/BLACKHOLE_DEMO.md` for controls and the honest-physics boundary.
 
 ## Development
 
-Install viewer dependencies once:
+The Python environment is a `uv` project (Python 3.12, locked in `uv.lock`;
+runtime deps include `z3-solver` and `cvc5`). The `Makefile` is the command
+surface:
 
 ```sh
-cd viewer
-npm install
+make test       # uv run pytest -q   (tests/ and labs/tests/, 1139 tests)
+make test-core  # uv run pytest -q tests
+make data       # uv run python -m scripts.generate_all_examples
+make viewer     # cd viewer && npm run build
+make check      # test, then viewer
 ```
 
-Regenerate all trajectories and manifest data:
+Install viewer dependencies once with `cd viewer && npm install`; run it with
+`cd viewer && npm run dev`. Generate only the Fourier lesson bundle before
+opening `http://127.0.0.1:5173/#fourier`:
 
 ```sh
-python -m scripts.generate_all_examples
-```
-
-Run backend tests:
-
-```sh
-pytest -q
-```
-
-Build the viewer:
-
-```sh
-cd viewer
-npm run build
-```
-
-Run the viewer locally:
-
-```sh
-cd viewer
-npm run dev
-```
-
-Generate only the Fourier lesson bundle before opening
-`http://127.0.0.1:5173/#fourier`:
-
-```sh
-python -m scripts.generate_fourier_lab
+uv run python -m labs.scripts.generate_fourier_lab
 ```
 
 Visual tests expect the Vite dev server at `http://127.0.0.1:5173/`:
@@ -160,13 +155,12 @@ npm run test:visual
 
 For small changes, run the narrowest relevant test/build first. Use the full
 backend and viewer baseline for broad changes or release-style checks.
+CI (`.github/workflows/ci.yml`) runs the Python tests and the viewer build.
 
 ## Direction
 
-The verification export path now includes two self-contained controlled safety
-case studies — the upright pendulum and a regulated spring-mass system — each
-with region geometry, candidate-certificate series, controlled trajectory data,
-and measured proof-status samples. The near-term direction is to keep hardening
-the verification foundations and to have the frontend drive overlays and lanes
-from each problem's declared projection/state axes. Real external verification
-backends and proof discharge remain roadmap items.
+Verification is moving into the engine, centred on Z3 and cvc5: claims are
+limited to what an SMT query can close or refute, with no proof assistants.
+Today every exported obligation is still external-required and the engine
+proves nothing; simulation is never presented as proof. See `docs/VISION.md`
+and `task-queue.md`.

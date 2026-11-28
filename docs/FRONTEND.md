@@ -3,6 +3,16 @@
 The frontend is a Vite/TypeScript viewer. It consumes Python-generated manifest
 and trajectory data; it must not re-derive physics.
 
+## Layout
+
+Lab-only views live under `viewer/src/labs/`: the EVENT HORIZON demo
+(`labs/blackhole/`, entry `viewer/blackhole.html`), the Fourier Lab
+(`labs/fourier/`), and the covariant-EM, twin-paradox, scalar-field-density and
+wavefront canvases/readouts. Everything else, including the spacetime canvas
+(it also renders the core relativistic-particle-in-a-potential system) and the
+generic scalar/vector field canvases, stays in `viewer/src/`. `vite.config.ts`
+builds both `index.html` and `blackhole.html`.
+
 ## Current Capabilities
 
 - Systems workbench shell: top bar, About dialog, always-visible system
@@ -88,7 +98,7 @@ The Verification domain is a clean React island mounted behind a single boundary
 at `#verificationDomain` (lazy chunk, no Systems bundle impact). It renders all
 12 exported verification problems from the `verification-problem/v3` schema under
 `viewer/public/data/verification/`, regenerable via
-`python -m scripts.generate_verification_problems`.
+`uv run python -m scripts.generate_verification_problems`.
 
 Capabilities shipped (FE-073–FE-079):
 
@@ -133,7 +143,7 @@ integrals, or `L2` norms.
 
 ## Checks
 
-Build/type-check:
+Build/type-check (or `make viewer` from the repo root):
 
 ```sh
 cd viewer
@@ -143,10 +153,8 @@ npm run build
 Visual regression tests require the Vite dev server at `http://127.0.0.1:5173/`:
 
 ```sh
-cd viewer
-npm run dev
-cd viewer
-npm run test:visual
+cd viewer && npm run dev        # in one shell
+cd viewer && npm run test:visual  # in another
 ```
 
 The Vite main-bundle chunk-size warning is known and non-fatal.
@@ -159,13 +167,15 @@ remains), fat-line trails, camera rig, invariant HUD, timeline, capture/
 cinematic mode, and the geofenced-drone flagship (MVP + FE-092 disturbance fan
 and self-contained constraint dock / phase inset).
 
-Remaining, tracked in `task-queue.md`:
+Remaining:
 
-- Consume BE-110/BE-111 as they land: prefer exported flow/potential
-  descriptors everywhere and delete the remaining TS-side fallbacks (pendulum
+- Prefer exported flow/potential descriptors everywhere as the backend adds
+  them, and delete the remaining TS-side fallbacks (pendulum
   H surface, Hénon potential lift).
 - Fill the remaining graceful fallbacks when their exports justify them:
   `doublePendulumMotion`, `schwarzschildOrbit` (see `docs/demos/`).
 
-Verification frontend work stays driven by new backend export contracts or
-Playwright-caught regressions.
+The next frontend program is Phase 5 in `task-queue.md` (one shell and design
+system, typed contract, and the Lab view for SMT verdicts and traces). Until
+then, verification frontend work stays driven by new backend export contracts
+or Playwright-caught regressions.

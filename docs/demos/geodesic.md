@@ -38,7 +38,7 @@ stylization — none is shipped.
 - `viewer/src/render/adapters/surfaceGeodesic.ts` — surface + transport lens.
 - `viewer/src/render/adapters/wormhole.ts` — funnel + throat lens.
 - `viewer/src/effectivePotentialCanvas.ts` — exported V_eff curves.
-- `systems/schwarzschild.py`, `systems/wormhole.py` — the backend sources.
+- `labs/systems/schwarzschild.py`, `labs/systems/wormhole.py` — the backend sources.
 
 ## MVP vs stretch
 
