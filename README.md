@@ -39,9 +39,13 @@ diagnostics, controlled dynamics, safety metadata, and verification artifacts.
     sampled `proofStatuses`. All of it is measured evidence: the engine does
     not certify or prove safety.
 - Viewer:
-  - Two-domain Vite/TypeScript workbench — a Systems domain (catalog, stage,
-    inspector) and a Verification domain — with playback controls, structure
-    panels, invariant lanes, diagnostics, 2D canvas lenses, and Three.js scenes.
+  - Three-domain Vite/TypeScript workbench — Systems, Verification, and the
+    Fourier Learning Lab — with playback controls, structure panels, invariant
+    lanes, diagnostics, 2D canvas lenses, and Three.js scenes.
+  - A Fourier Learning Lab at `#fourier`, driven by a deterministic Python
+    export bundle. Four animations connect coefficients and series, convolution
+    and good kernels, transforms and decrease, and mean-square projection in
+    Hilbert space.
   - A read-only verification inspector for the exported IR, with a measured
     proof-status surface, and Systems↔Verification cross-link navigation.
   - Safety surfaces for the linked pendulum pair: a phase-plane safe/unsafe-set
@@ -54,6 +58,7 @@ diagnostics, controlled dynamics, safety metadata, and verification artifacts.
 
 - `engine/mechanics/` - Lagrangian/Hamiltonian mechanics, symmetries,
   constraints, coordinates, Poisson/symplectic utilities.
+- `engine/analysis/` - reusable Fourier-analysis and function-space tools.
 - `engine/dynamics/` - first-order, controlled, cotangent, ray, media, metric,
   diagnostics, and safety-candidate tools.
 - `engine/verification/` - versioned verification-problem IR and adapters.
@@ -137,6 +142,13 @@ Run the viewer locally:
 ```sh
 cd viewer
 npm run dev
+```
+
+Generate only the Fourier lesson bundle before opening
+`http://127.0.0.1:5173/#fourier`:
+
+```sh
+python -m scripts.generate_fourier_lab
 ```
 
 Visual tests expect the Vite dev server at `http://127.0.0.1:5173/`:

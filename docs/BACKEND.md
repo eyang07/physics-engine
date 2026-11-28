@@ -6,6 +6,14 @@ artifacts.
 
 ## Current Capabilities
 
+- Fourier analysis:
+  - Periodic complex coefficients and partial sums under normalized `dx/(2*pi)`,
+    periodic convolution, Dirichlet/Fejer/Poisson/periodized-Gaussian kernels,
+    real-line numerical transforms, sampled `L2` geometry, and decay measures.
+  - A versioned `fourier-lessons/v1` bundle containing every coefficient,
+    transform, convolution product, partial sum, error, and projection used by
+    the Fourier Lab. TypeScript renders these samples without recomputation.
+
 - Analytical mechanics:
   - Lagrangian and Hamiltonian systems.
   - Euler-Lagrange equations, Legendre transforms, energy, Noether charges,
@@ -377,6 +385,17 @@ safety/certificate candidates and metric-geometry reference systems.
 - Out: TypeScript rendering behavior, UI controls, layout, and Playwright-only
   visual polish. Those belong in `docs/FRONTEND.md`.
 
+## Fourier Lesson Export
+
+`python -m scripts.generate_fourier_lab` writes `fourier_lab.json` to the normal
+generated-data locations. `engine.export.fourier_lesson.FourierLessonBundle`
+validates unique lessons and finite JSON data and carries the normalization
+conventions in the payload. The transform lesson's translate/modulate/dilate
+examples include an additive closed-form `frames` parameter sweep (still
+`fourier-lessons/v1`) so the viewer can animate those operations without
+re-deriving them. Sampled quadrature and errors are numerical evidence, not
+proofs of convergence. See `docs/FOURIER_LAB.md`.
+
 ## Verification
 
 Current backend baseline:
@@ -385,7 +404,7 @@ Current backend baseline:
 pytest -q
 ```
 
-Latest known result: `777 passed`.
+Latest known result: `1138 passed`.
 
 Use focused tests while iterating:
 

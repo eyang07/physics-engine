@@ -5,12 +5,17 @@ and trajectory data; it must not re-derive physics.
 
 ## Current Capabilities
 
-- Systems-only workbench shell: top bar, About dialog, always-visible system
+- Systems workbench shell: top bar, About dialog, always-visible system
   catalog, visualization stage, and inspector. The app boots straight into the
   Systems workbench.
 - Parameter-family switch: for systems exporting manifest `variants` (e.g. the
   Lorenz rho family and ideal-spring stiffness family), the inspector loads each
   backend-generated variant's data in place.
+- A lazy Fourier Learning Lab domain mounted entirely by TypeScript and directly
+  addressable at `#fourier`. It renders four backend-generated lessons on the
+  shared dark-stage design language (compact lesson rail, dominant animated
+  canvas, transport scrub, contextual inspector) with KaTeX captions,
+  reduced-motion behavior, and mobile layouts. See `docs/FOURIER_LAB.md`.
 - Mathematical structure panels for symbolic backend exports.
 - Diagnostics panel for exported phase-space structure: finite-time Lyapunov
   estimate, Poincare-section crossings, per-invariant conservation-drift lanes,
@@ -121,6 +126,10 @@ Backend verification IR/export support is documented in `docs/BACKEND.md`.
 - Out: physics derivation, solver behavior, new systems, export-contract design,
   generated data shape, backend diagnostics, and proof discharge. Those belong in
   `docs/BACKEND.md`.
+
+The Fourier Lab follows the same boundary: TypeScript selects frames and draws
+exported arrays but does not compute coefficients, transforms, convolution
+integrals, or `L2` norms.
 
 ## Checks
 
