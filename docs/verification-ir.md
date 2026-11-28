@@ -1,4 +1,4 @@
-# Verification-Problem IR — Design Spec (v3)
+# Verification-Problem IR — Design Spec (v4)
 
 Advances `docs/VISION.md` §10/§11 priority 3, building on the
 safety/certificate layer (`docs/safety-certificates.md`). Status:
@@ -21,15 +21,53 @@ from. v3 adds self-contained viewer-facing verification payloads:
 render safe/unsafe/initial/domain regions without evaluating symbolic
 inequalities, plus controlled trajectories with time-aligned candidate value
 and flow-derivative series. Verification problems also carry sampled
-`proofStatuses` for obligation-region grids. The engine still **proposes and
-organizes; external tools dispose**: nothing in the IR stores proof results.
+`proofStatuses` for obligation-region grids. v4 (below) adds SMT queries, the
+Z3/cvc5 verdicts on them and claim standings recomputed from those verdicts.
+Obligations themselves still carry `rigor="external-required"`, and nothing
+in the IR records a kernel-checked proof.
+
+## v4: SMT queries, verdicts and claims
+
+Readers accept `verification-problem/v3` and `/v4`; writers emit v4. A v3
+payload is read as a v4 problem with no SMT records and is rejected if it
+carries any. Every v3 field and check is unchanged. Three additive lists:
+
+- `queries[]` (`QuerySpec`): `id`, `claimId`, optional `obligationId`,
+  `logic` (`QF_LRA` or `QF_NRA`), `sha256`, `path`, `meaning`,
+  `unsatMeans`. One claim condition is exactly one query. `path` is
+  `smt/<id with ':' replaced by '--'>.smt2`, relative to the package
+  directory; the package writer emits the file (manifest component
+  `smt-queries`) and the reader rejects a missing file or a sha256 mismatch.
+  The files are plain SMT-LIB 2 with `(check-sat)`, so anyone can re-run them.
+- `verdicts[]` (`VerdictSpec`): `queryId`, `solver` (`z3` or `cvc5`),
+  `version`, `result` (`unsat`, `sat`, `unknown`), `model` (exact rational
+  strings, or a `non-rational: ...` description), `modelValidated`,
+  `resourceUsage` (the solver's deterministic count) and `reason` (required
+  for `unknown`). Wall-clock time is not stored, so packages stay
+  deterministic.
+- `claims[]` (`ClaimSpec`): `id`, `statement`, `reduction` (the textbook
+  lemma reducing the claim to its conditions), `queryIds`, per-condition
+  `conditionStandings`, the claim `standing`, `disagreement`, and optional
+  `evidence` (for example a re-checked invariant or a counterexample trace).
+
+Standing rules (`engine/smt/standing.py`): a condition is `refuted` when some
+solver returned an exactly re-validated model and none returned `unsat`;
+`closed-by-both` when Z3 and cvc5 both returned `unsat`; `closed` when one
+returned `unsat` and the other `unknown` or was not run; otherwise `open`. Any
+`unsat` alongside any `sat` is a disagreement: the condition stays `open` and
+the flag is set. A claim is `refuted` if any condition is, otherwise the
+weakest of its conditions. `VerificationProblem` recomputes every standing
+from the stored verdicts on construction and rejects a mismatch, so a recorded
+`closed` or `refuted` is always reconstructible. `closed` means the named
+solvers answered `unsat` on the shipped queries; it is a solver result, not a
+certificate.
 
 ## Design decisions
 
-1. **Schema bump, no migration.** `SCHEMA_VERSION` is now
-   `verification-problem/v3`. Artifacts are deterministic and regenerable
-   (nothing under `data/generated/` is committed), so old payloads are simply
-   regenerated; the IR does not read or migrate old files.
+1. **Schema bump.** `SCHEMA_VERSION` is now `verification-problem/v4`.
+   Artifacts are deterministic and regenerable (nothing under
+   `data/generated/` is committed). v3 payloads are still read (as v4 with no
+   SMT records); older versions are rejected.
 2. **Dynamics are the model obligations were derived along.** `DynamicsSpec`
    records either `kind="continuous"` with `timeVariable` and one `rhs`
    expression per state derivative, or `kind="discrete"` with `stepVariable`
@@ -172,7 +210,13 @@ organizes; external tools dispose**: nothing in the IR stores proof results.
   machine-readable inspection outcome JSON. The backend export script writes a
   deterministic inspection artifact index alongside those files, with a reusable
   validator for downstream discovery tools.
-- `tests/test_verification_ir.py`, `tests/test_inspection_adapter.py`.
+- `engine/verification/smt_records.py` — v4 `QuerySpec`, `VerdictSpec`,
+  `ClaimSpec` and the standing recomputation check.
+- `engine/verification/smt_obligations.py` — poses an exported obligation
+  (region, listed assumptions, claim) as queries and turns decided conditions
+  into v4 records.
+- `tests/test_verification_ir.py`, `tests/test_inspection_adapter.py`,
+  `tests/test_verification_v4.py`.
 
 ## Viewer export contract checks
 
@@ -200,7 +244,8 @@ certification, validated numerics, or obligation discharge.
    they were derived from.
 2. **Honest labeling (proven by construction).** `CandidateSpec` cannot be
    constructed with any status other than `"candidate"`; obligations keep
-   `rigor="external-required"`; nothing in the IR can record a proof result.
+   `rigor="external-required"`; v4 claim standings are recomputed from stored
+   solver verdicts and never record a proof.
 3. **Assumption explicitness (proven on examples).** Positive SymPy
    parameter-domain facts are serialized as `AssumptionSpec` records, and
    exported obligations link to those records by id.
@@ -300,3 +345,6 @@ Updated 2026-06-14: adapter capability diagnostics now include structural
 obligation shape features and facet-level support checks for target family,
 dynamics kind, candidate kind, and obligation shape. The inspection stub still
 records no proof discharge.
+Updated 2026-11-28: IR v4 adds `queries[]`, `verdicts[]` and `claims[]`; the
+drone horizontal-axis package ships its `.smt2` files. Checked with
+`uv run --with pytest-xdist pytest -q -n 8`.

@@ -43,8 +43,10 @@ with these limits:
   analysis, optics/metric geometry, the black-hole demo) is kept but lives in
   `labs/`, out of the core path.
 
-Nothing is discharged yet: today every exported obligation is still
-`rigor="external-required"`. The SMT core is the next phase.
+The SMT core (`engine/smt/`, package v4) has landed. Only the drone
+horizontal axis carries SMT claims so far, and only at sample times:
+between-samples safety is the next phase. Obligations keep their
+`rigor="external-required"` label; claim standings sit beside them.
 
 ## 3. Claim Types
 
@@ -110,9 +112,9 @@ induction, Horn clauses, inference, envelope), `engine/properties/`,
 
 Execution is tracked in `task-queue.md`, one phase at a time:
 
-1. **SMT core** — SymPy to SMT-LIB lowering, Z3/cvc5 runners, verdicts and
-   standing in Python, package v4 carrying the query files; the drone axis
-   shown refuted as exported, then closed with an invariant.
+1. **SMT core** (done) — SymPy to SMT-LIB lowering, Z3/cvc5 runners,
+   verdicts and standing in Python, package v4 carrying the query files; the
+   drone axis shown refuted as exported, then closed with an invariant.
 2. **Sampled-data safety** — exact zero-order-hold maps, invariant inference
    with between-samples safety, counterexample traces, a safe-`dt` envelope;
    repair the drone flagship.

@@ -29,7 +29,13 @@ diagnostics, controlled dynamics, safety metadata, and verification artifacts.
   - Candidate generation: quadratic Lyapunov candidates from a Hurwitz
     linearization, sublevel barrier candidates, and measured level
     suggestions — proposals only, never certification.
-  - Backend-agnostic verification-problem IR v3 encoding continuous and
+  - SMT core (`engine/smt/`): fail-closed SymPy to SMT-LIB 2 lowering, Z3 and
+    cvc5 runners under deterministic resource limits, exact re-validation of
+    every `sat` model, bounded model checking with exact trace replay, 1- and
+    k-induction, and Z3 Spacer as an untrusted invariant proposer. Claim
+    standing (`refuted` / `closed` / `closed-by-both` / `open`) is computed in
+    Python from the verdicts.
+  - Backend-agnostic verification-problem IR v4 encoding continuous and
     discrete dynamics, control/disturbance channels, explicit assumptions,
     candidate certificates, and obligations for external inspection/discharge,
     plus a stub inspection adapter that writes canonical problem JSON and a
@@ -161,6 +167,10 @@ CI (`.github/workflows/ci.yml`) runs the Python tests and the viewer build.
 
 Verification is moving into the engine, centred on Z3 and cvc5: claims are
 limited to what an SMT query can close or refute, with no proof assistants.
-Today every exported obligation is still external-required and the engine
-proves nothing; simulation is never presented as proof. See `docs/VISION.md`
-and `task-queue.md`.
+The drone horizontal axis is the first problem decided in-engine: its exported
+lemmas close alone but are refuted as a composed argument, a re-checked
+invariant closes sample-time safety at `dt = 1/4`, and `dt = 3/4` has a
+replayed counterexample trace. A `closed` standing means the named solver(s)
+returned `unsat` on the shipped queries; it is not a kernel-checked proof.
+Obligations keep their `external-required` label, and simulation is never
+presented as proof. See `docs/VISION.md` and `task-queue.md`.

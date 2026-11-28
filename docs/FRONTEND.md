@@ -96,7 +96,7 @@ geodesic), each stating what is shown, its rigor labels, and MVP vs stretch.
 
 The Verification domain is a clean React island mounted behind a single boundary
 at `#verificationDomain` (lazy chunk, no Systems bundle impact). It renders all
-12 exported verification problems from the `verification-problem/v3` schema under
+12 exported verification problems from the `verification-problem/v4` schema under
 `viewer/public/data/verification/`, regenerable via
 `uv run python -m scripts.generate_verification_problems`.
 
@@ -116,6 +116,10 @@ Capabilities shipped (FE-073–FE-079):
 - **Obligation table** — theorem-environment rows: claim as math (KaTeX),
   assumptions, signed margin, and status badge in its semantic hue; row
   selection links to the figure.
+- **SMT conditions** (`SmtConditionTable.tsx`, v4 problems only) — one plain
+  table per claim: condition meaning, logic, Z3 and cvc5 verdicts, the
+  standing exported by Python, and a download link to each `.smt2` file in the
+  package. Rendering only; the standing is never recomputed in TypeScript.
 - **Certificate traces** — small-multiple sparklines per candidate on a shared
   playhead.
 - **Appendix** — collapsed `<details>` IR: dynamics, regions, candidates,

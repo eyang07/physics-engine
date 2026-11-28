@@ -269,7 +269,18 @@ Capabilities below are listed by topic; lab items say so.
     suggestions.
   - Proof-obligation records and deterministic sampled checks labeled
     `rigor="measured"`.
-  - Backend-agnostic verification-problem IR v3 in `engine.verification`
+  - SMT core in `engine.smt`: `lowering` (fail-closed SymPy to SMT-LIB 2,
+    exact rationals, first-match `Piecewise`, `sqrt` via a fresh variable plus
+    a separate definedness query, automatic `QF_LRA`/`QF_NRA`), `query`
+    (`Query`, `Verdict`), `solvers` (Z3 and cvc5 on the same text, fixed seed,
+    rlimits, every `sat` model re-validated by exact substitution),
+    `standing` (condition and claim standing, disagreement flagged), `bmc`
+    (unrolling with exact trace replay), `induction` (initiation /
+    consecution / safety, k-induction, assumption closure) and `chc` (Z3
+    Spacer as an untrusted invariant proposer, always re-checked).
+    `engine.verification.smt_obligations` poses exported obligations as
+    queries; `scripts/drone_axis_smt.py` decides the drone-axis claims.
+  - Backend-agnostic verification-problem IR v4 in `engine.verification`
     (spec in `docs/verification-ir.md`): continuous and discrete dynamics,
     control/disturbance channels, explicit assumptions, first-class candidate
     certificates locked to `status="candidate"`, and obligations labeled
@@ -368,9 +379,13 @@ Capabilities below are listed by topic; lab items say so.
     typed diagnostics. The export script also writes a deterministic inspection
     artifact index for backend-only discovery. It records no proof results.
 
-The backend does not synthesize, prove, or certify safety today. In-engine
-discharge with Z3 and cvc5 is the next phase (see `docs/VISION.md`); broad
-validated numerics remain out of scope.
+In-engine decisions are limited to the SMT queries above: a `closed` claim
+means Z3 and/or cvc5 returned `unsat` on every shipped query, a `refuted`
+claim carries an exactly re-validated model. These are solver results on the
+stated queries, not certificates; obligations keep `external-required`.
+Between-samples safety, the continuous-time lane and invariant inference
+beyond Spacer are later phases (see `docs/VISION.md`); broad validated
+numerics remain out of scope.
 
 ## Registered Viewer Examples
 
@@ -454,5 +469,5 @@ ignored and should not be committed.
 
 Verification moves into the engine, centred on Z3 and cvc5 (see
 `docs/VISION.md`). The phases are queued in `task-queue.md`: SMT core,
-sampled-data safety, continuous-time lane, case studies, frontend. Until the
-SMT core lands, every exported obligation stays `external-required`.
+sampled-data safety, continuous-time lane, case studies, frontend. The SMT
+core has landed; only the drone horizontal axis carries SMT claims so far.
