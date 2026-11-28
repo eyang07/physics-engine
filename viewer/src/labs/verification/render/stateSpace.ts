@@ -10,10 +10,10 @@
  *   - `renderStateSpace(ctx, scene, selection, phase, …)` draws that scene for a
  *     given playback phase and obligation selection, recomputing nothing.
  */
-import { dossier, dossierRole } from "../../design/dossier";
-import type { ProofStatus, RegionGeometry, VerificationProblem } from "../../data/verification";
-import type { Trajectory } from "../../data/trajectory";
-import { clamp } from "../../util";
+import { dossier, dossierRole } from "../../../design/dossier";
+import type { ProofStatus, RegionGeometry, VerificationProblem } from "../../../data/verification";
+import type { Trajectory } from "../../../data/trajectory";
+import { clamp } from "../../../util";
 
 export type Bounds = {
   minX: number;

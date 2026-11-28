@@ -2,7 +2,7 @@ import { forwardRef } from "react";
 import type { CertificateLaneDescriptor } from "./render/certificateLanes";
 import type { ObligationWorst } from "./render/stateSpace";
 import { MathSpan } from "./MathSpan";
-import { formatSignedMeasured } from "../util";
+import { formatSignedMeasured } from "../../util";
 
 interface TraceLaneProps {
   descriptor: CertificateLaneDescriptor;

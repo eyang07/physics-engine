@@ -2,7 +2,7 @@ import type {
   SmtVerdict,
   VerificationProblem,
   VerificationProblemSummary,
-} from "../data/verification";
+} from "../../data/verification";
 
 // Rendering only: every standing shown here is the one exported by the Python
 // engine (engine/smt/standing.py); nothing is recomputed in TypeScript.

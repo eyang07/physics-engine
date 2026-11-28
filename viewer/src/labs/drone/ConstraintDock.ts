@@ -12,9 +12,9 @@
  * proof. It stays inside the Systems view — it does NOT link to the Verification
  * workbench's obligation table (the two domains are intentionally decoupled).
  */
-import type { Trajectory } from "../data/trajectory";
-import { theme } from "../design/theme";
-import { DRONE_CONSTRAINT_IDS, type DroneConstraintId } from "./adapters/drone";
+import type { Trajectory } from "../../data/trajectory";
+import { theme } from "../../design/theme";
+import { DRONE_CONSTRAINT_IDS, type DroneConstraintId } from "./adapter";
 
 type Interval = [number, number];
 

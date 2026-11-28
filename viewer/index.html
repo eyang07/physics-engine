@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Analytical Mechanics Workbench</title>
+    <title>physics-engine</title>
   </head>
   <body>
     <header id="appBar" class="app-bar">
@@ -11,15 +11,20 @@
         <span class="app-bar__mark" aria-hidden="true">◆</span>
         <span class="app-bar__title">physics-engine</span>
       </div>
-      <nav class="domain-switch" aria-label="Workbench domain">
-        <button id="domainSystems" class="domain-switch__button domain-switch__button--active" type="button">Systems</button>
-        <button id="domainVerification" class="domain-switch__button" type="button">Verification</button>
+      <nav class="domain-switch" aria-label="Views">
+        <a id="navLab" class="domain-switch__button" href="#/lab">Lab</a>
+        <a id="navGallery" class="domain-switch__button" href="#/gallery">Gallery</a>
+        <a id="navLabs" class="domain-switch__button" href="#/labs">Labs</a>
       </nav>
-      <button id="aboutButton" class="app-bar__about" type="button">About</button>
+      <div class="app-bar__actions">
+        <button id="themeToggle" class="app-bar__about" type="button" aria-pressed="false" aria-label="Dark theme">Dark<span class="app-bar__wide"> theme</span></button>
+        <button id="aboutButton" class="app-bar__about" type="button">About</button>
+      </div>
     </header>
 
     <main id="workbench" class="workbench">
-      <section id="systemsDomain" class="domain domain--active" aria-label="Systems workbench">
+      <section id="labDomain" class="domain" aria-label="Lab" hidden></section>
+      <section id="systemsDomain" class="domain" aria-label="Gallery of systems" hidden>
         <aside class="catalog" aria-label="System catalog">
           <p class="control-label">systems</p>
           <div id="systemCatalog" class="system-catalog"></div>
@@ -105,7 +110,37 @@
           </div>
         </aside>
       </section>
-      <section id="verificationDomain" class="domain" aria-label="Verification workbench" hidden></section>
+      <section id="labsDomain" class="domain" aria-label="Labs" hidden>
+        <div class="labs-index">
+          <p class="labs-index__eyebrow">Labs</p>
+          <h1 class="labs-index__title">Exploratory views</h1>
+          <p class="labs-index__copy">
+            Views outside the core Lab and Gallery. Each reads its own generated data.
+          </p>
+          <ul class="labs-index__list">
+            <li>
+              <a class="labs-index__card" href="#/labs/fourier" id="labsFourier">
+                <strong>Fourier Learning Lab</strong>
+                <span>Series, convolution kernels, transforms and sampling, from exported lessons.</span>
+              </a>
+            </li>
+            <li>
+              <a class="labs-index__card" href="/blackhole.html" id="labsBlackhole">
+                <strong>Event Horizon demo</strong>
+                <span>An interactive black-hole exploration (opens its own page).</span>
+              </a>
+            </li>
+            <li>
+              <a class="labs-index__card" href="#/labs/verification" id="labsVerification">
+                <strong>Verification dossier (legacy)</strong>
+                <span>The verification-problem v3/v4 views; data from <code>make legacy-data</code>.</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section id="fourierDomain" class="domain" aria-label="Fourier learning lab" hidden></section>
+      <section id="verificationDomain" class="domain" aria-label="Verification dossier (legacy)" hidden></section>
     </main>
 
     <dialog id="aboutDialog" class="about">
@@ -117,12 +152,13 @@
           Lagrangians, Hamiltonians, symmetries, conserved quantities, controls,
           fields, and generated trajectories — into visual simulations. Python is
           the source of mathematical truth; this viewer only renders what it
-          exports.
+          exports. The Lab shows each case study's verification package; the
+          Gallery shows the generated systems.
         </p>
         <button id="aboutClose" class="about__close" type="button">Close</button>
       </div>
     </dialog>
 
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/shell/app.ts"></script>
   </body>
 </html>

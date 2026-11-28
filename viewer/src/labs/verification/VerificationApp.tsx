@@ -3,12 +3,12 @@ import type {
   VerificationProblemSummary,
   VerificationProblem,
   PackageIndexEntry,
-} from "../data/verification";
+} from "../../data/verification";
 import {
   loadVerificationIndex,
   loadVerificationPackageIndex,
   loadVerificationProblem,
-} from "../data/verification";
+} from "../../data/verification";
 import type { ObligationKind } from "./status";
 import { deriveClaimStatus } from "./status";
 import { DocketRail } from "./DocketRail";

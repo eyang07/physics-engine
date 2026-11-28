@@ -63,8 +63,12 @@ export const THREE_LENS_IDS = new Set<string>([
   "freeRigidBodyPolhode",
   "nBodyOrbits",
   "membraneModes",
-  "droneGeofence",
 ]);
+
+/** Route a lab-registered lens id to the Three.js stage (labs/galleryExtensions.ts). */
+export function registerThreeLens(lensId: string): void {
+  THREE_LENS_IDS.add(lensId);
+}
 
 /** Resolve which stage primitive renders a lens, or `fallback` if none yet. */
 export function resolveRendererSurface(lensId: string): RendererSurface {

@@ -1,0 +1,189 @@
+/* Shell chrome (app bar, navigation, Labs index) — interface theme tokens. */
+
+.app-bar {
+  border-bottom-color: var(--ui-line);
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+}
+
+.app-bar__mark {
+  color: var(--ui-accent);
+}
+
+.app-bar__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.app-bar__about {
+  border-color: var(--ui-line);
+  color: var(--ui-fg-muted);
+}
+
+.app-bar__about:hover,
+.app-bar__about[aria-pressed="true"] {
+  border-color: var(--ui-line-strong);
+  color: var(--ui-fg);
+}
+
+.domain-switch {
+  border-color: var(--ui-line);
+  background: var(--ui-surface-2);
+}
+
+a.domain-switch__button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.domain-switch__button {
+  color: var(--ui-fg-muted);
+}
+
+.domain-switch__button:hover {
+  color: var(--ui-fg);
+  background: var(--ui-surface);
+}
+
+.domain-switch__button--active,
+.domain-switch__button--active:hover {
+  color: var(--ui-on-accent);
+  background: var(--ui-accent);
+}
+
+.app-bar :focus-visible,
+.labs-index :focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+/* The Lab and the Labs index scroll with the document. */
+body[data-view="lab"],
+body[data-view="labs"] {
+  background: var(--ui-bg);
+}
+
+body[data-view="lab"] .workbench,
+body[data-view="labs"] .workbench {
+  height: auto;
+  min-height: calc(100vh - var(--bar-h));
+  background: var(--ui-bg);
+}
+
+#labDomain.domain--active,
+#labsDomain.domain--active {
+  display: block;
+  height: auto;
+  background: var(--ui-bg);
+}
+
+.labs-index {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
+  color: var(--ui-fg);
+}
+
+.labs-index__eyebrow {
+  margin: 0;
+  color: var(--ui-fg-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+.labs-index__title {
+  margin: var(--space-1) 0 var(--space-2);
+  font-family: var(--font-display);
+}
+
+.labs-index__copy {
+  color: var(--ui-fg-muted);
+}
+
+.labs-index__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.labs-index__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-md);
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  text-decoration: none;
+}
+
+.labs-index__card span {
+  color: var(--ui-fg-muted);
+  font-size: var(--text-sm);
+}
+
+.labs-index__card:hover {
+  border-color: var(--ui-line-strong);
+}
+
+/* Gallery: a load failure is said on the stage, with the regenerate command. */
+.stage__error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: 420px;
+  padding: var(--space-4);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--ink-800);
+  color: var(--text-primary);
+  transform: translate(-50%, -50%);
+}
+
+.stage__error p {
+  margin: 0 0 var(--space-2);
+}
+
+.stage__error-title {
+  font-weight: var(--weight-bold);
+}
+
+.stage__error pre {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--ink-900);
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 760px) {
+  .app-bar {
+    gap: var(--space-2);
+    padding: 0 10px;
+  }
+
+  .app-bar__title {
+    display: none;
+  }
+
+  .domain-switch__button {
+    padding: 0 12px;
+  }
+
+  .app-bar__about {
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+
+  .app-bar__wide {
+    display: none;
+  }
+}

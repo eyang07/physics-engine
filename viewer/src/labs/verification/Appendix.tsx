@@ -6,8 +6,8 @@ import type {
   PackageComponent,
   EnclosureStatus,
   IrObligation,
-} from "../data/verification";
-import { loadVerificationPackageManifest } from "../data/verification";
+} from "../../data/verification";
+import { loadVerificationPackageManifest } from "../../data/verification";
 import { MathSpan } from "./MathSpan";
 
 interface AppendixProps {

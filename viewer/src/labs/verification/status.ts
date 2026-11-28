@@ -9,7 +9,7 @@ import type {
   IrObligation,
   ProofStatus,
   EnclosureStatus,
-} from "../data/verification";
+} from "../../data/verification";
 
 export type ObligationKind = "violated" | "pending" | "measured" | "certified-numeric";
 

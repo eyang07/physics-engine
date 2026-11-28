@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { IrRegion, VerificationProblem } from "../data/verification";
+import type { IrRegion, VerificationProblem } from "../../data/verification";
 import type { StateSpaceSelection } from "./render/stateSpace";
 import {
   prepareStateSpaceScene,

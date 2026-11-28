@@ -1,4 +1,4 @@
-import type { IrObligation, IrAssumption } from "../data/verification";
+import type { IrObligation, IrAssumption } from "../../data/verification";
 import type { ObligationStanding } from "./status";
 import { OBLIGATION_STATUS_COPY } from "./status";
 import { MathSpan } from "./MathSpan";

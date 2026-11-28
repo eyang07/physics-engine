@@ -7,7 +7,7 @@
  * Measured evidence — never a proof.
  */
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import type { VerificationProblem } from "../data/verification";
+import type { VerificationProblem } from "../../data/verification";
 import type { PlaybackClock } from "./playback";
 import { MathSpan } from "./MathSpan";
 import {

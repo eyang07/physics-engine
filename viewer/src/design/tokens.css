@@ -158,3 +158,198 @@
   background: var(--paper-bg);
   font-family: var(--font-sans);
 }
+
+/*
+ * Interface theme — light and dark, for the shell and the Lab.
+ *
+ * Light by default; dark under `prefers-color-scheme: dark` unless the reader
+ * chose light, or whenever `<html data-theme="dark">` (the theme toggle in the
+ * app bar sets data-theme). The Gallery stage keeps its own dark ink above.
+ * Canvas code reads the --plot-* tokens through figure/palette.ts; the Lab has
+ * no colour literals of its own.
+ *
+ * Standing hues (--st-*) carry meaning: closed by both solvers, closed by one,
+ * refuted, open, surveyed, and a warning hue for vacuity / disagreement.
+ * Foreground/background pairs meet WCAG AA (4.5:1) in both themes.
+ */
+:root {
+  color-scheme: light;
+  --ui-bg: #f5f6f8;
+  --ui-surface: #ffffff;
+  --ui-surface-2: #eef1f4;
+  --ui-line: #d5dbe1;
+  --ui-line-strong: #aeb8c2;
+  --ui-fg: #17212b;
+  --ui-fg-muted: #4b5763;
+  --ui-fg-faint: #5f6b77;
+  --ui-link: #1a5ba3;
+  --ui-focus: #1a5ba3;
+  --ui-accent: #1a5ba3;
+  --ui-on-accent: #ffffff;
+  --ui-code-bg: #eef1f4;
+  --ui-shadow: 0 1px 2px rgba(23, 33, 43, 0.06), 0 6px 18px rgba(23, 33, 43, 0.05);
+
+  --st-both-fg: #17663a;
+  --st-both-bg: #e1f2e7;
+  --st-closed-fg: #0d6464;
+  --st-closed-bg: #dcf1f0;
+  --st-refuted-fg: #a02418;
+  --st-refuted-bg: #fbe5e2;
+  --st-open-fg: #4b5763;
+  --st-open-bg: #eceff2;
+  --st-surveyed-fg: #3a449a;
+  --st-surveyed-bg: #e7e9f8;
+  --st-warn-fg: #8a4b00;
+  --st-warn-bg: #fdefd6;
+
+  --plot-bg: #ffffff;
+  --plot-grid: #e9edf1;
+  --plot-axis: #9aa5b0;
+  --plot-text: #17212b;
+  --plot-text-muted: #4b5763;
+  --plot-ramp-1: #f4f8fb;
+  --plot-ramp-2: #d3e3ef;
+  --plot-ramp-3: #9fc3dc;
+  --plot-ramp-4: #5e98c2;
+  --plot-ramp-5: #2f6a9b;
+  --plot-neg: #5b8fd0;
+  --plot-mid: #ffffff;
+  --plot-pos: #d4705f;
+  --plot-set-fill: rgba(23, 102, 58, 0.13);
+  --plot-set-edge: #17663a;
+  --plot-vector: #8692a0;
+  --plot-cat-1: #1a5ba3;
+  --plot-cat-2: #b0531a;
+  --plot-cat-3: #6a3fa0;
+  --plot-cat-4: #137062;
+  --plot-cat-5: #9a2d5d;
+  --plot-cat-6: #5c6b00;
+  --plot-measured: #4b5763;
+  --plot-simulated: #1a5ba3;
+  --plot-trace: #c0392b;
+  --plot-trace-faint: rgba(192, 57, 43, 0.28);
+  --plot-exit: #7d1409;
+  --plot-highlight: #e09b00;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ui-bg: #0e131a;
+    --ui-surface: #151c25;
+    --ui-surface-2: #1c2531;
+    --ui-line: #2a3543;
+    --ui-line-strong: #415064;
+    --ui-fg: #e6ebf1;
+    --ui-fg-muted: #a7b2bf;
+    --ui-fg-faint: #8f9aa7;
+    --ui-link: #86b9ff;
+    --ui-focus: #86b9ff;
+    --ui-accent: #86b9ff;
+    --ui-on-accent: #0e131a;
+    --ui-code-bg: #1c2531;
+    --ui-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 22px rgba(0, 0, 0, 0.3);
+
+    --st-both-fg: #8fdcaa;
+    --st-both-bg: #163322;
+    --st-closed-fg: #84dbd4;
+    --st-closed-bg: #123332;
+    --st-refuted-fg: #ffa294;
+    --st-refuted-bg: #3c1c18;
+    --st-open-fg: #bcc6d1;
+    --st-open-bg: #252f3b;
+    --st-surveyed-fg: #b4bcff;
+    --st-surveyed-bg: #23284d;
+    --st-warn-fg: #f4c873;
+    --st-warn-bg: #392b10;
+
+    --plot-bg: #10161e;
+    --plot-grid: #1d2631;
+    --plot-axis: #4d5b6c;
+    --plot-text: #e6ebf1;
+    --plot-text-muted: #a7b2bf;
+    --plot-ramp-1: #10161e;
+    --plot-ramp-2: #16304a;
+    --plot-ramp-3: #1f5276;
+    --plot-ramp-4: #357fa3;
+    --plot-ramp-5: #74c2c9;
+    --plot-neg: #3f7fd6;
+    --plot-mid: #10161e;
+    --plot-pos: #d9654f;
+    --plot-set-fill: rgba(143, 220, 170, 0.14);
+    --plot-set-edge: #8fdcaa;
+    --plot-vector: #66758a;
+    --plot-cat-1: #86b9ff;
+    --plot-cat-2: #f2a36e;
+    --plot-cat-3: #c5a6ff;
+    --plot-cat-4: #6fd8c6;
+    --plot-cat-5: #f193bb;
+    --plot-cat-6: #cbd66e;
+    --plot-measured: #a7b2bf;
+    --plot-simulated: #86b9ff;
+    --plot-trace: #ff8a7a;
+    --plot-trace-faint: rgba(255, 138, 122, 0.3);
+    --plot-exit: #ffd166;
+    --plot-highlight: #ffd166;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ui-bg: #0e131a;
+  --ui-surface: #151c25;
+  --ui-surface-2: #1c2531;
+  --ui-line: #2a3543;
+  --ui-line-strong: #415064;
+  --ui-fg: #e6ebf1;
+  --ui-fg-muted: #a7b2bf;
+  --ui-fg-faint: #8f9aa7;
+  --ui-link: #86b9ff;
+  --ui-focus: #86b9ff;
+  --ui-accent: #86b9ff;
+  --ui-on-accent: #0e131a;
+  --ui-code-bg: #1c2531;
+  --ui-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 22px rgba(0, 0, 0, 0.3);
+
+  --st-both-fg: #8fdcaa;
+  --st-both-bg: #163322;
+  --st-closed-fg: #84dbd4;
+  --st-closed-bg: #123332;
+  --st-refuted-fg: #ffa294;
+  --st-refuted-bg: #3c1c18;
+  --st-open-fg: #bcc6d1;
+  --st-open-bg: #252f3b;
+  --st-surveyed-fg: #b4bcff;
+  --st-surveyed-bg: #23284d;
+  --st-warn-fg: #f4c873;
+  --st-warn-bg: #392b10;
+
+  --plot-bg: #10161e;
+  --plot-grid: #1d2631;
+  --plot-axis: #4d5b6c;
+  --plot-text: #e6ebf1;
+  --plot-text-muted: #a7b2bf;
+  --plot-ramp-1: #10161e;
+  --plot-ramp-2: #16304a;
+  --plot-ramp-3: #1f5276;
+  --plot-ramp-4: #357fa3;
+  --plot-ramp-5: #74c2c9;
+  --plot-neg: #3f7fd6;
+  --plot-mid: #10161e;
+  --plot-pos: #d9654f;
+  --plot-set-fill: rgba(143, 220, 170, 0.14);
+  --plot-set-edge: #8fdcaa;
+  --plot-vector: #66758a;
+  --plot-cat-1: #86b9ff;
+  --plot-cat-2: #f2a36e;
+  --plot-cat-3: #c5a6ff;
+  --plot-cat-4: #6fd8c6;
+  --plot-cat-5: #f193bb;
+  --plot-cat-6: #cbd66e;
+  --plot-measured: #a7b2bf;
+  --plot-simulated: #86b9ff;
+  --plot-trace: #ff8a7a;
+  --plot-trace-faint: rgba(255, 138, 122, 0.3);
+  --plot-exit: #ffd166;
+  --plot-highlight: #ffd166;
+}

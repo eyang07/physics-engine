@@ -7,10 +7,10 @@
  * both call `drawCertificateLane` with a lane's draw state; behaviour and pixels
  * are identical to the previous in-class `drawLane`.
  */
-import { dossier } from "../../design/dossier";
-import type { CertificateSeries } from "../../data/verification";
+import { dossier } from "../../../design/dossier";
+import type { CertificateSeries } from "../../../data/verification";
 import type { ObligationWorst } from "./stateSpace";
-import { clamp } from "../../util";
+import { clamp } from "../../../util";
 
 /** The draw state one certificate lane needs — the canvas-only subset of the
  * lane the owning class holds. The full `Lane` (with its DOM row/readout) is a

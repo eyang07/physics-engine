@@ -1,4 +1,4 @@
-import type { VerificationProblemSummary, PackageIndexEntry, VerificationProblem } from "../data/verification";
+import type { VerificationProblemSummary, PackageIndexEntry, VerificationProblem } from "../../data/verification";
 import type { ObligationKind } from "./status";
 import { RungGlyph } from "./RungGlyph";
 

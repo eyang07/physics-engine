@@ -1,4 +1,4 @@
-import type { VerificationProblem } from "../data/verification";
+import type { VerificationProblem } from "../../data/verification";
 import { deriveAllStandings } from "./status";
 import { worstByObligation } from "./render/stateSpace";
 import { ObligationRow } from "./ObligationRow";

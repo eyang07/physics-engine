@@ -1,4 +1,4 @@
-import type { VerificationProblem } from "../data/verification";
+import type { VerificationProblem } from "../../data/verification";
 import { deriveClaimStatus, deriveAllStandings, STATUS_COPY } from "./status";
 import { CertificationScale } from "./CertificationScale";
 

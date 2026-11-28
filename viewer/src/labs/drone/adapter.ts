@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { theme } from "../../design/theme";
 import type { Trajectory } from "../../data/trajectory";
-import { vectorArrow } from "../primitives";
-import { regionBox, regionCylinder } from "../RegionMesh";
+import { vectorArrow } from "../../render/primitives";
+import { regionBox, regionCylinder } from "../../render/RegionMesh";
 import type {
   AdapterContext,
   AdapterFrame,
   CameraDefaultSpec,
   SystemAdapter,
-} from "../SystemAdapter";
+} from "../../render/SystemAdapter";
 
 /**
  * FE-090 — the geofenced-drone flagship lens (MVP): the exported safe-set

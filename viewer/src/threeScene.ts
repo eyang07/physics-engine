@@ -33,7 +33,8 @@ export type ThreeMode =
   | "freeRigidBodyPolhode"
   | "nBodyOrbits"
   | "membraneModes"
-  | "droneGeofence";
+  // Lens ids registered by labs (labs/galleryExtensions.ts).
+  | (string & {});
 
 /**
  * FE-084 — `ThreeScene` is now a thin facade over the render stage and the
@@ -223,9 +224,8 @@ export class ThreeScene {
     }
   }
 
-  // FE-092 — forward a constraint-region highlight to the active adapter (the
-  // drone lens); a no-op for adapters without exported regions. Stays inside the
-  // Systems view — no coupling to the Verification workbench.
+  // FE-092 — forward a constraint-region highlight to the active adapter (a lens
+  // panel's selection); a no-op for adapters without exported regions.
   highlightConstraint(id: string | null) {
     if (!this.adapter?.highlightConstraint) {
       return;

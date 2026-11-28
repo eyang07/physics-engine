@@ -1,3 +1,9 @@
+/**
+ * The Gallery: the Systems workbench (catalog, stage, inspector) over the
+ * exported manifest and trajectories. Loaded lazily by the shell
+ * (shell/app.ts) the first time the Gallery is shown; the shell owns
+ * navigation and calls `setGalleryActive` / `applyGalleryRoute`.
+ */
 import "katex/dist/katex.min.css";
 import { ThreeScene, type ThreeMode, type Trajectory } from "./threeScene";
 import { theme } from "./design/theme";
@@ -39,7 +45,9 @@ import { drawVectorFieldOverlay, robustMagnitudeMax } from "./vectorFieldCanvas"
 import { drawWaveScene } from "./waveCanvas";
 import { resolveRendererSurface } from "./rendererRegistry";
 import { createInvariantHUD } from "./render/InvariantHUD";
-import { createDroneConstraintDock } from "./render/DroneConstraintDock";
+import { createLensPanels } from "./render/lensPanels";
+import { navigate, type Route } from "./shell/router";
+import "./labs/galleryExtensions";
 import { captureScreenshot, downloadBlob, startRecording, type Recording } from "./render/capture";
 import { createScalarLegend } from "./scalarLegend";
 import { createBodyLegend } from "./bodyLegend";
@@ -91,31 +99,6 @@ function requireElement<T extends Element>(selector: string): T {
 }
 
 const systemsDomain = requireElement<HTMLElement>("#systemsDomain");
-const verificationDomain = requireElement<HTMLElement>("#verificationDomain");
-const domainSystemsButton = requireElement<HTMLButtonElement>("#domainSystems");
-const domainVerificationButton = requireElement<HTMLButtonElement>("#domainVerification");
-const domainSwitch = requireElement<HTMLElement>(".domain-switch");
-const workbench = requireElement<HTMLElement>("#workbench");
-
-// The Fourier Lab is a TypeScript-mounted third domain. Keeping its host and
-// switch here preserves the single existing HTML entry while still allowing a
-// direct #fourier route and a lazy frontend bundle.
-const domainFourierButton = document.createElement("button");
-domainFourierButton.id = "domainFourier";
-domainFourierButton.className = "domain-switch__button";
-domainFourierButton.type = "button";
-domainFourierButton.textContent = "Fourier";
-domainSwitch.append(domainFourierButton);
-
-const fourierDomain = document.createElement("section");
-fourierDomain.id = "fourierDomain";
-fourierDomain.className = "domain";
-fourierDomain.setAttribute("aria-label", "Fourier learning lab");
-fourierDomain.hidden = true;
-workbench.append(fourierDomain);
-const aboutButton = requireElement<HTMLButtonElement>("#aboutButton");
-const aboutDialog = requireElement<HTMLDialogElement>("#aboutDialog");
-const aboutClose = requireElement<HTMLButtonElement>("#aboutClose");
 const systemCatalog = requireElement<HTMLElement>("#systemCatalog");
 const stage = requireElement<HTMLElement>("#systemsDomain .stage");
 const canvas = requireElement<HTMLCanvasElement>("#scene");
@@ -202,12 +185,10 @@ stage.appendChild(scalarFieldDensityReadout.element);
 const invariantHUD = createInvariantHUD();
 stage.appendChild(invariantHUD.element);
 
-// FE-092 — the drone lens' self-contained constraint dock (geofence / keep-out /
-// disturbance-robustness). Selecting a constraint emphasizes its 3D geometry;
-// the highlight stays inside the Systems view (no Verification cross-link).
-const constraintDock = createDroneConstraintDock();
-stage.appendChild(constraintDock.element);
-constraintDock.onSelect((id) => threeScene.highlightConstraint(id));
+// Lens panels: optional per-lens docks registered by lens id (none in the core;
+// see labs/galleryExtensions.ts). Selecting a constraint in a panel emphasizes
+// its 3D geometry through the scene.
+const lensPanels = createLensPanels(stage, (id) => threeScene.highlightConstraint(id));
 
 const trajectorySource = new StaticSource();
 const structurePanel = new StructurePanel(principlesPanel, invariantsPanel, parametersPanel, loopPhaseArc);
@@ -222,10 +203,8 @@ const timeline = new Timeline({
   clock,
 });
 
-type Domain = "systems" | "verification" | "fourier";
-let activeDomain: Domain = "systems";
-let unmountVerification: (() => void) | null = null;
-let unmountFourier: (() => void) | null = null;
+let galleryActive = false;
+let loadFailure: string | null = null;
 
 let examples: SystemManifest[] = [];
 let lensById = new Map<string, ManifestLens>();
@@ -331,44 +310,6 @@ modeBlend.addEventListener("input", () => {
   }
 });
 
-aboutButton.addEventListener("click", () => {
-  aboutDialog.showModal();
-});
-
-aboutClose.addEventListener("click", () => {
-  aboutDialog.close();
-});
-
-domainSystemsButton.addEventListener("click", () => {
-  if (window.location.hash === "#fourier") {
-    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
-  }
-  setDomain("systems");
-});
-
-domainVerificationButton.addEventListener("click", () => {
-  if (window.location.hash === "#fourier") {
-    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
-  }
-  setDomain("verification");
-});
-
-domainFourierButton.addEventListener("click", () => {
-  if (window.location.hash !== "#fourier") {
-    window.location.hash = "fourier";
-  } else {
-    setDomain("fourier");
-  }
-});
-
-window.addEventListener("hashchange", () => {
-  if (window.location.hash === "#fourier") {
-    setDomain("fourier");
-  } else if (activeDomain === "fourier") {
-    setDomain("systems");
-  }
-});
-
 systemSelect.addEventListener("change", () => {
   void selectExample(systemSelect.value);
 });
@@ -457,10 +398,12 @@ function renderVisualizationButtons() {
     button.className = "mode-switch__button";
     button.textContent = visualization.title;
     button.classList.toggle("mode-switch__button--active", visualization.id === activeLensId);
+    button.setAttribute("aria-pressed", String(visualization.id === activeLensId));
     button.addEventListener("click", () => {
       selectedVisualization = visualization;
       applyVisualization();
       renderVisualizationButtons();
+      syncGalleryRoute();
     });
     visualizationModes.append(button);
   });
@@ -657,67 +600,43 @@ function setCanvasMode(mode: "2d" | "3d") {
   fitToSystem.hidden = is2d;
 }
 
-function setDomain(domain: Domain) {
-  activeDomain = domain;
-  const systemsActive = domain === "systems";
-  const verificationActive = domain === "verification";
-  const fourierActive = domain === "fourier";
-  systemsDomain.classList.toggle("domain--active", systemsActive);
-  systemsDomain.hidden = !systemsActive;
-  verificationDomain.classList.toggle("domain--active", verificationActive);
-  verificationDomain.hidden = !verificationActive;
-  fourierDomain.classList.toggle("domain--active", fourierActive);
-  fourierDomain.hidden = !fourierActive;
-  domainSystemsButton.classList.toggle("domain-switch__button--active", systemsActive);
-  domainVerificationButton.classList.toggle("domain-switch__button--active", verificationActive);
-  domainFourierButton.classList.toggle("domain-switch__button--active", fourierActive);
-  threeScene.setActive(
-    systemsActive && selectedVisualization !== null && isThreeMode(selectedVisualization.id),
-  );
-  if (systemsActive) {
-    if (unmountVerification) {
-      unmountVerification();
-      unmountVerification = null;
-    }
-    if (unmountFourier) {
-      unmountFourier();
-      unmountFourier = null;
-    }
+/** Show or hide the Gallery (the shell calls this on navigation). */
+export function setGalleryActive(active: boolean) {
+  galleryActive = active;
+  systemsDomain.classList.toggle("domain--active", active);
+  systemsDomain.hidden = !active;
+  threeScene.setActive(active && selectedVisualization !== null && isThreeMode(selectedVisualization.id));
+  if (active) {
     resize2dCanvas();
     threeScene.resize();
-  } else if (verificationActive) {
-    if (unmountFourier) {
-      unmountFourier();
-      unmountFourier = null;
-    }
-    void import("./verification/mount").then(({ mountVerificationApp, unmountVerificationApp }) => {
-      if (activeDomain === "verification") {
-        mountVerificationApp(verificationDomain);
-        unmountVerification = unmountVerificationApp;
-      }
-    });
-  } else {
-    if (unmountVerification) {
-      unmountVerification();
-      unmountVerification = null;
-    }
-    void import("./labs/fourier/mount").then(({ mountFourierApp, unmountFourierApp }) => {
-      if (activeDomain === "fourier") {
-        mountFourierApp(fourierDomain);
-        unmountFourier = unmountFourierApp;
-      }
-    });
   }
 }
 
-function activateSystemsDomain() {
-  systemsDomain.classList.add("domain--active");
-  systemsDomain.hidden = false;
-  threeScene.setActive(
-    selectedVisualization !== null && isThreeMode(selectedVisualization.id),
-  );
-  resize2dCanvas();
-  threeScene.resize();
+/** Reflect the selected system and lens in the URL (#/gallery/<system>/<lens>). */
+function syncGalleryRoute() {
+  if (!galleryActive || !selectedExample || !selectedVisualization) return;
+  navigate({ view: "gallery", path: [selectedExample.id, selectedVisualization.id], params: {} }, true);
+}
+
+let pendingRoute: string[] | null = null;
+
+/** Select the system and lens named by a #/gallery/<system>/<lens> route. */
+export function applyGalleryRoute(route: Route) {
+  const [systemId, lensId] = route.path;
+  if (examples.length === 0) {
+    pendingRoute = route.path;
+    return;
+  }
+  const example = systemId ? examples.find((e) => e.id === systemId) : undefined;
+  if (example && example.id !== selectedExample?.id) {
+    void selectExample(example.id, lensId);
+  } else if (lensId && selectedExample?.lenses.includes(lensId) && lensId !== selectedVisualization?.id) {
+    selectedVisualization = lensFor(lensId);
+    applyVisualization();
+    renderVisualizationButtons();
+  } else {
+    syncGalleryRoute();
+  }
 }
 
 function applyVisualization() {
@@ -801,13 +720,9 @@ function applyVisualization() {
     invariantHUD.show();
   }
 
-  // FE-092: the constraint dock is the drone lens' own panel; other lenses clear
-  // any active highlight and hide it.
-  if (selectedVisualization.id === "droneGeofence") {
-    constraintDock.show();
-  } else {
-    constraintDock.hide();
-  }
+  // A lens panel registered for this lens id shows; any other is hidden and
+  // its highlight cleared.
+  lensPanels.select(selectedVisualization.id);
 
   // The normal-mode selector + superposition scrub show only for the mode lens.
   renderModeControls();
@@ -819,13 +734,13 @@ function applyVisualization() {
   renderMembraneControls();
 }
 
-async function selectExample(exampleId: string) {
+async function selectExample(exampleId: string, lensId?: string) {
   const nextExample = examples.find((example) => example.id === exampleId) ?? examples[0];
   if (!nextExample) {
     return;
   }
   selectedExample = nextExample;
-  selectedVisualization = lensFor(nextExample.lenses[0]);
+  selectedVisualization = lensFor(lensId && nextExample.lenses.includes(lensId) ? lensId : nextExample.lenses[0]);
   selectedVariant = defaultVariant(nextExample);
   selectedModeIndex = 0;
   selectedSeriesIndex = 0;
@@ -836,6 +751,7 @@ async function selectExample(exampleId: string) {
   updateCatalogActive();
   renderVisualizationButtons();
   renderVariantButtons();
+  syncGalleryRoute();
   await loadAndRender();
 }
 
@@ -860,7 +776,7 @@ async function loadAndRender() {
   trajectory = loaded;
   pendulumBounds = example.id === "pendulum" ? computePendulumBounds(loaded) : null;
   invariantHUD.setTrajectory(loaded);
-  constraintDock.setTrajectory(loaded);
+  lensPanels.setTrajectory(loaded);
   timeline.setDuration(trajectoryDuration(loaded));
   applyVisualization();
   void structurePanel.show(example.id, loaded);
@@ -903,7 +819,7 @@ function drawFallbackStage(title: string, width: number, height: number) {
 }
 
 function render(now: number) {
-  if (activeDomain !== "systems") {
+  if (!galleryActive) {
     requestAnimationFrame(render);
     return;
   }
@@ -912,7 +828,7 @@ function render(now: number) {
     drawStageBackground(ctx, canvas.clientWidth, canvas.clientHeight);
     ctx.fillStyle = theme.textMuted;
     ctx.font = '16px "IBM Plex Sans", system-ui, sans-serif';
-    ctx.fillText("Loading example data...", 32, 48);
+    if (!loadFailure) ctx.fillText("Loading example data...", 32, 48);
     requestAnimationFrame(render);
     return;
   }
@@ -1016,13 +932,8 @@ function render(now: number) {
   structurePanel.update(current.phase);
   diagnosticsPanel.update(current.phase);
   invariantHUD.update(current.index);
-  constraintDock.update(current.index);
+  lensPanels.update(current.index);
   requestAnimationFrame(render);
-}
-
-activateSystemsDomain();
-if (window.location.hash === "#fourier") {
-  setDomain("fourier");
 }
 
 async function initialize() {
@@ -1030,18 +941,38 @@ async function initialize() {
     const manifest = await loadManifest();
     examples = manifest.systems;
     lensById = new Map(manifest.lenses.map((lens) => [lens.id, lens]));
-    selectedExample = examples[0] ?? null;
+    const [routeSystem, routeLens] = pendingRoute ?? [];
+    pendingRoute = null;
+    selectedExample = examples.find((e) => e.id === routeSystem) ?? examples[0] ?? null;
     selectedVisualization = selectedExample ? lensFor(selectedExample.lenses[0]) : null;
     populateSystemSelect();
     renderSystemCatalog();
-    // Boot straight into the workbench: render the first system's stage
+    // Boot straight into the workbench: render the selected system's stage
     // immediately instead of waiting behind a splash gate.
     if (selectedExample) {
-      await selectExample(selectedExample.id);
+      await selectExample(selectedExample.id, routeLens);
     }
   } catch (error) {
-    console.warn("Manifest preload failed:", error);
+    // No silent hang: the stage says what failed and how to regenerate.
+    loadFailure = error instanceof Error ? error.message : String(error);
+    console.warn("Manifest load failed:", error);
+    showLoadFailure(loadFailure);
   }
+}
+
+function showLoadFailure(detail: string) {
+  const note = document.createElement("div");
+  note.className = "stage__error";
+  note.setAttribute("role", "alert");
+  const title = document.createElement("p");
+  title.className = "stage__error-title";
+  title.textContent = "The gallery data could not be loaded.";
+  const text = document.createElement("p");
+  text.textContent = `${detail}. Generate it from the repository root, then reload:`;
+  const command = document.createElement("pre");
+  command.textContent = "make data";
+  note.append(title, text, command);
+  stage.append(note);
 }
 
 void initialize();
