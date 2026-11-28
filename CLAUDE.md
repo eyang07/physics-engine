@@ -13,20 +13,27 @@ engine with a browser viewer.
 - TypeScript renders generated data and must not re-derive physics.
 - Generated trajectories and manifests are deterministic and regenerable.
 - Safety/certificate support is currently candidate metadata plus
-  verification-problem IR, not proof or certification.
+  verification-problem IR, not proof or certification. The direction is
+  in-engine discharge with Z3 and cvc5 only (no proof assistants); see
+  `docs/VISION.md`.
 
 Important directories:
 
 - `engine/mechanics/` - Lagrangian/Hamiltonian mechanics and symbolic structure.
-- `engine/dynamics/` - first-order, controlled, ray/media/metric, diagnostics,
-  and safety-candidate tools.
+- `engine/dynamics/` - first-order, controlled, discrete, cotangent, Kepler
+  orbit, diagnostics, and safety-candidate tools.
 - `engine/verification/` - backend-agnostic verification-problem IR.
-- `engine/numerics/` - integration.
-- `engine/export/` - trajectory and manifest JSON contracts.
-- `systems/` - pure symbolic system definitions.
-- `scripts/` - registry and generators.
-- `viewer/` - Vite/TypeScript viewer.
-- `tests/` - backend and export regression tests.
+- `engine/numerics/` - integration and exact-rational intervals.
+- `engine/export/` - trajectory, manifest and render-hint JSON contracts.
+- `systems/` - pure symbolic definitions of core systems.
+- `scripts/` - core registry (`example_specs.py`), combined registry
+  (`registry.py`), generators.
+- `tests/` - core backend and export regression tests.
+- `labs/` - relativity, electrodynamics, fields, field theory, Fourier
+  analysis, media/metric/ray optics, with `labs/systems/`, `labs/scripts/`
+  and `labs/tests/`. Labs may import `engine`; `engine/` must never import
+  `labs` (`tests/test_import_direction.py`).
+- `viewer/` - Vite/TypeScript viewer; lab-only views in `viewer/src/labs/`.
 
 ## Working Principles
 
@@ -44,12 +51,17 @@ Important directories:
 ## Common Commands
 
 ```sh
-pytest -q
-python -m scripts.generate_all_examples
-cd viewer && npm run build
+make test        # uv run pytest -q (tests/ and labs/tests/)
+make test-core   # uv run pytest -q tests
+make data        # uv run python -m scripts.generate_all_examples
+make viewer      # cd viewer && npm run build
+make check       # test + viewer
 cd viewer && npm run dev
 cd viewer && npm run test:visual
 ```
+
+The Python environment is the `uv` project in `pyproject.toml`/`uv.lock`
+(Python 3.12).
 
 Use focused checks for small changes. Run broad backend/viewer checks when the
 change touches shared contracts, generated output, or release-critical behavior.
