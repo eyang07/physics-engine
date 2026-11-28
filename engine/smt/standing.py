@@ -206,6 +206,37 @@ def claim_standing(
     return ClaimStanding(weakest, disagreement, conditions, vacuity, witnesses)
 
 
+def compound_standing(parts: Sequence[tuple[str, str]]) -> tuple[str, str]:
+    """``(standing, vacuity)`` of a claim made of separately decided parts
+    (the probes of an envelope): "every part is decided".
+
+    Each part keeps its own standing; the compound is ``open`` if any part is
+    open or there are none, else ``closed-by-both`` when every part is
+    ``closed-by-both`` or ``refuted`` and ``closed`` otherwise. A refuted part
+    is a decided part (an unsafe value, established by a replayed trace), not a
+    refutation of the compound. Vacuity: ``vacuous`` if any part is,
+    ``non-vacuous`` if all are, else ``unchecked``.
+    """
+
+    standings = [s for s, _ in parts]
+    vacuities = [v for _, v in parts]
+    if not parts or STANDING_OPEN in standings:
+        standing = STANDING_OPEN
+    elif all(s in (STANDING_CLOSED_BY_BOTH, STANDING_REFUTED) for s in standings):
+        standing = STANDING_CLOSED_BY_BOTH
+    else:
+        standing = STANDING_CLOSED
+    if VACUITY_VACUOUS in vacuities:
+        vacuity = VACUITY_VACUOUS
+    elif parts and all(v == VACUITY_NON_VACUOUS for v in vacuities):
+        vacuity = VACUITY_NON_VACUOUS
+    else:
+        vacuity = VACUITY_UNCHECKED
+    if standing != STANDING_OPEN and vacuity != VACUITY_NON_VACUOUS:
+        standing = STANDING_OPEN
+    return standing, vacuity
+
+
 def standing_by_query(standing: ClaimStanding) -> Mapping[str, str]:
     return {c.query_id: c.standing for c in standing.conditions}
 
@@ -225,6 +256,7 @@ __all__ = [
     "VACUITY_VACUOUS",
     "WitnessStanding",
     "claim_standing",
+    "compound_standing",
     "condition_standing",
     "standing_by_query",
     "witness_standing",

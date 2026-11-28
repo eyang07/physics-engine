@@ -7,7 +7,7 @@ Each probe value ``p`` builds the sampled loop for ``p`` and returns one of:
   standing says which);
 - ``unsafe``: a counterexample trace that replays exactly -- first a
   sample-time trace (:func:`engine.smt.bmc.bmc`, linear), else a
-  between-samples one (:func:`engine.smt.bmc_between.bmc_between_samples`);
+  between-samples one (:func:`engine.smt.bmc.bmc_between_samples`);
 - ``open``: neither within the iteration cap and the search depth.
 
 A probe's outcome is a fact about that value only. :func:`bisect` searches
@@ -24,10 +24,10 @@ from typing import Any, Callable, Mapping, Sequence
 import sympy as sp
 
 from engine.sampled.loop import SampledLoop
-from engine.smt.bmc import bmc
-from engine.smt.bmc_between import bmc_between_samples
+from engine.smt.bmc import bmc, bmc_between_samples
 from engine.smt.infer import InferenceResult, infer_invariant
 from engine.smt.standing import STANDING_CLOSED, STANDING_CLOSED_BY_BOTH
+from engine.smt.transition import DecidedConditions
 
 SAFE = "safe"
 UNSAFE = "unsafe"
@@ -48,6 +48,7 @@ class Probe:
     inference: InferenceResult | None = field(default=None, compare=False, repr=False)
     trace: Mapping[str, Any] | None = None
     trace_kind: str | None = None
+    decided: DecidedConditions | None = field(default=None, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.outcome not in (SAFE, UNSAFE, OPEN):
@@ -71,8 +72,8 @@ class Probe:
         return payload
 
 
-def probe(
-    factory: Callable[[sp.Rational], SampledLoop],
+def decide_loop(
+    loop: SampledLoop,
     value: sp.Rational,
     *,
     initial: sp.Basic,
@@ -81,16 +82,17 @@ def probe(
     max_steps: int = 8,
     infer_options: Mapping[str, Any] | None = None,
     between_samples_search: bool = True,
+    invariant_prefix: str | None = None,
 ) -> Probe:
-    """Invariant, replayable trace, or open for one parameter value."""
+    """Invariant, replayable trace, or open for one loop (the probe of ``value``)."""
 
     value = sp.Rational(value)
-    loop = factory(value)
     inference = infer_invariant(
-        loop, initial=initial, safe=safe, prefix=f"{prefix}:invariant", **dict(infer_options or {})
+        loop, initial=initial, safe=safe, prefix=invariant_prefix or f"{prefix}:invariant",
+        **dict(infer_options or {}),
     )
     if inference.standing in (STANDING_CLOSED, STANDING_CLOSED_BY_BOTH):
-        return Probe(value, SAFE, inference.standing, inference.reason, inference)
+        return Probe(value, SAFE, inference.standing, inference.reason, inference, decided=inference.decided)
     sampled = bmc(
         loop.closed_map(),
         initial=initial,
@@ -101,19 +103,29 @@ def probe(
     )
     if sampled.trace is not None:
         detail = f"sample-time exit after {sampled.trace.length} steps (replayed exactly)"
-        return Probe(value, UNSAFE, sampled.standing, detail, inference, sampled.trace.to_dict(), "sample-time")
+        return Probe(value, UNSAFE, sampled.standing, detail, inference, sampled.trace.to_dict(), "sample-time", sampled.decided)
+    decided = sampled.decided
     if between_samples_search:
         between = bmc_between_samples(
             loop, initial=initial, safe=safe, max_steps=max_steps, prefix=f"{prefix}:between"
         )
+        decided = between.decided
         if between.trace is not None:
             detail = (
                 f"exit between samples on interval {between.trace.samples.length} at "
                 f"tau = {between.trace.tau} (replayed exactly)"
             )
-            return Probe(value, UNSAFE, between.standing, detail, inference, between.trace.to_dict(), "between-samples")
+            return Probe(value, UNSAFE, between.standing, detail, inference, between.trace.to_dict(), "between-samples", decided)
     detail = f"no invariant ({inference.reason}) and no trace within {max_steps} steps"
-    return Probe(value, OPEN, "open", detail, inference)
+    return Probe(value, OPEN, "open", detail, inference, decided=decided)
+
+
+def probe(
+    factory: Callable[[sp.Rational], SampledLoop], value: sp.Rational, *, prefix: str, **options: Any
+) -> Probe:
+    """:func:`decide_loop` on ``factory(value)``."""
+
+    return decide_loop(factory(sp.Rational(value)), value, prefix=prefix, **options)
 
 
 @dataclass(frozen=True)
@@ -131,50 +143,19 @@ class Envelope:
             payload["bisection"] = dict(self.bisection)
         return payload
 
-    def outcome(self, value: sp.Rational) -> str:
-        return next(p.outcome for p in self.probes if p.value == sp.Rational(value))
 
-
-def _slug(value: sp.Rational) -> str:
+def slug(value: sp.Rational) -> str:
     return ("m" if value < 0 else "") + str(abs(value)).replace("/", "-")
 
 
-def envelope(
-    factory: Callable[[sp.Rational], SampledLoop],
-    values: Sequence[sp.Rational],
-    *,
-    parameter: str,
-    initial: sp.Basic,
-    safe: sp.Basic,
-    prefix: str,
-    **options: Any,
-) -> Envelope:
-    """Probe each value (sorted, deduplicated)."""
+def bisect_values(
+    run: Callable[[sp.Rational], Probe], *, safe_value: sp.Rational, unsafe_value: sp.Rational, steps: int
+) -> tuple[tuple[Probe, ...], dict[str, str]]:
+    """Bisect between a safe and an unsafe value; stops at an ``open`` probe.
 
-    ordered = sorted({sp.Rational(v) for v in values})
-    probes = tuple(
-        probe(factory, v, initial=initial, safe=safe, prefix=f"{prefix}:{_slug(v)}", **options)
-        for v in ordered
-    )
-    return Envelope(parameter, probes)
-
-
-def bisect(
-    factory: Callable[[sp.Rational], SampledLoop],
-    *,
-    parameter: str,
-    safe_value: sp.Rational,
-    unsafe_value: sp.Rational,
-    steps: int,
-    initial: sp.Basic,
-    safe: sp.Basic,
-    prefix: str,
-    **options: Any,
-) -> Envelope:
-    """Bisect between a safe and an unsafe value; stops at an ``open`` probe."""
-
-    def run(value: sp.Rational) -> Probe:
-        return probe(factory, value, initial=initial, safe=safe, prefix=f"{prefix}:{_slug(value)}", **options)
+    Returns the probes sorted by value and the bisection record (with
+    :data:`BISECTION_CAVEAT`).
+    """
 
     lo, hi = run(sp.Rational(safe_value)), run(sp.Rational(unsafe_value))
     if lo.outcome != SAFE or hi.outcome != UNSAFE:
@@ -197,7 +178,26 @@ def bisect(
         "assumption": BISECTION_CAVEAT,
         "stopped": stopped,
     }
-    return Envelope(parameter, tuple(sorted(probes, key=lambda p: p.value)), bisection)
+    return tuple(sorted(probes, key=lambda p: p.value)), bisection
+
+
+def bisect(
+    factory: Callable[[sp.Rational], SampledLoop],
+    *,
+    parameter: str,
+    safe_value: sp.Rational,
+    unsafe_value: sp.Rational,
+    steps: int,
+    prefix: str,
+    **options: Any,
+) -> Envelope:
+    """:func:`bisect_values` over ``factory`` (probe prefixes ``prefix:<value>``)."""
+
+    probes, bisection = bisect_values(
+        lambda v: probe(factory, v, prefix=f"{prefix}:{slug(v)}", **options),
+        safe_value=safe_value, unsafe_value=unsafe_value, steps=steps,
+    )
+    return Envelope(parameter, probes, bisection)
 
 
 __all__ = [
@@ -208,6 +208,8 @@ __all__ = [
     "SAFE",
     "UNSAFE",
     "bisect",
-    "envelope",
+    "bisect_values",
+    "decide_loop",
     "probe",
+    "slug",
 ]

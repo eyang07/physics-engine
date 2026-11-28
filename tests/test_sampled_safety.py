@@ -15,7 +15,7 @@ from engine.properties.sampled import (
     replay_between_samples,
 )
 from engine.smt import STANDING_CLOSED_BY_BOTH, STANDING_REFUTED, TraceReplayError, bmc, check_invariant
-from engine.smt.bmc_between import bmc_between_samples, replay_between_samples_trace
+from engine.smt.bmc import bmc_between_samples, replay_between_samples_trace
 from engine.smt.envelope import BISECTION_CAVEAT, SAFE, UNSAFE, probe
 from engine.smt.infer import infer_invariant
 from labs.legacy.scripts.drone_sampled_smt import axis_loop, explicit_k

@@ -18,9 +18,8 @@ from engine.smt import (
     decide,
     exact_step,
 )
-from engine.smt.induction import assumption_closure_query
 from engine.smt.transition import substitute, successor
-from labs.legacy.scripts.drone_axis_smt import drone_axis_claims
+from labs.legacy.scripts.drone_axis_smt import assumption_closure_query, drone_axis_claims
 from systems.drone_point_mass import DroneParams, horizontal_axis_closed_loop
 
 R = sp.Rational

@@ -12,7 +12,6 @@ from __future__ import annotations
 from engine.smt.bmc import BmcResult, Trace, TraceReplayError, bmc, replay_trace
 from engine.smt.chc import CheckedProposal, SpacerProposal, propose_and_check, propose_invariant
 from engine.smt.induction import (
-    assumption_closure_query,
     check_invariant,
     invariant_queries,
     k_induction_queries,
@@ -58,7 +57,6 @@ __all__ = [
     "TraceReplayError",
     "UnsupportedSmtNodeError",
     "Verdict",
-    "assumption_closure_query",
     "bmc",
     "build_condition",
     "build_query",

@@ -28,7 +28,7 @@ from engine.properties.sampled import between_samples_counterexamples, check_sam
 from engine.sampled import SampledLoop, exact_rational, exact_zoh, sampled_loop
 from engine.sampled.compose import check_decoupling
 from engine.smt.bmc import bmc
-from engine.smt.bmc_between import bmc_between_samples
+from engine.smt.bmc import bmc_between_samples
 from engine.smt.envelope import bisect, probe
 from engine.smt.infer import infer_invariant
 from engine.smt.induction import check_invariant

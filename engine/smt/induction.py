@@ -6,10 +6,6 @@ state reachable from ``Init`` is in ``Safe``. The three conditions are
 :func:`invariant_queries`. :func:`k_induction_queries` is the k-step
 generalisation (base: no violation in the first ``k`` states; step: ``k``
 consecutive safe states force the next one safe).
-
-:func:`assumption_closure_query` checks a domain assumption that some other
-condition relies on: if ``A`` is assumed in an invariance step, ``A`` must
-itself be preserved by the dynamics, or the lemmas do not compose.
 """
 
 from __future__ import annotations
@@ -32,6 +28,49 @@ from engine.smt.transition import (
 )
 
 
+LEMMA = (
+    "Inductive invariant K: Init => K; K(x) and W(w) => K(F(x, w)); K => Safe. "
+    "Then every sampled state reachable from Init is in Safe."
+)
+
+
+def invariant_conditions(
+    *,
+    initial: sp.Basic,
+    invariant: sp.Basic,
+    successor: Mapping[sp.Symbol, sp.Basic],
+    step_hypotheses: Sequence[sp.Basic],
+    safety: tuple[str, Sequence[sp.Basic], sp.Basic, str],
+    consecution_meaning: str,
+    prefix: str,
+) -> dict[str, tuple[Query, ...]]:
+    """Initiation, consecution and a safety condition, keyed by name.
+
+    The one builder behind both the sample-time lemma here and the
+    continuous-time lemma of :mod:`engine.properties.sampled`; ``safety`` is
+    ``(name, hypotheses, claim, meaning)``.
+    """
+
+    name, safety_hypotheses, safety_claim, safety_meaning = safety
+    return {
+        "initiation": build_condition(
+            f"{prefix}:initiation",
+            hypotheses=[initial],
+            claim=invariant,
+            meaning="every initial state lies in the invariant K",
+        ),
+        "consecution": build_condition(
+            f"{prefix}:consecution",
+            hypotheses=[invariant, *step_hypotheses],
+            claim=substitute(invariant, successor),
+            meaning=consecution_meaning,
+        ),
+        name: build_condition(
+            f"{prefix}:{name}", hypotheses=list(safety_hypotheses), claim=safety_claim, meaning=safety_meaning
+        ),
+    }
+
+
 def invariant_queries(
     system: DiscreteSystem,
     *,
@@ -44,27 +83,16 @@ def invariant_queries(
     """Initiation, consecution and safety of ``invariant``, one query each."""
 
     check_map(system, disturbances)
-    bounds = [d.constraint() for d in disturbances]
-    return (
-        *build_condition(
-            f"{prefix}:initiation",
-            hypotheses=[initial],
-            claim=invariant,
-            meaning="every initial state lies in the invariant K",
-        ),
-        *build_condition(
-            f"{prefix}:consecution",
-            hypotheses=[invariant, *bounds],
-            claim=substitute(invariant, successor(system)),
-            meaning="one step of the map from K (any admissible disturbance) stays in K",
-        ),
-        *build_condition(
-            f"{prefix}:safety",
-            hypotheses=[invariant],
-            claim=safe,
-            meaning="the invariant K lies inside the safe set",
-        ),
+    built = invariant_conditions(
+        initial=initial,
+        invariant=invariant,
+        successor=successor(system),
+        step_hypotheses=[d.constraint() for d in disturbances],
+        safety=("safety", [invariant], safe, "the invariant K lies inside the safe set"),
+        consecution_meaning="one step of the map from K (any admissible disturbance) stays in K",
+        prefix=prefix,
     )
+    return tuple(q for queries in built.values() for q in queries)
 
 
 def k_induction_queries(
@@ -98,26 +126,6 @@ def k_induction_queries(
         meaning=f"{k} consecutive states satisfying P force the next state to satisfy P",
     )
     return (*base, *step)
-
-
-def assumption_closure_query(
-    system: DiscreteSystem,
-    *,
-    assumption: sp.Basic,
-    domain: Sequence[sp.Basic] = (),
-    disturbances: Sequence[Disturbance] = (),
-    query_id: str,
-    meaning: str | None = None,
-) -> tuple[Query, ...]:
-    """Whether ``assumption`` is preserved by one step on ``domain``."""
-
-    check_map(system, disturbances)
-    return build_condition(
-        query_id,
-        hypotheses=[assumption, *domain, *(d.constraint() for d in disturbances)],
-        claim=substitute(assumption, successor(system)),
-        meaning=meaning or "the domain assumption is preserved by one step of the map",
-    )
 
 
 def check_invariant(
@@ -165,9 +173,10 @@ def initial_witness(initial: sp.Basic, prefix: str):
 
 
 __all__ = [
-    "assumption_closure_query",
+    "LEMMA",
     "check_invariant",
     "initial_witness",
+    "invariant_conditions",
     "invariant_queries",
     "k_induction_queries",
 ]

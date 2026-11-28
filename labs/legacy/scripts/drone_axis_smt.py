@@ -23,9 +23,8 @@ from functools import lru_cache
 import sympy as sp
 
 from engine.smt import bmc, decide, propose_and_check
-from engine.smt.induction import assumption_closure_query
 from engine.smt.query import WITNESS_SUFFIX, build_condition
-from engine.smt.transition import substitute, successor
+from engine.smt.transition import Disturbance, check_map, substitute, successor
 from labs.legacy.verification import VerificationProblem
 from labs.legacy.verification.smt_obligations import (
     ClaimRecords,
@@ -44,6 +43,29 @@ def _sets(q: sp.Symbol, v: sp.Symbol) -> tuple[sp.Basic, sp.Basic]:
     geofence = sp.And(-1 <= q, q <= 1)
     inner_start = sp.And(_R(-3, 4) <= q, q <= _R(3, 4), sp.Abs(v) <= _R(1, 4))
     return geofence, inner_start
+
+
+def assumption_closure_query(
+    system,
+    *,
+    assumption: sp.Basic,
+    domain=(),
+    disturbances: tuple[Disturbance, ...] = (),
+    query_id: str,
+    meaning: str | None = None,
+):
+    """Whether a domain assumption is preserved by one step on ``domain``: if
+    ``A`` is assumed in an invariance step, ``A`` must itself be preserved by
+    the dynamics, or the lemmas do not compose. (Moved here from
+    ``engine/smt/induction.py`` in Phase 4; only these legacy claims use it.)"""
+
+    check_map(system, disturbances)
+    return build_condition(
+        query_id,
+        hypotheses=[assumption, *domain, *(d.constraint() for d in disturbances)],
+        claim=substitute(assumption, successor(system)),
+        meaning=meaning or "the domain assumption is preserved by one step of the map",
+    )
 
 
 @lru_cache(maxsize=1)

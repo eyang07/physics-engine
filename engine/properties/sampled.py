@@ -42,8 +42,8 @@ from typing import Mapping, Sequence
 import sympy as sp
 
 from engine.sampled.loop import SampledLoop, mode_of
-from engine.smt.induction import initial_witness
-from engine.smt.query import Query, Verdict, build_condition
+from engine.smt.induction import initial_witness, invariant_conditions
+from engine.smt.query import Query, Verdict
 from engine.smt.solvers import SOLVERS
 from engine.smt.transition import DecidedConditions, decide, holds_exactly, substitute, to_rational
 
@@ -51,6 +51,16 @@ INITIATION = "initiation"
 CONSECUTION = "consecution"
 BETWEEN_SAMPLES = "between-samples"
 CONDITION_ORDER = (INITIATION, BETWEEN_SAMPLES, CONSECUTION)
+LEMMA = (
+    "Continuous-time safety of a sampled loop: Init => K; K and u = law(x) and w in W => "
+    "K(phi(x, u, w, dt)); K and u = law(x) and w in W and 0 <= tau <= dt => "
+    "Safe(phi(x, u, w, tau)). Then every trajectory from Init is in Safe at every time."
+)
+SIDE_CONDITIONS = (
+    "the input is held from the sample: u_k = law(x_k) exactly at t_k, constant until t_{k+1}",
+    "the disturbance is constant within each interval and lies in its box",
+    "phi is the exact flow (exact zero-order hold; non-polynomial flows are refused)",
+)
 
 
 def condition_queries(
@@ -67,29 +77,21 @@ def condition_queries(
     tau = loop.tau
     if tau in sp.sympify(invariant).free_symbols | sp.sympify(safe).free_symbols:
         raise ValueError("tau must not occur in the invariant or the safe set")
-    return {
-        INITIATION: build_condition(
-            f"{prefix}:{INITIATION}",
-            hypotheses=[initial],
-            claim=invariant,
-            meaning="every initial state lies in the invariant K",
+    return invariant_conditions(
+        initial=initial,
+        invariant=invariant,
+        successor=loop.successor(),
+        step_hypotheses=held,
+        safety=(
+            BETWEEN_SAMPLES,
+            [invariant, *held, 0 <= tau, tau <= loop.dt],
+            substitute(safe, loop.flow()),
+            "from every state of K, for every admissible disturbance and every tau in "
+            "[0, dt], the exact flow under the held input stays in the safe set",
         ),
-        CONSECUTION: build_condition(
-            f"{prefix}:{CONSECUTION}",
-            hypotheses=[invariant, *held],
-            claim=substitute(invariant, loop.successor()),
-            meaning="one sample period from K (held input, any admissible disturbance) ends in K",
-        ),
-        BETWEEN_SAMPLES: build_condition(
-            f"{prefix}:{BETWEEN_SAMPLES}",
-            hypotheses=[invariant, *held, 0 <= tau, tau <= loop.dt],
-            claim=substitute(safe, loop.flow()),
-            meaning=(
-                "from every state of K, for every admissible disturbance and every tau in "
-                "[0, dt], the exact flow under the held input stays in the safe set"
-            ),
-        ),
-    }
+        consecution_meaning="one sample period from K (held input, any admissible disturbance) ends in K",
+        prefix=prefix,
+    )
 
 
 def sampled_safety_queries(
@@ -202,6 +204,8 @@ __all__ = [
     "CONSECUTION",
     "CounterexampleReplayError",
     "INITIATION",
+    "LEMMA",
+    "SIDE_CONDITIONS",
     "between_samples_counterexamples",
     "check_sampled_safety",
     "condition_queries",
