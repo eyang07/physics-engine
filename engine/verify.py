@@ -251,6 +251,7 @@ def _sampled(claim: SampledSafety, solvers, rlimits) -> Result:
         probe = decide_loop(
             claim.loop, claim.loop.dt, initial=claim.initial, safe=claim.safe, prefix=claim.id,
             invariant_prefix=claim.id, max_steps=claim.max_steps, infer_options=claim.inference,
+            solvers=solvers, rlimits=rlimits,
         )
         return _from_probe(claim.id, statement, probe)
     decided = check_sampled_safety(
@@ -270,10 +271,11 @@ def _sampled(claim: SampledSafety, solvers, rlimits) -> Result:
     )
 
 
-def _envelope(claim: Envelope) -> Result:
+def _envelope(claim: Envelope, solvers, rlimits) -> Result:
     def run(value):
         return decide_loop(claim.loop_at(value), value, initial=claim.initial, safe=claim.safe,
-                           prefix=f"{claim.id}:{slug(value)}", max_steps=claim.max_steps)
+                           prefix=f"{claim.id}:{slug(value)}", max_steps=claim.max_steps,
+                           solvers=solvers, rlimits=rlimits)
 
     probes: dict[sp.Rational, Probe] = {}
     bisection = None
@@ -312,7 +314,7 @@ def _composition(claim: Composition, solvers, rlimits) -> Result:
         prefix = f"{claim.id}:{part.id}"
         if part.invariant is None:
             inference = infer_invariant(part.loop, initial=part.initial, safe=part.safe, prefix=prefix,
-                                        **dict(part.inference))
+                                        solvers=solvers, **dict(part.inference))
             invariant, decided = inference.invariant, inference.decided
         else:
             invariant = part.invariant
@@ -383,7 +385,7 @@ def verify(claim: Any, *, solvers: Sequence[str] = SOLVERS, rlimits: Mapping[str
     if isinstance(claim, SampledSafety):
         return _sampled(claim, solvers, rlimits)
     if isinstance(claim, Envelope):
-        return _envelope(claim)
+        return _envelope(claim, solvers, rlimits)
     if isinstance(claim, Composition):
         return _composition(claim, solvers, rlimits)
     if isinstance(claim, RegionOfAttraction):

@@ -19,13 +19,14 @@ so the bracket it returns locates the boundary only under that assumption.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, Sequence
 
 import sympy as sp
 
 from engine.sampled.loop import SampledLoop
 from engine.smt.bmc import bmc, bmc_between_samples
 from engine.smt.infer import InferenceResult, infer_invariant
+from engine.smt.solvers import SOLVERS
 from engine.smt.standing import STANDING_CLOSED, STANDING_CLOSED_BY_BOTH
 from engine.smt.transition import DecidedConditions
 
@@ -83,13 +84,15 @@ def decide_loop(
     infer_options: Mapping[str, Any] | None = None,
     between_samples_search: bool = True,
     invariant_prefix: str | None = None,
+    solvers: Sequence[str] = SOLVERS,
+    rlimits: Mapping[str, int] | None = None,
 ) -> Probe:
     """Invariant, replayable trace, or open for one loop (the probe of ``value``)."""
 
     value = sp.Rational(value)
     inference = infer_invariant(
         loop, initial=initial, safe=safe, prefix=invariant_prefix or f"{prefix}:invariant",
-        **dict(infer_options or {}),
+        solvers=solvers, **dict(infer_options or {}),
     )
     if inference.standing in (STANDING_CLOSED, STANDING_CLOSED_BY_BOTH):
         return Probe(value, SAFE, inference.standing, inference.reason, inference, decided=inference.decided)
@@ -100,6 +103,8 @@ def decide_loop(
         max_steps=max_steps,
         disturbances=loop.disturbances,
         prefix=f"{prefix}:bmc",
+        solvers=solvers,
+        rlimits=rlimits,
     )
     if sampled.trace is not None:
         detail = f"sample-time exit after {sampled.trace.length} steps (replayed exactly)"
@@ -107,7 +112,8 @@ def decide_loop(
     decided = sampled.decided
     if between_samples_search:
         between = bmc_between_samples(
-            loop, initial=initial, safe=safe, max_steps=max_steps, prefix=f"{prefix}:between"
+            loop, initial=initial, safe=safe, max_steps=max_steps, prefix=f"{prefix}:between",
+            solvers=solvers, rlimits=rlimits,
         )
         decided = between.decided
         if between.trace is not None:
