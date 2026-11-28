@@ -1,7 +1,7 @@
 """Minkowski spacetime: the flat Lorentzian metric and its inner product.
 
 This module fixes the single global signature convention used throughout
-``engine.relativity`` — the **mostly-plus** signature ``(-, +, +, +)`` — and
+``labs.relativity`` — the **mostly-plus** signature ``(-, +, +, +)`` — and
 provides a thin Lorentzian metric object built on
 :class:`~engine.dynamics.metric.MetricGeometry`. Minkowski space is a constant
 Lorentzian metric, so index raising/lowering, the Minkowski inner product, and
@@ -28,7 +28,7 @@ import sympy as sp
 
 from engine.dynamics.metric import MetricGeometry
 
-#: Global signature convention for ``engine.relativity``: mostly-plus, with the
+#: Global signature convention for ``labs.relativity``: mostly-plus, with the
 #: time component carrying the minus sign.
 SIGNATURE = (-1, 1, 1, 1)
 SIGNATURE_NAME = "(-,+,+,+)"

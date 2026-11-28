@@ -11,6 +11,8 @@ from engine.numerics import integrate_fixed_step
 from engine.verification import (
     ObligationSpec,
     VerificationProblem,
+)
+from labs.verification import (
     four_momentum_conservation_obligations,
     mass_shell_conservation_obligation,
     worldline_conservation_verification_problem,

@@ -7,7 +7,7 @@ import sympy as sp
 
 from engine.dynamics import FirstOrderSystem
 from engine.export.render_hints import renderer_hints
-from engine.relativity import ProperTimeWorldline
+from labs.relativity import ProperTimeWorldline
 
 
 def build_system(dimension: int = 2) -> FirstOrderSystem:

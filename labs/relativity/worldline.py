@@ -8,7 +8,7 @@ reduces to a :class:`~engine.dynamics.first_order.FirstOrderSystem` in the state
 Parameterization / unit convention (the single source of truth for this module)
 --------------------------------------------------------------------------------
 - The signature is the global mostly-plus ``(-,+,+,+)`` from
-  :mod:`engine.relativity.minkowski`, so the metric is the *bare* ``eta``.
+  :mod:`labs.relativity.minkowski`, so the metric is the *bare* ``eta``.
 - The time coordinate carries an explicit factor of ``c``: ``x^0 = c t`` (it has
   the same length dimension as the spatial coordinates). Recover coordinate time
   as ``t = x^0 / c``.
@@ -38,8 +38,8 @@ import sympy as sp
 
 from engine.dynamics.first_order import FirstOrderSystem
 from engine.mechanics.coordinates import momentum_symbol, velocity_symbol
-from engine.relativity.four_vectors import CONTRAVARIANT, FourVector
-from engine.relativity.minkowski import MinkowskiMetric
+from labs.relativity.four_vectors import CONTRAVARIANT, FourVector
+from labs.relativity.minkowski import MinkowskiMetric
 from engine.verification.ir import AssumptionSpec
 from engine.verification.sympy_codec import expression_spec
 

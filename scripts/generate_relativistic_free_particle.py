@@ -6,7 +6,8 @@ from typing import Sequence
 
 from engine.export import Trajectory
 from engine.numerics import integrate_fixed_step
-from engine.verification import VerificationProblem, worldline_conservation_verification_problem
+from engine.verification import VerificationProblem
+from labs.verification import worldline_conservation_verification_problem
 from scripts.generation import invariant_residual_records, write_trajectory_outputs
 from systems.relativistic_free_particle import (
     coordinate_time_series,

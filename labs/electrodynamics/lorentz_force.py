@@ -8,7 +8,7 @@ from typing import Sequence
 import sympy as sp
 
 from engine.dynamics import FirstOrderSystem
-from engine.relativity import CONTRAVARIANT, FourVector, ProperTimeWorldline
+from labs.relativity import CONTRAVARIANT, FourVector, ProperTimeWorldline
 
 
 def _spatial_triplet(components: Sequence[object], name: str) -> tuple[sp.Expr, ...]:

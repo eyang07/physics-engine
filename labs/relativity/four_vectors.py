@@ -7,7 +7,7 @@ contraction with an opposite-variance vector, and the causal classification
 (timelike / null / spacelike).
 
 This is deliberately **not** a general tensor-calculus engine: it holds one
-rank-1 object and reuses :class:`~engine.relativity.minkowski.MinkowskiMetric`
+rank-1 object and reuses :class:`~labs.relativity.minkowski.MinkowskiMetric`
 for every metric contraction, so the global mostly-plus signature ``(-,+,+,+)``
 is the single source of truth.
 """
@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 import sympy as sp
 
-from engine.relativity.minkowski import MinkowskiMetric
+from labs.relativity.minkowski import MinkowskiMetric
 
 CONTRAVARIANT = "contravariant"
 COVARIANT = "covariant"

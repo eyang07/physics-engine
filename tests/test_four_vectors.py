@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import sympy as sp
 
-from engine.relativity import CONTRAVARIANT, COVARIANT, FourVector, MinkowskiMetric
+from labs.relativity import CONTRAVARIANT, COVARIANT, FourVector, MinkowskiMetric
 
 
 def test_norm_squared_uses_the_global_signature() -> None:

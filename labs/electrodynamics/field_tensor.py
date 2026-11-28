@@ -17,7 +17,7 @@ from typing import Sequence
 
 import sympy as sp
 
-from engine.relativity import MinkowskiMetric
+from labs.relativity import MinkowskiMetric
 
 
 def _spatial_triplet(components: Sequence[object], name: str) -> tuple[sp.Expr, ...]:

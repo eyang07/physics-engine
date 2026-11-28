@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import sympy as sp
 
-from engine.relativity import (
+from labs.relativity import (
     SIGNATURE,
     SIGNATURE_NAME,
     MinkowskiMetric,

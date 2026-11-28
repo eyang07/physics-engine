@@ -7,12 +7,12 @@ relativity and electrodynamics module.
 
 from __future__ import annotations
 
-from engine.relativity.four_vectors import (
+from labs.relativity.four_vectors import (
     CONTRAVARIANT,
     COVARIANT,
     FourVector,
 )
-from engine.relativity.lorentz import (
+from labs.relativity.lorentz import (
     LorentzTransform,
     boost_along_axis,
     boost_from_rapidity,
@@ -22,13 +22,13 @@ from engine.relativity.lorentz import (
     velocity_addition,
     velocity_from_rapidity,
 )
-from engine.relativity.minkowski import (
+from labs.relativity.minkowski import (
     SIGNATURE,
     SIGNATURE_NAME,
     MinkowskiMetric,
     minkowski_eta,
 )
-from engine.relativity.worldline import ProperTimeWorldline
+from labs.relativity.worldline import ProperTimeWorldline
 
 __all__ = [
     "CONTRAVARIANT",

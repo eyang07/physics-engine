@@ -12,7 +12,7 @@ from labs.electrodynamics import (
     lorentz_four_force,
 )
 from engine.numerics import integrate_fixed_step
-from engine.relativity import ProperTimeWorldline
+from labs.relativity import ProperTimeWorldline
 
 
 def test_lorentz_force_operator_has_newtonian_spatial_limit() -> None:

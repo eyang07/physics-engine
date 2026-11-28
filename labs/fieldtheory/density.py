@@ -15,7 +15,7 @@ import sympy as sp
 from sympy.core.function import AppliedUndef
 
 from engine.fields import MeasuredFieldGrid, VectorField, measured_divergence_grid
-from engine.relativity.minkowski import minkowski_eta
+from labs.relativity.minkowski import minkowski_eta
 
 
 def _normalize_coordinates(coordinates: Sequence[sp.Symbol]) -> tuple[sp.Symbol, ...]:

@@ -5,7 +5,7 @@ import sympy as sp
 
 from engine.dynamics import invariant_residuals
 from engine.numerics import integrate_fixed_step
-from engine.relativity import ProperTimeWorldline
+from labs.relativity import ProperTimeWorldline
 from engine.verification import AssumptionSpec
 
 

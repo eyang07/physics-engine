@@ -5,7 +5,7 @@ import pytest
 import sympy as sp
 
 from engine.numerics import integrate_fixed_step
-from engine.relativity import FourVector, ProperTimeWorldline
+from labs.relativity import FourVector, ProperTimeWorldline
 
 
 def test_four_velocity_norm_squared_is_minus_c_squared() -> None:

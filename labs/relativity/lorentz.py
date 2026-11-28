@@ -9,7 +9,7 @@ invert. Every constructed transform preserves the Minkowski metric,
 group.
 
 Geometrized units ``c = 1`` are used throughout (consistent with
-:mod:`engine.relativity.minkowski`), so velocities are dimensionless and the
+:mod:`labs.relativity.minkowski`), so velocities are dimensionless and the
 collinear velocity-addition law is ``(u + v) / (1 + u v)``. The signature is the
 global mostly-plus ``(-,+,+,+)``; the lone minus sign sits on the time component,
 so the time index is ``0`` and spatial indices run ``1 .. dimension - 1``.
@@ -22,8 +22,8 @@ from typing import Sequence
 
 import sympy as sp
 
-from engine.relativity.four_vectors import CONTRAVARIANT, FourVector
-from engine.relativity.minkowski import MinkowskiMetric
+from labs.relativity.four_vectors import CONTRAVARIANT, FourVector
+from labs.relativity.minkowski import MinkowskiMetric
 
 
 def _simplify(expression: sp.Matrix | sp.Expr) -> sp.Matrix | sp.Expr:
