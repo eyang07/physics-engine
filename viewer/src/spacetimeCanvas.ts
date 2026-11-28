@@ -12,10 +12,10 @@
  * straight from the export; the only client-side geometry is the 2D→1D spatial
  * projection needed to place a 2+1 worldline on a flat diagram.
  */
-import { theme } from "../design/theme";
-import type { Trajectory } from "../data/trajectory";
-import type { Sample } from "../playback";
-import { clamp } from "../util";
+import { theme } from "./design/theme";
+import type { Trajectory } from "./data/trajectory";
+import type { Sample } from "./playback";
+import { clamp } from "./util";
 
 type Vec3 = [number, number, number];
 type Vec2 = [number, number];
