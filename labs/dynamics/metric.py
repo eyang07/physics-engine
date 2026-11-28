@@ -11,7 +11,7 @@ derives:
 - symbolic curvature tensors: Riemann ``R^rho_{sigma mu nu}``, Ricci
   ``R_sigma_nu``, and scalar curvature ``R``;
 - the cogeodesic Hamiltonian flow on the cotangent side, via
-  :class:`~engine.dynamics.media.InverseMetricMedium`, to which the existing
+  :class:`~labs.dynamics.media.InverseMetricMedium`, to which the existing
   ray-bundle and ray-diagnostics utilities apply directly;
 - measured geodesic-deviation diagnostics from pairs of sampled geodesic
   rollouts;
@@ -32,7 +32,7 @@ import numpy as np
 import sympy as sp
 
 from engine.dynamics.first_order import FirstOrderSystem
-from engine.dynamics.media import InverseMetricMedium, _detected_parameters
+from labs.dynamics.media import InverseMetricMedium, _detected_parameters
 from engine.mechanics.coordinates import velocity_symbol
 
 

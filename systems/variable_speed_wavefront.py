@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import sympy as sp
 
-from engine.dynamics import CotangentHamiltonianSystem, ScalarSpeedMedium, gaussian_lens_speed
+from engine.dynamics import CotangentHamiltonianSystem
+from labs.dynamics import ScalarSpeedMedium, gaussian_lens_speed
 from engine.mechanics.coordinates import CoordinateChart
 
 

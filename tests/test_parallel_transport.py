@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import sympy as sp
 
-from engine.dynamics import MetricGeometry, two_sphere_metric
+from labs.dynamics import MetricGeometry, two_sphere_metric
 from scripts.generate_surface_geodesic import generate_surface_geodesic_trajectory
 
 

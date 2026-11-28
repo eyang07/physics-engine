@@ -1,7 +1,7 @@
 """Diagnostics for ray bundles: travel time, caustic proximity, envelopes.
 
 These operate on the shared-time ray arrays produced by
-:func:`engine.dynamics.ray_bundle.integrate_ray_bundle`:
+:func:`labs.dynamics.ray_bundle.integrate_ray_bundle`:
 
 - *travel time* is the optical path / eikonal phase ``phi(s) = int xi . dq``
   accumulated along each ray (trapezoidal in the stored samples). For a
@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from engine.dynamics.ray_bundle import (
+from labs.dynamics.ray_bundle import (
     RayBundleResult,
     ray_bundle_snapshot_indices,
 )

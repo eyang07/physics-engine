@@ -5,7 +5,8 @@ from typing import Literal, Sequence
 import numpy as np
 from scipy.optimize import fsolve
 
-from engine.dynamics import FirstOrderSystem, kerr_equatorial_metric
+from engine.dynamics import FirstOrderSystem
+from labs.dynamics import kerr_equatorial_metric
 
 OrbitSense = Literal["prograde", "retrograde"]
 

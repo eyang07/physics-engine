@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import sympy as sp
 
-from engine.dynamics import (
+from labs.dynamics import (
     InverseMetricMedium,
     RefractiveIndexMedium,
     ScalarSpeedMedium,

@@ -6,7 +6,8 @@ from typing import Literal, Sequence
 import numpy as np
 import sympy as sp
 
-from engine.dynamics import FirstOrderSystem, MetricGeometry
+from engine.dynamics import FirstOrderSystem
+from labs.dynamics import MetricGeometry
 
 WormholeGeodesicKind = Literal["timelike", "null"]
 

@@ -5,7 +5,8 @@ from typing import Literal
 
 import sympy as sp
 
-from engine.dynamics import FirstOrderSystem, MetricGeometry
+from engine.dynamics import FirstOrderSystem
+from labs.dynamics import MetricGeometry
 from engine.mechanics.coordinates import velocity_symbol
 
 SurfaceFamily = Literal["sphere", "torus", "paraboloid", "cone", "hyperboloid"]

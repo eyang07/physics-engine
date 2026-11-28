@@ -4,8 +4,10 @@ import numpy as np
 
 from engine.dynamics import (
     classify_kepler_orbit,
-    classify_schwarzschild_orbit,
     kepler_effective_potential_values,
+)
+from labs.dynamics import (
+    classify_schwarzschild_orbit,
     schwarzschild_effective_potential_values,
 )
 

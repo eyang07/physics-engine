@@ -5,6 +5,8 @@ import sympy as sp
 
 from engine.dynamics import (
     CotangentHamiltonianSystem,
+)
+from labs.dynamics import (
     integrate_ray_bundle,
     ray_bundle_coordinate_bounds,
     ray_bundle_snapshot_indices,

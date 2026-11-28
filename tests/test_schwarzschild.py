@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import sympy as sp
 
-from engine.dynamics import schwarzschild_metric
+from labs.dynamics import schwarzschild_metric
 from engine.export.manifest import system_entry
 from scripts.example_specs import SCHWARZSCHILD
 from scripts.generate_schwarzschild import (

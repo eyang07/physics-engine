@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import sympy as sp
 
-from engine.dynamics import (
+from labs.dynamics import (
     ScalarSpeedMedium,
     caustic_proximity,
     integrate_ray_bundle,

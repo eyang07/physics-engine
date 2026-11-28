@@ -6,7 +6,7 @@ from typing import Sequence
 
 import numpy as np
 
-from engine.dynamics import (
+from labs.dynamics import (
     classify_schwarzschild_orbit,
     schwarzschild_effective_potential_values,
     schwarzschild_equatorial_metric,

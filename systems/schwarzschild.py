@@ -8,6 +8,8 @@ import sympy as sp
 
 from engine.dynamics import (
     FirstOrderSystem,
+)
+from labs.dynamics import (
     schwarzschild_equatorial_metric,
     schwarzschild_turning_points,
 )

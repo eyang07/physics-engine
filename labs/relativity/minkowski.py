@@ -3,13 +3,13 @@
 This module fixes the single global signature convention used throughout
 ``labs.relativity`` — the **mostly-plus** signature ``(-, +, +, +)`` — and
 provides a thin Lorentzian metric object built on
-:class:`~engine.dynamics.metric.MetricGeometry`. Minkowski space is a constant
+:class:`~labs.dynamics.metric.MetricGeometry`. Minkowski space is a constant
 Lorentzian metric, so index raising/lowering, the Minkowski inner product, and
 the invariant interval reuse the existing metric machinery rather than
 re-deriving tensor algebra.
 
 Geometrized units ``c = 1`` are the default, consistent with the geometrized
-Schwarzschild metric in :mod:`engine.dynamics.metric`. The metric ``eta`` is
+Schwarzschild metric in :mod:`labs.dynamics.metric`. The metric ``eta`` is
 therefore the dimensionless signature matrix ``diag(-1, 1, 1, 1)``: in these
 units the invariant interval is
 
@@ -26,7 +26,7 @@ from typing import Sequence
 
 import sympy as sp
 
-from engine.dynamics.metric import MetricGeometry
+from labs.dynamics.metric import MetricGeometry
 
 #: Global signature convention for ``labs.relativity``: mostly-plus, with the
 #: time component carrying the minus sign.
@@ -65,7 +65,7 @@ def minkowski_eta(dimension: int = 4) -> sp.Matrix:
 class MinkowskiMetric:
     """Flat Lorentzian metric of dimension ``1 + (dimension - 1)``.
 
-    Wraps a :class:`~engine.dynamics.metric.MetricGeometry` built from the
+    Wraps a :class:`~labs.dynamics.metric.MetricGeometry` built from the
     constant signature matrix :func:`minkowski_eta`, and exposes the index
     raise/lower maps, the Minkowski inner product, and the invariant interval.
     Coordinate separations and four-vectors may be supplied as plain sequences,

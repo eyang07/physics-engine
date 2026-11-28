@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import sympy as sp
 
-from engine.dynamics import kerr_equatorial_metric, schwarzschild_equatorial_metric
+from labs.dynamics import kerr_equatorial_metric, schwarzschild_equatorial_metric
 from engine.numerics import integrate_fixed_step
 from scripts.generate_blackhole_demo import KERR_SPIN, _kerr_payload
 from systems import kerr
