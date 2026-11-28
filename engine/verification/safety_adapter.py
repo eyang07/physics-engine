@@ -25,6 +25,7 @@ from engine.verification.ir import (
     RegionSpec,
     VariableSpec,
     VerificationProblem,
+    exact_rational_text,
     problem_from_parts,
 )
 from engine.verification.sympy_codec import expression_spec
@@ -277,6 +278,7 @@ def verification_problem_from_obligations(
                 variables=tuple(symbol.name for symbol in state),
                 expression=expression_spec(region.expression),
                 level=float(region.level),
+                level_exact=exact_rational_text(region.level),
             )
         )
         return region_id
@@ -377,6 +379,7 @@ def verification_problem_from_obligations(
                 expression=expression_spec(obligation.expression),
                 comparison=obligation.comparison,
                 rhs=0.0,
+                rhs_exact="0",
                 region_id=region_id,
                 excluded_points=(
                     (tuple(float(value) for value in obligation.excluded_point),)

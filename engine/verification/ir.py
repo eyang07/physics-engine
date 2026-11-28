@@ -57,6 +57,75 @@ def _floats(values: Any) -> tuple[float, ...]:
     return tuple(float(value) for value in values)
 
 
+# Largest denominator a float threshold may have to be read as exact when no
+# exact-rational string accompanies it (see ``exact_threshold``).
+MAX_DYADIC_DENOMINATOR = 2**20
+
+
+def exact_rational_text(value: Any) -> str | None:
+    """Exact ``p`` or ``p/q`` text for an exact rational value, else ``None``.
+
+    Accepts SymPy numbers, ``Fraction`` and ``int``; a ``float`` only when its
+    exact binary value is a dyadic rational with denominator at most
+    :data:`MAX_DYADIC_DENOMINATOR` (``0.25`` is ``1/4``; ``0.1`` is refused).
+    Irrational SymPy numbers such as ``sqrt(2)/4`` give ``None``.
+    """
+
+    import sympy as sp
+
+    if isinstance(value, bool):
+        raise ValueError("a boolean is not a threshold")
+    if isinstance(value, sp.Float):
+        value = float(value)
+    if isinstance(value, float):
+        exact = Fraction(value)
+        if exact.denominator > MAX_DYADIC_DENOMINATOR:
+            return None
+    elif isinstance(value, (int, Fraction)):
+        exact = Fraction(value)
+    else:
+        number = sp.sympify(value)
+        if not isinstance(number, sp.Rational):
+            return None
+        exact = Fraction(int(number.p), int(number.q))
+    return str(exact.numerator) if exact.denominator == 1 else f"{exact.numerator}/{exact.denominator}"
+
+
+def _check_exact(owner: str, value: float, exact: str | None) -> None:
+    if exact is None:
+        return
+    try:
+        parsed = Fraction(exact)
+    except (ValueError, ZeroDivisionError) as error:
+        raise ValueError(f"{owner} exact value {exact!r} is not rational text") from error
+    if exact != (str(parsed.numerator) if parsed.denominator == 1 else f"{parsed.numerator}/{parsed.denominator}"):
+        raise ValueError(f"{owner} exact value {exact!r} must be in lowest terms 'p' or 'p/q'")
+    if float(parsed) != float(value):
+        raise ValueError(f"{owner} exact value {exact!r} disagrees with its float {value!r}")
+
+
+def exact_threshold(value: float, exact: str | None, owner: str) -> Fraction:
+    """The exact value of a stored threshold.
+
+    The exact-rational string wins when present. Without it, a float is used
+    only if its exact binary value is a dyadic rational with a small
+    denominator; any other float (``0.1``, ``sqrt(2)/4`` rounded) is refused
+    rather than silently read as its binary approximation.
+    """
+
+    if exact is not None:
+        _check_exact(owner, value, exact)
+        return Fraction(exact)
+    text = exact_rational_text(float(value))
+    if text is None:
+        raise ValueError(
+            f"{owner} threshold {value!r} has no exact-rational field and is not a "
+            f"dyadic rational with denominator <= {MAX_DYADIC_DENOMINATOR}; refusing "
+            "to read its binary approximation as exact"
+        )
+    return Fraction(text)
+
+
 @dataclass(frozen=True)
 class ExpressionSpec:
     """A symbolic expression encoded for transport, not execution."""
@@ -349,8 +418,11 @@ class RegionSpec:
     expression: ExpressionSpec
     level: float
     convention: str = "expression <= level"
+    # Exact rational text of ``level`` (``levelExact``); optional, v4.
+    level_exact: str | None = None
 
     def __post_init__(self) -> None:
+        _check_exact(f"region {self.id}", self.level, self.level_exact)
         if self.kind != "sublevel":
             raise ValueError("v0 regions must have kind='sublevel'")
         if self.convention != "expression <= level":
@@ -359,7 +431,7 @@ class RegionSpec:
             raise ValueError("region variables must be non-empty")
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "id": self.id,
             "name": self.name,
             "kind": self.kind,
@@ -369,6 +441,9 @@ class RegionSpec:
             "level": self.level,
             "convention": self.convention,
         }
+        if self.level_exact is not None:
+            payload["levelExact"] = self.level_exact
+        return payload
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "RegionSpec":
@@ -381,6 +456,7 @@ class RegionSpec:
             expression=ExpressionSpec.from_dict(_require(data, "expression", "region")),
             level=float(_require(data, "level", "region")),
             convention=data.get("convention", "expression <= level"),
+            level_exact=data.get("levelExact"),
         )
 
 
@@ -510,8 +586,11 @@ class AssumptionSpec:
     variables: tuple[str, ...] = ()
     role: str = "domain"
     description: str = ""
+    # Exact rational text of ``rhs`` (``rhsExact``); optional, v4.
+    rhs_exact: str | None = None
 
     def __post_init__(self) -> None:
+        _check_exact(f"assumption {self.id}", self.rhs, self.rhs_exact)
         if self.comparison not in _ASSUMPTION_COMPARISONS:
             raise ValueError(
                 "assumption comparison must be one of "
@@ -524,7 +603,7 @@ class AssumptionSpec:
             )
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "id": self.id,
             "name": self.name,
             "role": self.role,
@@ -534,6 +613,9 @@ class AssumptionSpec:
             "variables": list(self.variables),
             "description": self.description,
         }
+        if self.rhs_exact is not None:
+            payload["rhsExact"] = self.rhs_exact
+        return payload
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "AssumptionSpec":
@@ -546,6 +628,7 @@ class AssumptionSpec:
             variables=tuple(data.get("variables", ())),
             role=data.get("role", "domain"),
             description=data.get("description", ""),
+            rhs_exact=data.get("rhsExact"),
         )
 
 
@@ -563,8 +646,11 @@ class ObligationSpec:
     assumption_ids: tuple[str, ...] = ()
     description: str = ""
     rigor: str = "external-required"
+    # Exact rational text of ``rhs`` (``rhsExact``); optional, v4.
+    rhs_exact: str | None = None
 
     def __post_init__(self) -> None:
+        _check_exact(f"obligation {self.id}", self.rhs, self.rhs_exact)
         if self.comparison not in _ORDER_COMPARISONS:
             raise ValueError("comparison must be one of <=, <, >=, >")
         if self.rigor != "external-required":
@@ -587,6 +673,8 @@ class ObligationSpec:
         }
         if self.region_id is not None:
             payload["regionId"] = self.region_id
+        if self.rhs_exact is not None:
+            payload["rhsExact"] = self.rhs_exact
         return payload
 
     @classmethod
@@ -602,6 +690,7 @@ class ObligationSpec:
             assumption_ids=tuple(data.get("assumptionIds", ())),
             description=data.get("description", ""),
             rigor=data.get("rigor", "external-required"),
+            rhs_exact=data.get("rhsExact"),
         )
 
 

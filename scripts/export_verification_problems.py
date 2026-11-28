@@ -54,6 +54,7 @@ from engine.verification import (
     verification_problem_from_obligations,
     write_inspection_artifacts,
 )
+from engine.verification.ir import exact_rational_text
 from systems.controlled_pendulum import build_system
 from systems.controlled_spring import build_system as build_spring_system
 from systems.drone_point_mass import (
@@ -490,6 +491,7 @@ def _drone_axis_geofence_problem(spec: _AxisGeofenceSpec) -> VerificationProblem
         expression=expression_spec(sp.Abs(v)),
         comparison="<=",
         rhs=float(half_reach),
+        rhs_exact=exact_rational_text(r(spec.reach) * dt / 2),
         variables=(vel_name,),
         description=spec.speed_bound_description,
     )
@@ -500,6 +502,7 @@ def _drone_axis_geofence_problem(spec: _AxisGeofenceSpec) -> VerificationProblem
         expression=expression_spec(sp.Abs(v)),
         comparison="<=",
         rhs=float(velocity_bound),
+        rhs_exact=exact_rational_text(r(velocity_bound)),
         variables=(vel_name,),
         description=spec.velocity_bound_description,
     )
@@ -510,6 +513,7 @@ def _drone_axis_geofence_problem(spec: _AxisGeofenceSpec) -> VerificationProblem
         expression=expression_spec(r(spec.reach) * dt**2 / 2),
         comparison="<=",
         rhs=float(min(lower_band, upper_band)),
+        rhs_exact=exact_rational_text(sp.Min(r(lower_band), r(upper_band))),
         variables=(),
         description=spec.timestep_small_description,
     )
@@ -1151,6 +1155,7 @@ def drone_obstacle_keepout_problem(
         expression=expression_spec(sp.sqrt(v1**2 + v2**2)),
         comparison="<=",
         rhs=float(speed_max),
+        rhs_exact=exact_rational_text(speed_max),
         variables=("v1", "v2"),
         description=(
             "Planar speed stays within Vmax = sqrt(2)*Bh, the per-axis closed-loop "
@@ -1224,6 +1229,7 @@ def drone_obstacle_keepout_problem(
         expression=expression_spec(2 * obstacle_band),
         comparison="<",
         rhs=float(2 * rho),
+        rhs_exact=exact_rational_text(2 * rho),
         variables=(),
         description=(
             "2*b < 2*rho: the circular analogue of the strict obstacle-band "
@@ -1238,6 +1244,7 @@ def drone_obstacle_keepout_problem(
         expression=expression_spec(dt * r(params.horizontal_velocity_bound)),
         comparison="<=",
         rhs=float(obstacle_band),
+        rhs_exact=exact_rational_text(obstacle_band),
         variables=(),
         description=(
             "dt*Bh <= b: the obstacle braking band dominates one per-axis drift step "
@@ -1252,6 +1259,7 @@ def drone_obstacle_keepout_problem(
         expression=expression_spec(rho + drift),
         comparison="<=",
         rhs=float(standoff),
+        rhs_exact=exact_rational_text(standoff),
         variables=(),
         description=(
             "rho + dt*Vmax <= R: the standoff radius exceeds the obstacle radius by "
@@ -1674,6 +1682,7 @@ def drone_geofence_obstacle_problem(
         expression=expression_spec(sp.sqrt(v1**2 + v2**2)),
         comparison="<=",
         rhs=float(speed_max),
+        rhs_exact=exact_rational_text(speed_max),
         variables=("v1", "v2"),
         description=(
             "Planar speed stays within Vmax = sqrt(2)*Bh, the per-axis closed-loop "
@@ -1717,6 +1726,7 @@ def drone_geofence_obstacle_problem(
         expression=expression_spec(rho + drift),
         comparison="<=",
         rhs=float(standoff),
+        rhs_exact=exact_rational_text(standoff),
         variables=(),
         description=(
             "rho + dt*Vmax <= R: the standoff radius exceeds the obstacle radius by "
@@ -1731,6 +1741,7 @@ def drone_geofence_obstacle_problem(
         expression=expression_spec(drift),
         comparison="<=",
         rhs=float(band),
+        rhs_exact=exact_rational_text(band),
         variables=(),
         description=(
             "dt*Vmax <= dh: the inner-interval guard band exceeds one worst-case "
@@ -1968,6 +1979,7 @@ def drone_disturbed_geofence_problem(
         expression=expression_spec(sp.Abs(w)),
         comparison="<=",
         rhs=float(w_max),
+        rhs_exact=exact_rational_text(w_max),
         variables=(w.name,),
         description=(
             "|w1| <= w: the additive acceleration disturbance stays within the "
@@ -1983,6 +1995,7 @@ def drone_disturbed_geofence_problem(
         expression=expression_spec(sp.Abs(v)),
         comparison="<=",
         rhs=float(robust_speed_cap),
+        rhs_exact=exact_rational_text(robust_speed_cap),
         variables=(v.name,),
         description=(
             "Speed stays within (uh - w)*dt/2, the nominal half-guard-reach tightened "
@@ -2014,6 +2027,7 @@ def drone_disturbed_geofence_problem(
         expression=expression_spec((uh + w_max) * dt**2 / 2),
         comparison="<=",
         rhs=float(band),
+        rhs_exact=exact_rational_text(band),
         variables=(),
         description=(
             "(uh + w)*dt^2/2 <= dh: one step's worst corrective displacement under the "
@@ -2027,6 +2041,7 @@ def drone_disturbed_geofence_problem(
         expression=expression_spec(sp.Abs(v)),
         comparison="<=",
         rhs=float(nominal_velocity_bound),
+        rhs_exact=exact_rational_text(nominal_velocity_bound),
         variables=(v.name,),
         description=(
             "|v1| <= Bh = uh*dt: the robust P2 obligation is asserted from the nominal "
@@ -2431,6 +2446,7 @@ def drone_vertical_disturbed_geofence_problem(
         expression=expression_spec(sp.Abs(w)),
         comparison="<=",
         rhs=float(w_max),
+        rhs_exact=exact_rational_text(w_max),
         variables=(w.name,),
         description=(
             "|w3| <= w: the additive acceleration disturbance stays within the "
@@ -2446,6 +2462,7 @@ def drone_vertical_disturbed_geofence_problem(
         expression=expression_spec(sp.Abs(v)),
         comparison="<=",
         rhs=float(robust_speed_cap),
+        rhs_exact=exact_rational_text(robust_speed_cap),
         variables=(v.name,),
         description=(
             "Vertical speed stays within (a - w)*dt/2, where a = min(u3Max-g, "
@@ -2478,6 +2495,7 @@ def drone_vertical_disturbed_geofence_problem(
         expression=expression_spec((reach + w_max) * dt**2 / 2),
         comparison="<=",
         rhs=float(min(params.floor_band, params.ceiling_band)),
+        rhs_exact=exact_rational_text(sp.Min(r(params.floor_band), r(params.ceiling_band))),
         variables=(),
         description=(
             "(max(u3Max-g, g-u3Min) + w)*dt^2/2 <= min(floor, ceiling band): one "
@@ -2492,6 +2510,7 @@ def drone_vertical_disturbed_geofence_problem(
         expression=expression_spec(sp.Abs(v)),
         comparison="<=",
         rhs=float(nominal_velocity_bound),
+        rhs_exact=exact_rational_text(nominal_velocity_bound),
         variables=(v.name,),
         description=(
             "|v3| <= B3 = reach*dt, reach = max(u3Max-g, g-u3Min): the robust P2 "
@@ -2699,6 +2718,7 @@ def drone_disturbed_obstacle_keepout_problem(
         expression=expression_spec(sp.sqrt(v1**2 + v2**2)),
         comparison="<=",
         rhs=float(speed_max),
+        rhs_exact=exact_rational_text(speed_max),
         variables=("v1", "v2"),
         description=(
             "Planar speed stays within Vmax = sqrt(2)*Bh, the per-axis closed-loop "
@@ -2713,6 +2733,7 @@ def drone_disturbed_obstacle_keepout_problem(
         expression=expression_spec(sp.sqrt(w1**2 + w2**2)),
         comparison="<=",
         rhs=float(disturbance_max),
+        rhs_exact=exact_rational_text(disturbance_max),
         variables=("w1", "w2"),
         description=(
             "|w| <= sqrt(2)*w: the matched additive disturbance stays within the "
@@ -2766,6 +2787,7 @@ def drone_disturbed_obstacle_keepout_problem(
         expression=expression_spec(rho + drift),
         comparison="<=",
         rhs=float(standoff),
+        rhs_exact=exact_rational_text(standoff),
         variables=(),
         description=(
             "rho + dt*Vmax + dt^2/2*sqrt(2)*w <= R: the standoff radius exceeds the "
@@ -2999,6 +3021,7 @@ def drone_disturbed_geofence_obstacle_problem(
         expression=expression_spec(sp.sqrt(v1**2 + v2**2)),
         comparison="<=",
         rhs=float(speed_max),
+        rhs_exact=exact_rational_text(speed_max),
         variables=("v1", "v2"),
         description=(
             "Planar speed stays within Vmax = sqrt(2)*Bh, the per-axis closed-loop "
@@ -3013,6 +3036,7 @@ def drone_disturbed_geofence_obstacle_problem(
         expression=expression_spec(sp.sqrt(w1**2 + w2**2)),
         comparison="<=",
         rhs=float(disturbance_max),
+        rhs_exact=exact_rational_text(disturbance_max),
         variables=("w1", "w2"),
         description=(
             "|w| <= sqrt(2)*w: the matched additive disturbance stays within the "
@@ -3058,6 +3082,7 @@ def drone_disturbed_geofence_obstacle_problem(
         expression=expression_spec(rho + drift),
         comparison="<=",
         rhs=float(standoff),
+        rhs_exact=exact_rational_text(standoff),
         variables=(),
         description=(
             "rho + dt*Vmax + dt^2/2*sqrt(2)*w <= R: the standoff radius exceeds the "
@@ -3072,6 +3097,7 @@ def drone_disturbed_geofence_obstacle_problem(
         expression=expression_spec(drift),
         comparison="<=",
         rhs=float(band),
+        rhs_exact=exact_rational_text(band),
         variables=(),
         description=(
             "dt*Vmax + dt^2/2*sqrt(2)*w <= dh: the inner-interval guard band exceeds "
