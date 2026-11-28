@@ -21,7 +21,10 @@ from collections.abc import Mapping, Sequence
 import math
 from typing import Any
 
-from engine.verification import SCHEMA_VERSION, VerificationProblem
+from engine.verification import (
+    READABLE_SCHEMA_VERSIONS,
+    VerificationProblem,
+)
 
 # The certificate-series semantics the viewer's certificate lanes know how to
 # render. A series is either the candidate value sampled along the trajectory or
@@ -213,10 +216,10 @@ def validate_viewer_verification_export(
                     "not match index"
                 )
 
-        if entry["schemaVersion"] != SCHEMA_VERSION:
+        if entry["schemaVersion"] not in READABLE_SCHEMA_VERSIONS:
             raise ValueError(
                 f"viewer verification problem {problem_id} schemaVersion must be "
-                f"{SCHEMA_VERSION!r}"
+                f"one of {list(READABLE_SCHEMA_VERSIONS)}"
             )
         for key in ("id", "name", "schemaVersion"):
             if problem_payload.get(key) != entry[key]:
@@ -273,10 +276,10 @@ def validate_viewer_verification_problem_payload(payload: Mapping[str, Any]) -> 
 
     problem_id = _required_string(payload, "id", "viewer verification problem")
     schema_version = payload.get("schemaVersion")
-    if schema_version != SCHEMA_VERSION:
+    if schema_version not in READABLE_SCHEMA_VERSIONS:
         raise ValueError(
             f"viewer verification problem {problem_id} schemaVersion must be "
-            f"{SCHEMA_VERSION!r}"
+            f"one of {list(READABLE_SCHEMA_VERSIONS)}"
         )
     variable_names = _payload_named_set(payload, "variables", "name", problem_id)
     region_ids = _payload_named_set(payload, "regions", "id", problem_id)

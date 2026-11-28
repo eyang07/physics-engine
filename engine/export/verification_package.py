@@ -18,8 +18,9 @@ packages raise clear ``ValueError``s.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -73,6 +74,8 @@ COMPONENT_TRAJECTORY = "viewer-trajectory"
 COMPONENT_INSPECTION = "inspection-report"
 COMPONENT_ADAPTER_STUBS = "adapter-stubs"
 COMPONENT_REACHABILITY = "reachability-problems"
+# verification-problem/v4: one SMT-LIB 2 file per query, re-runnable by anyone.
+COMPONENT_SMT_QUERIES = "smt-queries"
 
 PACKAGE_COMPONENT_KINDS = (
     COMPONENT_IR,
@@ -80,6 +83,7 @@ PACKAGE_COMPONENT_KINDS = (
     COMPONENT_INSPECTION,
     COMPONENT_ADAPTER_STUBS,
     COMPONENT_REACHABILITY,
+    COMPONENT_SMT_QUERIES,
 )
 _REQUIRED_COMPONENT_KINDS = (COMPONENT_IR, COMPONENT_TRAJECTORY)
 _COMPONENT_FILENAMES = {
@@ -88,8 +92,13 @@ _COMPONENT_FILENAMES = {
     COMPONENT_INSPECTION: "inspection.json",
     COMPONENT_ADAPTER_STUBS: "adapter-stubs.json",
     COMPONENT_REACHABILITY: "reachability",
+    COMPONENT_SMT_QUERIES: "smt",
 }
 _COMPONENT_DESCRIPTIONS = {
+    COMPONENT_SMT_QUERIES: (
+        "SMT-LIB 2 query files (one per claim condition) named by the IR "
+        "queries[]; each file's sha256 is recorded in the IR."
+    ),
     COMPONENT_IR: "Backend-agnostic verification-problem IR (no viewer trajectory).",
     COMPONENT_TRAJECTORY: "Self-contained controlled trajectory and certificate series.",
     COMPONENT_INSPECTION: "Stub inspection-adapter report; no obligation discharged.",
@@ -671,6 +680,8 @@ def build_package_manifest(
         component_kinds.append(COMPONENT_ADAPTER_STUBS)
     if include_reachability:
         component_kinds.append(COMPONENT_REACHABILITY)
+    if problem.queries:
+        component_kinds.append(COMPONENT_SMT_QUERIES)
     components = tuple(
         PackageComponent(
             kind=kind,
@@ -744,10 +755,53 @@ def write_package(
     if include_reachability:
         reachability_dir = output_dir / _COMPONENT_FILENAMES[COMPONENT_REACHABILITY]
         write_reachability_handoff(problem, reachability_dir)
+    _write_smt_queries(problem, output_dir)
     (output_dir / PACKAGE_MANIFEST_FILENAME).write_text(
         _dump_json(manifest.to_dict()), encoding="utf-8"
     )
     return manifest
+
+
+def _write_smt_queries(problem: VerificationProblem, output_dir: Path) -> None:
+    """Write each v4 query's SMT-LIB text to its package-relative path."""
+
+    for query in problem.queries:
+        if query.text is None:
+            raise ValueError(
+                f"verification problem {problem.id!r} query {query.id} has no SMT-LIB "
+                "text to write"
+            )
+        target = output_dir / query.path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(query.text, encoding="utf-8")
+
+
+def _read_smt_queries(
+    problem: VerificationProblem, package_dir: Path, manifest: PackageManifest
+) -> VerificationProblem:
+    """Attach each query's text after checking the file against its sha256."""
+
+    has_component = manifest.component(COMPONENT_SMT_QUERIES) is not None
+    if has_component != bool(problem.queries):
+        raise ValueError(
+            f"verification package {manifest.problem_id!r} {COMPONENT_SMT_QUERIES} "
+            "component must be present exactly when the IR carries queries"
+        )
+    queries = []
+    for query in problem.queries:
+        path = package_dir / query.path
+        if not path.is_file():
+            raise ValueError(
+                f"verification package {manifest.problem_id!r} missing query file {query.path}"
+            )
+        text = path.read_text(encoding="utf-8")
+        if hashlib.sha256(text.encode("utf-8")).hexdigest() != query.sha256:
+            raise ValueError(
+                f"verification package {manifest.problem_id!r} query file {query.path} "
+                "does not match its recorded sha256"
+            )
+        queries.append(replace(query, text=text))
+    return replace(problem, queries=tuple(queries)) if queries else problem
 
 
 def read_package(directory: str | Path) -> VerificationPackage:
@@ -844,6 +898,8 @@ def read_package(directory: str | Path) -> VerificationPackage:
             )
         reachability = read_reachability_handoff(reachability_dir)
         validate_reachability_handoff_artifacts(problem, reachability)
+
+    problem = _read_smt_queries(problem, package_dir, manifest)
 
     return VerificationPackage(
         manifest=manifest,

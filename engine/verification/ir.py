@@ -1,8 +1,10 @@
 """Serializable verification-problem intermediate representation.
 
 The IR describes obligations that an external sound method may try to
-discharge. It does not store proof results and it never marks a claim
-certified.
+discharge. It never marks a claim certified. Since v4 it may also carry SMT
+queries, the Z3/cvc5 verdicts on them and the claim standing recomputed from
+those verdicts (:mod:`engine.verification.smt_records`); obligations
+themselves stay ``external-required``.
 """
 
 from __future__ import annotations
@@ -13,7 +15,17 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-SCHEMA_VERSION = "verification-problem/v3"
+from engine.verification.smt_records import (
+    ClaimSpec,
+    QuerySpec,
+    VerdictSpec,
+    validate_smt_records,
+)
+
+SCHEMA_VERSION = "verification-problem/v4"
+SCHEMA_VERSION_V3 = "verification-problem/v3"
+# Readers accept both; v3 payloads are read as v4 with no SMT records.
+READABLE_SCHEMA_VERSIONS = (SCHEMA_VERSION_V3, SCHEMA_VERSION)
 
 _ORDER_COMPARISONS = ("<=", "<", ">=", ">")
 _ASSUMPTION_COMPARISONS = (*_ORDER_COMPARISONS, "=", "!=")
@@ -936,11 +948,20 @@ class VerificationProblem:
     proof_statuses: tuple[ProofStatusSpec, ...] = ()
     enclosure_statuses: tuple[EnclosureStatusSpec, ...] = ()
     metadata: Mapping[str, Any] | None = None
+    queries: tuple[QuerySpec, ...] = ()
+    verdicts: tuple[VerdictSpec, ...] = ()
+    claims: tuple[ClaimSpec, ...] = ()
     schema_version: str = SCHEMA_VERSION
 
     def __post_init__(self) -> None:
         if self.schema_version != SCHEMA_VERSION:
             raise ValueError(f"schema_version must be {SCHEMA_VERSION!r}")
+        validate_smt_records(
+            self.queries,
+            self.verdicts,
+            self.claims,
+            {obligation.id for obligation in self.obligations},
+        )
         if not self.variables:
             raise ValueError("verification problem must have variables")
         if not self.obligations:
@@ -1119,6 +1140,9 @@ class VerificationProblem:
             "regionGeometry": [geometry.to_dict() for geometry in self.region_geometry],
             "proofStatuses": [status.to_dict() for status in self.proof_statuses],
             "enclosureStatuses": [status.to_dict() for status in self.enclosure_statuses],
+            "queries": [query.to_dict() for query in self.queries],
+            "verdicts": [verdict.to_dict() for verdict in self.verdicts],
+            "claims": [claim.to_dict() for claim in self.claims],
         }
         if self.dynamics is not None:
             payload["dynamics"] = self.dynamics.to_dict()
@@ -1144,6 +1168,15 @@ class VerificationProblem:
 
         if not isinstance(data, Mapping):
             raise ValueError("verification problem payload must be a mapping")
+        schema_version = data.get("schemaVersion", SCHEMA_VERSION)
+        if schema_version not in READABLE_SCHEMA_VERSIONS:
+            raise ValueError(
+                f"schemaVersion must be one of {list(READABLE_SCHEMA_VERSIONS)}, "
+                f"got {schema_version!r}"
+            )
+        smt_keys = ("queries", "verdicts", "claims")
+        if schema_version == SCHEMA_VERSION_V3 and any(data.get(key) for key in smt_keys):
+            raise ValueError(f"{SCHEMA_VERSION_V3} payloads cannot carry SMT records")
         dynamics = data.get("dynamics")
         open_loop = data.get("openLoopDynamics")
         metadata = data.get("metadata")
@@ -1171,7 +1204,9 @@ class VerificationProblem:
                 for item in data.get("enclosureStatuses", ())
             ),
             metadata=None if metadata is None else dict(metadata),
-            schema_version=data.get("schemaVersion", SCHEMA_VERSION),
+            queries=tuple(QuerySpec.from_dict(item) for item in data.get("queries", ())),
+            verdicts=tuple(VerdictSpec.from_dict(item) for item in data.get("verdicts", ())),
+            claims=tuple(ClaimSpec.from_dict(item) for item in data.get("claims", ())),
         )
 
 

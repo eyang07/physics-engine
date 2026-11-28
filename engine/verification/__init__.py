@@ -84,9 +84,17 @@ from engine.verification.ir import (
     RIGOR_CERTIFIED_NUMERIC,
     RegionSpec,
     RegionGeometrySpec,
+    READABLE_SCHEMA_VERSIONS,
     SCHEMA_VERSION,
+    SCHEMA_VERSION_V3,
     VariableSpec,
     VerificationProblem,
+)
+from engine.verification.smt_records import (
+    ClaimSpec,
+    QuerySpec,
+    VerdictSpec,
+    query_path,
 )
 from engine.verification.measured import (
     CertificateTrajectoryDiagnostics,
@@ -168,6 +176,12 @@ __all__ = [
     "RegionGeometrySpec",
     "RegionSpec",
     "SCHEMA_VERSION",
+    "SCHEMA_VERSION_V3",
+    "READABLE_SCHEMA_VERSIONS",
+    "ClaimSpec",
+    "QuerySpec",
+    "VerdictSpec",
+    "query_path",
     "SOS_POLYNOMIAL_ADAPTER",
     "VariableSpec",
     "VerificationDiagnostic",

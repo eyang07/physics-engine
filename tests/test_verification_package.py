@@ -11,6 +11,7 @@ from engine.export import (
     COMPONENT_INSPECTION,
     COMPONENT_IR,
     COMPONENT_REACHABILITY,
+    COMPONENT_SMT_QUERIES,
     COMPONENT_TRAJECTORY,
     PACKAGE_INDEX_FILENAME,
     PACKAGE_INDEX_SCHEMA_VERSION,
@@ -587,6 +588,8 @@ def test_generation_publishes_complete_drone_package(tmp_path) -> None:
         COMPONENT_TRAJECTORY,
         COMPONENT_ADAPTER_STUBS,
         COMPONENT_REACHABILITY,
+        # verification-problem/v4: the flagship axis ships its SMT queries.
+        COMPONENT_SMT_QUERIES,
     }
     assert problem.dynamics is not None and problem.dynamics.kind == "discrete"
     assert {assumption.id for assumption in problem.assumptions} == {
