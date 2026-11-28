@@ -48,6 +48,10 @@ def quadratic_lyapunov_from_linearization(
     with an eigenvalue real part ``>= 0`` raises. The result is still a
     *candidate*: its obligations quantify over the full domain and require
     external discharge like any hand-written candidate.
+
+    Its coefficients are SymPy Floats, which can never enter an SMT query
+    (lowering is exact-rational); for an exact rational ``P`` use
+    :func:`engine.stability.linear.quadratic_lyapunov`.
     """
 
     if len(equilibrium) != len(system.state):
