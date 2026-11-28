@@ -530,6 +530,16 @@
   white-space: nowrap;
 }
 
+.lab-table thead code {
+  text-transform: none;
+}
+
+.lab-iterations__all > summary {
+  cursor: pointer;
+  color: var(--ui-link);
+  font-size: var(--text-sm);
+}
+
 .lab-table tbody th {
   font-weight: var(--weight-regular);
   min-width: 220px;

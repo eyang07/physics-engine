@@ -40,27 +40,33 @@ function Inference({ evidence }: { evidence: EvidenceRecord }) {
       <p>
         <strong>Outcome:</strong> {inference.outcome}
       </p>
-      <ol className="lab-iterations" start={0}>
-        {inference.iterations.map((it) => (
-          <li key={it.index}>
-            <span className="lab-iterations__head">
-              <span className="lab-tag">{it.source}</span>
-              {it.failedCondition ? (
-                <span>
-                  failed <code>{it.failedCondition}</code>
-                </span>
-              ) : (
-                <span>passed the verifier</span>
-              )}
-            </span>
-            <details>
-              <summary>candidate</summary>
-              <pre className="lab-formula">{it.candidate}</pre>
-            </details>
-            {it.example && <span className="lab-iterations__example">counterexample to induction: {exampleText(it.example)}</span>}
-          </li>
-        ))}
-      </ol>
+      <details className="lab-iterations__all" open={inference.iterations.length <= 4}>
+        <summary>
+          {inference.iterations.length} iteration{inference.iterations.length === 1 ? "" : "s"}: each candidate and the
+          example that broke it
+        </summary>
+        <ol className="lab-iterations" start={0}>
+          {inference.iterations.map((it) => (
+            <li key={it.index}>
+              <span className="lab-iterations__head">
+                <span className="lab-tag">{it.source}</span>
+                {it.failedCondition ? (
+                  <span>
+                    failed <code>{it.failedCondition}</code>
+                  </span>
+                ) : (
+                  <span>passed the verifier</span>
+                )}
+              </span>
+              <details>
+                <summary>candidate</summary>
+                <pre className="lab-formula">{it.candidate}</pre>
+              </details>
+              {it.example && <span className="lab-iterations__example">counterexample to induction: {exampleText(it.example)}</span>}
+            </li>
+          ))}
+        </ol>
+      </details>
     </Section>
   );
 }
