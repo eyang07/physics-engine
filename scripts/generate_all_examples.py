@@ -15,6 +15,7 @@ from scripts.generate_double_pendulum import (
 from scripts.generate_drone import write_drone_trajectory
 from scripts.generate_electromagnetic_field import write_electromagnetic_field
 from scripts.generate_free_rigid_body import write_free_rigid_body_trajectory
+from scripts.generate_fourier_lab import write_fourier_lab
 from scripts.generate_henon_heiles import write_henon_heiles_trajectory
 from scripts.generate_ideal_spring import (
     write_ideal_spring_trajectory,
@@ -60,6 +61,10 @@ from scripts.generate_wormhole import (
 
 
 def main() -> None:
+    write_fourier_lab(
+        Path("data/generated/fourier_lab.json"),
+        viewer_output=Path("viewer/public/data/fourier_lab.json"),
+    )
     write_pendulum_trajectory(
         Path("data/generated/pendulum.json"),
         viewer_output=Path("viewer/public/data/pendulum.json"),

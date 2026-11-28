@@ -94,6 +94,25 @@ const systemsDomain = requireElement<HTMLElement>("#systemsDomain");
 const verificationDomain = requireElement<HTMLElement>("#verificationDomain");
 const domainSystemsButton = requireElement<HTMLButtonElement>("#domainSystems");
 const domainVerificationButton = requireElement<HTMLButtonElement>("#domainVerification");
+const domainSwitch = requireElement<HTMLElement>(".domain-switch");
+const workbench = requireElement<HTMLElement>("#workbench");
+
+// The Fourier Lab is a TypeScript-mounted third domain. Keeping its host and
+// switch here preserves the single existing HTML entry while still allowing a
+// direct #fourier route and a lazy frontend bundle.
+const domainFourierButton = document.createElement("button");
+domainFourierButton.id = "domainFourier";
+domainFourierButton.className = "domain-switch__button";
+domainFourierButton.type = "button";
+domainFourierButton.textContent = "Fourier";
+domainSwitch.append(domainFourierButton);
+
+const fourierDomain = document.createElement("section");
+fourierDomain.id = "fourierDomain";
+fourierDomain.className = "domain";
+fourierDomain.setAttribute("aria-label", "Fourier learning lab");
+fourierDomain.hidden = true;
+workbench.append(fourierDomain);
 const aboutButton = requireElement<HTMLButtonElement>("#aboutButton");
 const aboutDialog = requireElement<HTMLDialogElement>("#aboutDialog");
 const aboutClose = requireElement<HTMLButtonElement>("#aboutClose");
@@ -203,9 +222,10 @@ const timeline = new Timeline({
   clock,
 });
 
-type Domain = "systems" | "verification";
+type Domain = "systems" | "verification" | "fourier";
 let activeDomain: Domain = "systems";
 let unmountVerification: (() => void) | null = null;
+let unmountFourier: (() => void) | null = null;
 
 let examples: SystemManifest[] = [];
 let lensById = new Map<string, ManifestLens>();
@@ -320,11 +340,33 @@ aboutClose.addEventListener("click", () => {
 });
 
 domainSystemsButton.addEventListener("click", () => {
+  if (window.location.hash === "#fourier") {
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  }
   setDomain("systems");
 });
 
 domainVerificationButton.addEventListener("click", () => {
+  if (window.location.hash === "#fourier") {
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  }
   setDomain("verification");
+});
+
+domainFourierButton.addEventListener("click", () => {
+  if (window.location.hash !== "#fourier") {
+    window.location.hash = "fourier";
+  } else {
+    setDomain("fourier");
+  }
+});
+
+window.addEventListener("hashchange", () => {
+  if (window.location.hash === "#fourier") {
+    setDomain("fourier");
+  } else if (activeDomain === "fourier") {
+    setDomain("systems");
+  }
 });
 
 systemSelect.addEventListener("change", () => {
@@ -618,12 +660,17 @@ function setCanvasMode(mode: "2d" | "3d") {
 function setDomain(domain: Domain) {
   activeDomain = domain;
   const systemsActive = domain === "systems";
+  const verificationActive = domain === "verification";
+  const fourierActive = domain === "fourier";
   systemsDomain.classList.toggle("domain--active", systemsActive);
   systemsDomain.hidden = !systemsActive;
-  verificationDomain.classList.toggle("domain--active", !systemsActive);
-  verificationDomain.hidden = systemsActive;
+  verificationDomain.classList.toggle("domain--active", verificationActive);
+  verificationDomain.hidden = !verificationActive;
+  fourierDomain.classList.toggle("domain--active", fourierActive);
+  fourierDomain.hidden = !fourierActive;
   domainSystemsButton.classList.toggle("domain-switch__button--active", systemsActive);
-  domainVerificationButton.classList.toggle("domain-switch__button--active", !systemsActive);
+  domainVerificationButton.classList.toggle("domain-switch__button--active", verificationActive);
+  domainFourierButton.classList.toggle("domain-switch__button--active", fourierActive);
   threeScene.setActive(
     systemsActive && selectedVisualization !== null && isThreeMode(selectedVisualization.id),
   );
@@ -632,13 +679,32 @@ function setDomain(domain: Domain) {
       unmountVerification();
       unmountVerification = null;
     }
+    if (unmountFourier) {
+      unmountFourier();
+      unmountFourier = null;
+    }
     resize2dCanvas();
     threeScene.resize();
-  } else {
+  } else if (verificationActive) {
+    if (unmountFourier) {
+      unmountFourier();
+      unmountFourier = null;
+    }
     void import("./verification/mount").then(({ mountVerificationApp, unmountVerificationApp }) => {
       if (activeDomain === "verification") {
         mountVerificationApp(verificationDomain);
         unmountVerification = unmountVerificationApp;
+      }
+    });
+  } else {
+    if (unmountVerification) {
+      unmountVerification();
+      unmountVerification = null;
+    }
+    void import("./fourier/mount").then(({ mountFourierApp, unmountFourierApp }) => {
+      if (activeDomain === "fourier") {
+        mountFourierApp(fourierDomain);
+        unmountFourier = unmountFourierApp;
       }
     });
   }
@@ -955,6 +1021,9 @@ function render(now: number) {
 }
 
 activateSystemsDomain();
+if (window.location.hash === "#fourier") {
+  setDomain("fourier");
+}
 
 async function initialize() {
   try {
