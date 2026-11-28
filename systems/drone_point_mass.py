@@ -32,6 +32,7 @@ import sympy as sp
 from engine.dynamics import (
     Box,
     ControlledDiscreteSystem,
+    ControlledFirstOrderSystem,
     DiscreteRolloutResult,
     DiscreteSystem,
     discrete_rollout,
@@ -905,6 +906,105 @@ def horizontal_plane_disturbed_successor_vertices(
     return tuple(
         tuple(float(value) for value in compiled(*state, w1, w2))
         for w1, w2 in _disturbance_box_corners(disturbance.bound)
+    )
+
+
+# --- Continuous per-axis plants (for exact ZOH sampling) -------------------
+#
+# The discrete maps above are the exact zero-order-hold samples of these
+# continuous point masses: ``q' = v`` and ``v' = u (+ w)`` horizontally,
+# ``v' = u - g (+ w)`` vertically. The disturbance model matches the disturbed
+# maps: a matched additive acceleration ``w in [-w_max, w_max]`` held constant
+# over each sample interval (it may change arbitrarily from one interval to
+# the next). ``engine.sampled.exact_zoh`` recovers the maps and the flow
+# between samples from these plants.
+
+
+def _axis_plant(
+    position: sp.Symbol,
+    velocity: sp.Symbol,
+    control: sp.Symbol,
+    offset: sp.Expr,
+    control_box: Box,
+    disturbance_symbol: sp.Symbol,
+    disturbance: DisturbanceSpec | None,
+) -> ControlledFirstOrderSystem:
+    accel = control + offset
+    disturbances: tuple[sp.Symbol, ...] = ()
+    disturbance_bounds = None
+    if disturbance is not None:
+        accel = accel + disturbance_symbol
+        disturbances = (disturbance_symbol,)
+        disturbance_bounds = Box(lower=(-disturbance.bound,), upper=(disturbance.bound,))
+    return ControlledFirstOrderSystem(
+        state=(position, velocity),
+        controls=(control,),
+        rhs=(velocity, accel),
+        disturbances=disturbances,
+        control_bounds=control_box,
+        disturbance_bounds=disturbance_bounds,
+    )
+
+
+def horizontal_axis_plant(
+    params: DroneParams = DroneParams(),
+    disturbance: DisturbanceSpec | None = None,
+    *,
+    axis: int = 1,
+) -> ControlledFirstOrderSystem:
+    """Continuous ``(q_i, v_i)`` point mass, ``i = 1`` or ``2``:
+    ``q_i' = v_i``, ``v_i' = u_i (+ w_i)``."""
+
+    if axis not in (1, 2):
+        raise ValueError("horizontal axes are 1 and 2")
+    if disturbance is not None:
+        disturbance.assert_authority(params)
+    box = Box(lower=(-params.horizontal_thrust,), upper=(params.horizontal_thrust,))
+    i = axis - 1
+    return _axis_plant(
+        DRONE_STATE[i], DRONE_STATE[3 + i], DRONE_CONTROLS[i], sp.Integer(0), box,
+        _PLANE_DISTURBANCE[i], disturbance,
+    )
+
+
+def vertical_axis_plant(
+    params: DroneParams = DroneParams(),
+    disturbance: DisturbanceSpec | None = None,
+) -> ControlledFirstOrderSystem:
+    """Continuous ``(q3, v3)`` point mass: ``q3' = v3``, ``v3' = u3 - g (+ w3)``."""
+
+    if disturbance is not None:
+        disturbance.assert_vertical_authority(params)
+    box = Box(lower=(params.vertical_thrust_min,), upper=(params.vertical_thrust_max,))
+    return _axis_plant(
+        _AXIS3_POSITION, _AXIS3_VELOCITY, _AXIS3_CONTROL, -_rational(params.gravity), box,
+        _AXIS3_DISTURBANCE, disturbance,
+    )
+
+
+def horizontal_plane_plant(params: DroneParams = DroneParams()) -> ControlledFirstOrderSystem:
+    """The continuous ``(q1, q2, v1, v2)`` planar point mass (nominal, no wind)."""
+
+    q1, q2, v1, v2 = _PLANE_STATE
+    u1, u2 = _PLANE_CONTROLS
+    return ControlledFirstOrderSystem(
+        state=_PLANE_STATE,
+        controls=_PLANE_CONTROLS,
+        rhs=(v1, v2, u1, u2),
+        control_bounds=horizontal_plane_system(params).control_bounds,
+    )
+
+
+def point_mass_plant(params: DroneParams = DroneParams()) -> ControlledFirstOrderSystem:
+    """The continuous 3-D point mass ``q'' = u - g e3`` (nominal, no wind)."""
+
+    q1, q2, q3, v1, v2, v3 = DRONE_STATE
+    u1, u2, u3 = DRONE_CONTROLS
+    return ControlledFirstOrderSystem(
+        state=DRONE_STATE,
+        controls=DRONE_CONTROLS,
+        rhs=(v1, v2, v3, u1, u2, u3 - _rational(params.gravity)),
+        control_bounds=build_system(params).control_bounds,
     )
 
 
