@@ -11,7 +11,7 @@ from engine.sampled import exact_zoh, sampled_loop
 from engine.smt import replay_trace
 from engine.smt.bmc import Trace
 from engine.smt.solvers import validate_model
-from engine.smt.standing import STANDING_CLOSED_BY_BOTH, STANDING_OPEN, STANDING_REFUTED
+from engine.smt.standing import STANDING_CLOSED_BY_BOTH, STANDING_OPEN, STANDING_REFUTED, STANDING_SURVEYED
 from engine.smt.transition import Disturbance
 from engine.stability.linear import quadratic_lyapunov
 from engine.verify import (
@@ -70,7 +70,8 @@ def test_thermostat_without_inference_budget_is_open() -> None:
 def test_thermostat_envelope_and_bounded_safety() -> None:
     envelope = verify(Envelope("period", "dt", thermostat, START, COMFORT, values=(R(1, 2), R(6)), max_steps=4))
     assert envelope.evidence["outcomes"] == {"1/2": "safe", "6": "unsafe"}
-    assert envelope.standing == STANDING_CLOSED_BY_BOTH  # every probe decided
+    assert envelope.standing == STANDING_SURVEYED  # a survey: every probe decided, each with its own standing
+    assert [p.standing for p in envelope.parts] == [STANDING_CLOSED_BY_BOTH, STANDING_REFUTED]
     bounded = verify(BoundedSafety("bounded", thermostat(R(1, 2)).closed_map(), START, COMFORT, steps=3,
                                    disturbances=thermostat(R(1, 2)).disturbances))
     assert bounded.standing == STANDING_CLOSED_BY_BOTH
