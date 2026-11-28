@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from engine.export.manifest import write_manifest
-from scripts.example_specs import LENSES, SPECS
+from scripts.registry import LENSES, SPECS
 from scripts.generate_crossed_eb_drift import write_crossed_eb_drift_trajectory
 from scripts.generate_bead_on_hoop import write_bead_on_hoop_trajectory
 from scripts.generate_charged_particle import write_charged_particle_trajectory

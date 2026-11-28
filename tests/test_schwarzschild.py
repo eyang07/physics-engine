@@ -8,7 +8,7 @@ import sympy as sp
 
 from labs.dynamics import schwarzschild_metric
 from engine.export.manifest import system_entry
-from scripts.example_specs import SCHWARZSCHILD
+from labs.scripts.example_specs import SCHWARZSCHILD
 from scripts.generate_schwarzschild import (
     generate_schwarzschild_trajectory,
     write_schwarzschild_trajectory,

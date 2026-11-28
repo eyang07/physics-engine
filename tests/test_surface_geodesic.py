@@ -6,7 +6,7 @@ import numpy as np
 import sympy as sp
 
 from engine.export import system_entry
-from scripts.example_specs import SURFACE_GEODESIC
+from labs.scripts.example_specs import SURFACE_GEODESIC
 from scripts.generate_surface_geodesic import (
     generate_surface_geodesic_trajectory,
     write_surface_geodesic_trajectory,

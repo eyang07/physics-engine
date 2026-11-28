@@ -4,7 +4,7 @@ import numpy as np
 import sympy as sp
 
 from engine.export import FIELD_LINES_HINT, SCALAR_FIELD_HINT, VECTOR_FIELD_HINT, system_entry
-from scripts.example_specs import ELECTROMAGNETIC_FIELD
+from labs.scripts.example_specs import ELECTROMAGNETIC_FIELD
 from scripts.generate_electromagnetic_field import generate_electromagnetic_field
 from labs.systems.electromagnetic_field import (
     current_loop_axis_field,

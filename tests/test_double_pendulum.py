@@ -7,7 +7,8 @@ import sympy as sp
 
 from engine.dynamics import invariant_residuals
 from engine.export.manifest import build_manifest
-from scripts.example_specs import DOUBLE_PENDULUM, LENSES
+from scripts.example_specs import DOUBLE_PENDULUM
+from scripts.registry import LENSES
 from scripts.generate_double_pendulum import (
     generate_double_pendulum_trajectory,
     write_double_pendulum_trajectory,

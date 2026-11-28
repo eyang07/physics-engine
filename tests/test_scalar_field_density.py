@@ -7,7 +7,8 @@ import numpy as np
 import sympy as sp
 
 from engine.export.manifest import build_manifest, system_entry, write_manifest
-from scripts.example_specs import LENSES, SCALAR_FIELD_DENSITY, SPECS
+from scripts.registry import LENSES, SPECS
+from labs.scripts.example_specs import SCALAR_FIELD_DENSITY
 from scripts.generate_scalar_field_density import (
     generate_scalar_field_density,
     write_scalar_field_density,

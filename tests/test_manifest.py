@@ -20,10 +20,14 @@ from engine.mechanics.lagrangian import LagrangianSystem
 from scripts.example_specs import (
     DOUBLE_PENDULUM,
     IDEAL_SPRING,
-    LENSES,
     LORENZ,
     N_BODY_GRAVITY,
+)
+from scripts.registry import (
+    LENSES,
     SPECS,
+)
+from labs.scripts.example_specs import (
     WORMHOLE,
 )
 from scripts.export_verification_problems import upright_pendulum_problem

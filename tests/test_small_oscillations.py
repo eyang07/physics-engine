@@ -9,7 +9,8 @@ import sympy as sp
 from engine.dynamics import invariant_residuals
 from engine.export.manifest import build_manifest
 from engine.mechanics import normal_modes
-from scripts.example_specs import COUPLED_OSCILLATORS, LENSES
+from scripts.example_specs import COUPLED_OSCILLATORS
+from scripts.registry import LENSES
 from scripts.generate_coupled_oscillators import (
     generate_coupled_oscillator_trajectory,
     write_coupled_oscillator_trajectory,

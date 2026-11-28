@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Sequence
 
 from engine.export.manifest import write_manifest
-from scripts.example_specs import LENSES, SPECS
+from scripts.registry import LENSES, SPECS
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:

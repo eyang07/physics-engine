@@ -7,7 +7,8 @@ import numpy as np
 import sympy as sp
 
 from engine.export.manifest import build_manifest, write_manifest
-from scripts.example_specs import LENSES, RELATIVISTIC_CHARGED_PARTICLE, SPECS
+from scripts.registry import LENSES, SPECS
+from labs.scripts.example_specs import RELATIVISTIC_CHARGED_PARTICLE
 from scripts.generate_relativistic_charged_particle import (
     generate_relativistic_charged_particle,
     write_relativistic_charged_particle_trajectory,

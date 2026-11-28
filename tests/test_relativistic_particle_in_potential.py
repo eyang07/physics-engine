@@ -7,7 +7,8 @@ import numpy as np
 import sympy as sp
 
 from engine.export.manifest import build_manifest, write_manifest
-from scripts.example_specs import LENSES, RELATIVISTIC_PARTICLE_IN_POTENTIAL, SPECS
+from scripts.example_specs import RELATIVISTIC_PARTICLE_IN_POTENTIAL
+from scripts.registry import LENSES, SPECS
 from scripts.generate_relativistic_particle_in_potential import (
     generate_relativistic_particle_in_potential,
     write_relativistic_particle_in_potential_trajectory,

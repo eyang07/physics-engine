@@ -372,7 +372,7 @@ def write_wormhole_variant_trajectories(
     *,
     viewer_output_dir: Path | None = None,
 ) -> list[Trajectory]:
-    from scripts.example_specs import WORMHOLE
+    from labs.scripts.example_specs import WORMHOLE
 
     return write_parameter_variant_trajectories(
         WORMHOLE,

@@ -6,7 +6,8 @@ from pathlib import Path
 import numpy as np
 
 from engine.export.manifest import build_manifest, write_manifest
-from scripts.example_specs import LENSES, SPECS, UNIFORM_PROPER_ACCELERATION
+from scripts.registry import LENSES, SPECS
+from labs.scripts.example_specs import UNIFORM_PROPER_ACCELERATION
 from scripts.generate_uniform_proper_acceleration import (
     generate_uniform_proper_acceleration,
     write_uniform_proper_acceleration_trajectory,

@@ -6,7 +6,8 @@ from pathlib import Path
 import numpy as np
 
 from engine.export.manifest import build_manifest, write_manifest
-from scripts.example_specs import CROSSED_EB_DRIFT, LENSES, SPECS
+from labs.scripts.example_specs import CROSSED_EB_DRIFT
+from scripts.registry import LENSES, SPECS
 from scripts.generate_crossed_eb_drift import (
     generate_crossed_eb_drift,
     write_crossed_eb_drift_trajectory,

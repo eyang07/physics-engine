@@ -7,7 +7,8 @@ import numpy as np
 import sympy as sp
 
 from engine.export.manifest import build_manifest, write_manifest
-from scripts.example_specs import LENSES, RELATIVISTIC_CYCLOTRON, SPECS
+from scripts.registry import LENSES, SPECS
+from labs.scripts.example_specs import RELATIVISTIC_CYCLOTRON
 from scripts.generate_relativistic_cyclotron import (
     generate_relativistic_cyclotron,
     write_relativistic_cyclotron_trajectory,

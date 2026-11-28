@@ -7,7 +7,8 @@ import pytest
 
 from engine.dynamics import invariant_residuals
 from engine.export.manifest import build_manifest
-from scripts.example_specs import LENSES, N_BODY_GRAVITY
+from scripts.example_specs import N_BODY_GRAVITY
+from scripts.registry import LENSES
 from scripts.generate_n_body_gravity import (
     NBodyInitialState,
     figure_eight_initial_state,
