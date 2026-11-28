@@ -59,21 +59,27 @@ def _fraction_text(value: Fraction) -> str:
 def validate_model(query: Query, model: Mapping[str, str]) -> bool:
     """Whether ``model`` exactly satisfies every SymPy formula of ``query``.
 
-    Requires a value for every free symbol, every value exactly rational, and
-    every formula to evaluate to SymPy ``true`` under substitution.
+    Requires a value for every free symbol, every value exactly rational, no
+    two distinct symbols sharing a name, and every formula to evaluate to SymPy
+    ``true`` under substitution.
     """
 
     if not all(is_rational_text(value) for value in model.values()):
         return False
     symbols = set().union(*(formula.free_symbols for formula in query.assertions))
     names = {symbol.name: symbol for symbol in symbols}
+    if len(names) != len(symbols):
+        return False  # two distinct symbols share a name: the model is ambiguous
     if not set(names) <= set(model):
         return False
     substitution = {
         names[name]: sp.Rational(Fraction(model[name])) for name in names
     }
     for formula in query.assertions:
-        value = formula.xreplace(substitution)
+        try:
+            value = formula.xreplace(substitution)
+        except TypeError:  # e.g. a comparison involving sqrt of a negative
+            return False
         if value is not sp.true:
             return False
     return True

@@ -21,6 +21,18 @@ conditions (``open`` < ``closed`` < ``closed-by-both``). ``closed`` and
 named solver(s); they are solver results about the stated queries, not proofs
 checked by an independent kernel.
 
+**Vacuity.** Contradictory hypotheses make every condition ``unsat``, so a
+claim could be "closed" about an empty set. A claim therefore names
+*witness* queries (its hypotheses alone, e.g. the initial set for an
+invariant claim); it is ``non-vacuous`` only when every witness has a
+validated model (and no solver says ``unsat``), ``vacuous`` when some witness
+is ``unsat``, otherwise ``unchecked``. A claim that would be ``closed`` or
+``closed-by-both`` but is not ``non-vacuous`` is reported ``open`` with that
+vacuity flag. Refutations are unaffected: a validated counterexample already
+satisfies its condition's hypotheses. ``claim_standing`` without
+``witness_ids`` is the bare condition algebra (vacuity ``not-assessed``);
+every reporting path (``decide``, the v4 records) passes witness ids.
+
 This module takes duck-typed verdict records (``solver``, ``result``,
 ``model_validated``) so the package layer can recompute standing from stored
 verdicts without importing any solver.
@@ -37,6 +49,11 @@ STANDING_CLOSED = "closed"
 STANDING_CLOSED_BY_BOTH = "closed-by-both"
 STANDINGS = (STANDING_REFUTED, STANDING_OPEN, STANDING_CLOSED, STANDING_CLOSED_BY_BOTH)
 _STRENGTH = {STANDING_OPEN: 0, STANDING_CLOSED: 1, STANDING_CLOSED_BY_BOTH: 2}
+VACUITY_NON_VACUOUS = "non-vacuous"
+VACUITY_VACUOUS = "vacuous"
+VACUITY_UNCHECKED = "unchecked"
+VACUITY_NOT_ASSESSED = "not-assessed"
+VACUITIES = (VACUITY_NON_VACUOUS, VACUITY_VACUOUS, VACUITY_UNCHECKED, VACUITY_NOT_ASSESSED)
 _BOTH = frozenset({"z3", "cvc5"})
 
 
@@ -55,16 +72,37 @@ class ConditionStanding:
 
 
 @dataclass(frozen=True)
+class WitnessStanding:
+    """Whether one witness query (a claim's hypotheses alone) is satisfiable."""
+
+    query_id: str
+    vacuity: str
+    disagreement: bool = False
+    detail: str = ""
+
+    def __post_init__(self) -> None:
+        if self.vacuity not in (VACUITY_NON_VACUOUS, VACUITY_VACUOUS, VACUITY_UNCHECKED):
+            raise ValueError("witness vacuity must be non-vacuous, vacuous or unchecked")
+
+
+@dataclass(frozen=True)
 class ClaimStanding:
     standing: str
     disagreement: bool
     conditions: tuple[ConditionStanding, ...]
+    vacuity: str = VACUITY_NOT_ASSESSED
+    witnesses: tuple[WitnessStanding, ...] = ()
 
     def __post_init__(self) -> None:
         if self.standing not in STANDINGS:
             raise ValueError(f"standing must be one of {STANDINGS}")
         if not self.conditions:
             raise ValueError("a claim must have at least one condition")
+        if self.vacuity not in VACUITIES:
+            raise ValueError(f"vacuity must be one of {VACUITIES}")
+        closed = self.standing in (STANDING_CLOSED, STANDING_CLOSED_BY_BOTH)
+        if closed and self.vacuity not in (VACUITY_NON_VACUOUS, VACUITY_NOT_ASSESSED):
+            raise ValueError("a claim without a non-vacuity witness cannot be closed")
 
 
 def condition_standing(query_id: str, verdicts: Iterable[Any]) -> ConditionStanding:
@@ -105,8 +143,40 @@ def condition_standing(query_id: str, verdicts: Iterable[Any]) -> ConditionStand
     return ConditionStanding(query_id, STANDING_OPEN, detail="no solver was run")
 
 
-def claim_standing(query_ids: Sequence[str], verdicts: Iterable[Any]) -> ClaimStanding:
-    """The weakest standing over a claim's conditions; any refutation refutes."""
+def witness_standing(query_id: str, verdicts: Iterable[Any]) -> WitnessStanding:
+    """Non-vacuity evidence from the verdicts on one witness query."""
+
+    verdicts = [v for v in verdicts if v.query_id == query_id]
+    solvers = [v.solver for v in verdicts]
+    if len(solvers) != len(set(solvers)):
+        raise ValueError(f"witness {query_id} has more than one verdict per solver")
+    unsat = sorted(v.solver for v in verdicts if v.result == "unsat")
+    sat = [v for v in verdicts if v.result == "sat"]
+    validated = sorted(v.solver for v in sat if v.model_validated)
+    if unsat and sat:
+        return WitnessStanding(
+            query_id,
+            VACUITY_UNCHECKED,
+            disagreement=True,
+            detail="SOLVER DISAGREEMENT on the witness: unsat from " + ", ".join(unsat),
+        )
+    if validated:
+        return WitnessStanding(query_id, VACUITY_NON_VACUOUS, detail="validated model from " + ", ".join(validated))
+    if unsat:
+        return WitnessStanding(query_id, VACUITY_VACUOUS, detail="hypotheses unsat per " + ", ".join(unsat))
+    return WitnessStanding(query_id, VACUITY_UNCHECKED, detail="no validated witness model")
+
+
+def claim_standing(
+    query_ids: Sequence[str],
+    verdicts: Iterable[Any],
+    witness_ids: Sequence[str] | None = None,
+) -> ClaimStanding:
+    """The weakest standing over a claim's conditions; any refutation refutes.
+
+    With ``witness_ids`` (possibly empty) a claim is closed only if it is
+    non-vacuous; see the module docstring.
+    """
 
     if not query_ids:
         raise ValueError("a claim must have at least one condition")
@@ -114,9 +184,26 @@ def claim_standing(query_ids: Sequence[str], verdicts: Iterable[Any]) -> ClaimSt
     conditions = tuple(condition_standing(qid, verdicts) for qid in query_ids)
     disagreement = any(c.disagreement for c in conditions)
     if any(c.standing == STANDING_REFUTED for c in conditions):
-        return ClaimStanding(STANDING_REFUTED, disagreement, conditions)
-    weakest = min((c.standing for c in conditions), key=_STRENGTH.__getitem__)
-    return ClaimStanding(weakest, disagreement, conditions)
+        weakest = STANDING_REFUTED
+    else:
+        weakest = min((c.standing for c in conditions), key=_STRENGTH.__getitem__)
+    if witness_ids is None:
+        return ClaimStanding(weakest, disagreement, conditions)
+    if set(witness_ids) & set(query_ids):
+        raise ValueError("a witness query cannot also be a condition")
+    witnesses = tuple(witness_standing(wid, verdicts) for wid in witness_ids)
+    disagreement = disagreement or any(w.disagreement for w in witnesses)
+    if not witnesses:
+        vacuity = VACUITY_UNCHECKED
+    elif any(w.vacuity == VACUITY_VACUOUS for w in witnesses):
+        vacuity = VACUITY_VACUOUS
+    elif all(w.vacuity == VACUITY_NON_VACUOUS for w in witnesses):
+        vacuity = VACUITY_NON_VACUOUS
+    else:
+        vacuity = VACUITY_UNCHECKED
+    if weakest in (STANDING_CLOSED, STANDING_CLOSED_BY_BOTH) and vacuity != VACUITY_NON_VACUOUS:
+        weakest = STANDING_OPEN
+    return ClaimStanding(weakest, disagreement, conditions, vacuity, witnesses)
 
 
 def standing_by_query(standing: ClaimStanding) -> Mapping[str, str]:
@@ -131,7 +218,14 @@ __all__ = [
     "STANDING_CLOSED_BY_BOTH",
     "STANDING_OPEN",
     "STANDING_REFUTED",
+    "VACUITIES",
+    "VACUITY_NON_VACUOUS",
+    "VACUITY_NOT_ASSESSED",
+    "VACUITY_UNCHECKED",
+    "VACUITY_VACUOUS",
+    "WitnessStanding",
     "claim_standing",
     "condition_standing",
     "standing_by_query",
+    "witness_standing",
 ]

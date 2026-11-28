@@ -24,7 +24,7 @@ import sympy as sp
 
 from engine.smt import bmc, decide, propose_and_check
 from engine.smt.induction import assumption_closure_query
-from engine.smt.query import build_condition
+from engine.smt.query import WITNESS_SUFFIX, build_condition
 from engine.smt.transition import substitute, successor
 from engine.verification import VerificationProblem
 from engine.verification.smt_obligations import (
@@ -68,7 +68,11 @@ def drone_axis_claims() -> tuple[ClaimRecords, ...]:
         statement="Each exported one-step lemma holds under its own stated region and assumptions.",
         reduction="One condition per obligation: region AND assumptions AND NOT claim is unsat.",
         decided=decide(lemma_queries),
-        obligation_ids={f"lemma:{o.id}": o.id for o in problem.obligations},
+        obligation_ids={
+            f"lemma:{o.id}{suffix}": o.id
+            for o in problem.obligations
+            for suffix in ("", WITNESS_SUFFIX)
+        },
     )
 
     speed = claim_records(

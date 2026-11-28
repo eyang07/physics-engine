@@ -17,7 +17,7 @@ from typing import Mapping, Sequence
 import sympy as sp
 
 from engine.dynamics.discrete import DiscreteSystem
-from engine.smt.query import Query, Verdict
+from engine.smt.query import Query, Verdict, default_witnesses
 from engine.smt.solvers import SOLVERS, run_solvers
 from engine.smt.standing import ClaimStanding, claim_standing
 
@@ -104,11 +104,16 @@ def to_rational(value: Fraction | int | str | sp.Rational) -> sp.Rational:
 
 @dataclass(frozen=True)
 class DecidedConditions:
-    """Queries, their verdicts on every requested solver, and the standing."""
+    """Queries, their verdicts on every requested solver, and the standing.
+
+    ``witnesses`` are the claim's non-vacuity queries (expected ``sat``); their
+    verdicts are in ``verdicts`` too. See :mod:`engine.smt.standing`.
+    """
 
     queries: tuple[Query, ...]
     verdicts: tuple[Verdict, ...]
     standing: ClaimStanding
+    witnesses: tuple[Query, ...] = ()
 
     def verdicts_for(self, query_id: str) -> tuple[Verdict, ...]:
         return tuple(v for v in self.verdicts if v.query_id == query_id)
@@ -123,17 +128,29 @@ class DecidedConditions:
 def decide(
     queries: Sequence[Query],
     *,
+    witnesses: Sequence[Query] | None = None,
     solvers: Sequence[str] = SOLVERS,
     rlimits: Mapping[str, int] | None = None,
 ) -> DecidedConditions:
-    """Run every query on every solver and compute the claim standing."""
+    """Run every query and witness on every solver and compute the standing.
+
+    ``witnesses`` default to one per condition (its hypotheses alone); pass
+    an explicit tuple, e.g. the initial set for an invariant claim, when one
+    witness implies the rest.
+    """
 
     queries = tuple(queries)
-    ids = [q.id for q in queries]
+    witnesses = default_witnesses(queries) if witnesses is None else tuple(witnesses)
+    ids = [q.id for q in (*queries, *witnesses)]
     if len(ids) != len(set(ids)):
         raise ValueError("query ids must be unique within a claim")
-    verdicts = tuple(v for q in queries for v in run_solvers(q, solvers=solvers, rlimits=rlimits))
-    return DecidedConditions(queries, verdicts, claim_standing(ids, verdicts))
+    verdicts = tuple(
+        v
+        for q in (*queries, *witnesses)
+        for v in run_solvers(q, solvers=solvers, rlimits=rlimits)
+    )
+    standing = claim_standing([q.id for q in queries], verdicts, [w.id for w in witnesses])
+    return DecidedConditions(queries, verdicts, standing, witnesses)
 
 
 __all__ = [

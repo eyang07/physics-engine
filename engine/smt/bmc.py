@@ -21,7 +21,7 @@ from typing import Mapping, Sequence
 import sympy as sp
 
 from engine.dynamics.discrete import DiscreteSystem
-from engine.smt.query import Query, Verdict, build_condition
+from engine.smt.query import Query, Verdict, build_condition, build_witness
 from engine.smt.solvers import SOLVERS, run_solvers
 from engine.smt.standing import STANDING_REFUTED, claim_standing
 from engine.smt.transition import (
@@ -192,8 +192,18 @@ def bmc(
                 replay_trace(system, candidate, initial=initial, safe=safe, disturbances=disturbances)
                 trace = trace or candidate
             break
-    standing = claim_standing([q.id for q in queries], verdicts)
-    return BmcResult(DecidedConditions(tuple(queries), tuple(verdicts), standing), trace, max_steps)
+    # Non-vacuity: Init is non-empty. Each depth's hypotheses are then
+    # satisfiable whenever the shallower depths are closed (the map is total
+    # and disturbance boxes are non-empty), so one witness covers the claim.
+    witness = build_witness(
+        f"{prefix}:witness",
+        hypotheses=[substitute(initial, step_symbols(system.state, 0))],
+        meaning="the initial set is non-empty (non-vacuity of the claim)",
+    )
+    verdicts.extend(run_solvers(witness, solvers=solvers, rlimits=rlimits))
+    standing = claim_standing([q.id for q in queries], verdicts, [witness.id])
+    decided = DecidedConditions(tuple(queries), tuple(verdicts), standing, (witness,))
+    return BmcResult(decided, trace, max_steps)
 
 
 __all__ = [

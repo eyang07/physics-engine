@@ -148,6 +148,45 @@ def build_condition(
     return (main, *side)
 
 
+WITNESS_SUFFIX = ":witness"
+
+
+def build_witness(
+    query_id: str,
+    *,
+    hypotheses: Sequence[sp.Basic],
+    meaning: str,
+) -> Query:
+    """A non-vacuity witness: the hypotheses alone, expected ``sat``.
+
+    Only a validated model counts (the hypotheses are non-empty); ``unsat``
+    means any claim posed under these hypotheses would hold vacuously.
+    """
+
+    return build_query(
+        query_id,
+        hypotheses=hypotheses,
+        claim=None,
+        meaning=meaning,
+        unsat_means="the hypotheses are empty: claims posed under them hold only vacuously",
+    )
+
+
+def default_witnesses(queries: Sequence[Query]) -> tuple[Query, ...]:
+    """One witness per main condition (``:defined-`` side queries share the
+    main query's hypotheses and need none of their own)."""
+
+    return tuple(
+        build_witness(
+            f"{q.id}{WITNESS_SUFFIX}",
+            hypotheses=q.hypotheses,
+            meaning=f"the hypotheses of {q.id} are satisfiable (non-vacuity)",
+        )
+        for q in queries
+        if ":defined-" not in q.id and q.hypotheses
+    )
+
+
 def _has_sqrt(expression: sp.Basic) -> bool:
     return any(node.exp == sp.Rational(1, 2) for node in expression.atoms(sp.Pow))
 
@@ -211,8 +250,11 @@ __all__ = [
     "RESULT_UNSAT",
     "SMT_RESULTS",
     "Verdict",
+    "WITNESS_SUFFIX",
     "build_condition",
     "build_query",
+    "build_witness",
+    "default_witnesses",
     "is_rational_text",
     "sha256_text",
     "validate_query_id",

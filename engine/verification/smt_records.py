@@ -8,6 +8,11 @@ groups conditions and records the standing computed in Python by
 standing from the stored verdicts and rejects any mismatch, so a recorded
 ``closed`` or ``refuted`` is always reconstructible from the verdicts.
 
+A claim also names witness queries (``role: "witness"``): its hypotheses
+alone, whose validated ``sat`` model is the stored evidence that the claim is
+non-vacuous. A claim is ``closed`` only when its recomputed ``vacuity`` is
+``non-vacuous``.
+
 Wall-clock time is deliberately not stored (generated packages must be
 deterministic); ``resourceUsage`` is the solver's own deterministic count.
 """
@@ -18,11 +23,14 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
 from engine.smt.query import is_rational_text, sha256_text, validate_query_id
-from engine.smt.standing import STANDINGS, claim_standing
+from engine.smt.standing import STANDINGS, VACUITIES, VACUITY_NOT_ASSESSED, claim_standing
 
 _LOGICS = ("QF_LRA", "QF_NRA")
 _RESULTS = ("unsat", "sat", "unknown")
 _SOLVERS = ("z3", "cvc5")
+ROLE_CONDITION = "condition"
+ROLE_WITNESS = "witness"
+_ROLES = (ROLE_CONDITION, ROLE_WITNESS)
 
 
 def _req(data: Mapping[str, Any], key: str) -> Any:
@@ -49,9 +57,14 @@ class QuerySpec:
     obligation_id: str | None = None
     # The SMT-LIB text itself lives in the package file, not in the IR JSON.
     text: str | None = field(default=None, compare=False, repr=False)
+    # "condition" (unsat means it holds) or "witness" (sat with a validated
+    # model shows the claim's hypotheses are non-empty).
+    role: str = ROLE_CONDITION
 
     def __post_init__(self) -> None:
         validate_query_id(self.id)
+        if self.role not in _ROLES:
+            raise ValueError(f"query {self.id} role must be one of {_ROLES}")
         if self.logic not in _LOGICS:
             raise ValueError(f"query {self.id} logic must be one of {_LOGICS}")
         if len(self.sha256) != 64:
@@ -72,6 +85,7 @@ class QuerySpec:
             "path": self.path,
             "meaning": self.meaning,
             "unsatMeans": self.unsat_means,
+            "role": self.role,
         }
         if self.obligation_id is not None:
             payload["obligationId"] = self.obligation_id
@@ -88,6 +102,7 @@ class QuerySpec:
             meaning=_req(data, "meaning"),
             unsat_means=_req(data, "unsatMeans"),
             obligation_id=data.get("obligationId"),
+            role=data.get("role", ROLE_CONDITION),
         )
 
 
@@ -172,9 +187,15 @@ class ClaimSpec:
     condition_standings: tuple[tuple[str, str], ...]
     disagreement: bool = False
     evidence: Mapping[str, Any] | None = None
+    witness_query_ids: tuple[str, ...] = ()
+    vacuity: str = "unchecked"
 
     def __post_init__(self) -> None:
         validate_query_id(self.id)
+        if self.vacuity not in VACUITIES or self.vacuity == VACUITY_NOT_ASSESSED:
+            raise ValueError(f"claim {self.id} vacuity must be non-vacuous, vacuous or unchecked")
+        if set(self.witness_query_ids) & set(self.query_ids):
+            raise ValueError(f"claim {self.id} witnesses cannot also be conditions")
         if not self.statement or not self.reduction:
             raise ValueError(f"claim {self.id} needs a statement and a reduction")
         if not self.query_ids or len(set(self.query_ids)) != len(self.query_ids):
@@ -193,6 +214,8 @@ class ClaimSpec:
             "standing": self.standing,
             "conditionStandings": dict(self.condition_standings),
             "disagreement": self.disagreement,
+            "witnessQueryIds": list(self.witness_query_ids),
+            "vacuity": self.vacuity,
         }
         if self.evidence is not None:
             payload["evidence"] = dict(self.evidence)
@@ -214,6 +237,8 @@ class ClaimSpec:
             condition_standings=tuple((q, standings[q]) for q in query_ids),
             disagreement=bool(data.get("disagreement", False)),
             evidence=None if evidence is None else dict(evidence),
+            witness_query_ids=tuple(data.get("witnessQueryIds", ())),
+            vacuity=data.get("vacuity", "unchecked"),
         )
 
 
@@ -232,6 +257,7 @@ def validate_smt_records(
     if len(set(claim_ids)) != len(claim_ids):
         raise ValueError("claim ids must be unique")
     by_claim: dict[str, list[str]] = {}
+    roles = {q.id: q.role for q in queries}
     for query in queries:
         if query.obligation_id is not None and query.obligation_id not in obligation_ids:
             raise ValueError(f"query {query.id} references unknown obligation {query.obligation_id}")
@@ -247,9 +273,19 @@ def validate_smt_records(
             raise ValueError(f"more than one {verdict.solver} verdict for {verdict.query_id}")
         seen.add(key)
     for claim in claims:
-        if sorted(claim.query_ids) != sorted(by_claim.get(claim.id, [])):
-            raise ValueError(f"claim {claim.id} conditions must be exactly its queries")
-        computed = claim_standing(claim.query_ids, verdicts)
+        expected = [*claim.query_ids, *claim.witness_query_ids]
+        if sorted(expected) != sorted(by_claim.get(claim.id, [])):
+            raise ValueError(f"claim {claim.id} conditions and witnesses must be exactly its queries")
+        if any(roles[q] != ROLE_CONDITION for q in claim.query_ids) or any(
+            roles[q] != ROLE_WITNESS for q in claim.witness_query_ids
+        ):
+            raise ValueError(f"claim {claim.id} query roles do not match conditions and witnesses")
+        computed = claim_standing(claim.query_ids, verdicts, claim.witness_query_ids)
+        if claim.vacuity != computed.vacuity:
+            raise ValueError(
+                f"claim {claim.id} records vacuity {claim.vacuity!r} but its witness "
+                f"verdicts give {computed.vacuity!r}"
+            )
         recorded = dict(claim.condition_standings)
         for condition in computed.conditions:
             if recorded[condition.query_id] != condition.standing:
@@ -265,6 +301,8 @@ def validate_smt_records(
 
 
 __all__ = [
+    "ROLE_CONDITION",
+    "ROLE_WITNESS",
     "ClaimSpec",
     "QuerySpec",
     "VerdictSpec",

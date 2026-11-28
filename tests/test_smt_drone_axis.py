@@ -107,11 +107,13 @@ def test_proposed_invariant_closes_sample_time_safety_at_quarter_dt() -> None:
     records = _claims()["sample-safety-dt-1-4"]
     # Never assert Spacer's specific invariant: it is not canonical.
     assert records.claim.standing == STANDING_CLOSED_BY_BOTH
-    assert [q.id for q in records.queries] == [
+    assert [q.id for q in records.queries if q.role == "condition"] == [
         "dt-1-4:invariant:initiation",
         "dt-1-4:invariant:consecution",
         "dt-1-4:invariant:safety",
     ]
+    assert records.claim.witness_query_ids == ("dt-1-4:invariant:witness",)
+    assert records.claim.vacuity == "non-vacuous"
     assert records.claim.evidence["invariantProposer"].startswith("z3 spacer")
     # The stored invariant really is the formula the queries were built from.
     invariant = sp.sympify(records.claim.evidence["invariant"]["source"])

@@ -20,7 +20,7 @@ import sympy as sp
 
 from engine.dynamics.discrete import DiscreteSystem
 from engine.smt.bmc import path_constraints, step_symbols
-from engine.smt.query import Query, build_condition
+from engine.smt.query import Query, build_condition, build_witness
 from engine.smt.solvers import SOLVERS
 from engine.smt.transition import (
     DecidedConditions,
@@ -141,12 +141,33 @@ def check_invariant(
         disturbances=disturbances,
         prefix=prefix,
     )
-    return decide(queries, solvers=solvers, rlimits=rlimits)
+    return decide(
+        queries,
+        witnesses=(initial_witness(initial, prefix),),
+        solvers=solvers,
+        rlimits=rlimits,
+    )
+
+
+def initial_witness(initial: sp.Basic, prefix: str):
+    """Non-vacuity of an invariant claim: the initial set is non-empty.
+
+    With initiation closed, a non-empty initial set makes K non-empty, and
+    disturbance boxes are non-empty by construction, so every condition's
+    hypotheses are satisfiable.
+    """
+
+    return build_witness(
+        f"{prefix}:witness",
+        hypotheses=[initial],
+        meaning="the initial set is non-empty (non-vacuity of the claim)",
+    )
 
 
 __all__ = [
     "assumption_closure_query",
     "check_invariant",
+    "initial_witness",
     "invariant_queries",
     "k_induction_queries",
 ]
