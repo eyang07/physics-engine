@@ -17,14 +17,15 @@ async function expectCanvasNonBlank(page: Page, selector: string) {
 
 test("domain switch: verification dossier renders; Systems canvas non-blank after return", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 820 });
-  await page.goto("/");
+  await page.goto("/#/gallery");
   await page.waitForSelector("#systemsDomain.domain--active");
   await page.waitForSelector("#scene.stage__canvas--active");
   // Let the Systems render loop warm up before switching.
   await page.waitForTimeout(600);
 
-  // Switch to Verification domain.
-  await page.locator("#domainVerification").click();
+  // Switch to the Verification dossier (Labs -> Verification).
+  await page.locator("#navLabs").click();
+  await page.locator("#labsVerification").click();
   await expect(page.locator("#verificationDomain")).not.toHaveAttribute("hidden", "");
   await expect(page.locator("#systemsDomain")).toHaveAttribute("hidden", "");
   // Wait for the lazy React chunk to load; then for the dossier to populate.
@@ -33,7 +34,7 @@ test("domain switch: verification dossier renders; Systems canvas non-blank afte
   await page.waitForSelector(".v-masthead", { timeout: 6000 });
 
   // Switch back to Systems domain.
-  await page.locator("#domainSystems").click();
+  await page.locator("#navGallery").click();
   await expect(page.locator("#systemsDomain.domain--active")).toBeVisible();
   await expect(page.locator("#verificationDomain")).toHaveAttribute("hidden", "");
   // Give the render loop one tick to resume drawing.

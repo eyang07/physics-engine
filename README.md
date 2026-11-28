@@ -56,7 +56,15 @@ Every example is an equal, small, declarative file under `casestudies/`:
 ```sh
 uv run python -m casestudies --list
 uv run python -m casestudies drone --out /tmp/results   # default: data/generated/casestudies/
+make casestudies   # all six, also copied to viewer/public/data/casestudies/ with index.json
+```
+
+To browse them in the **Lab** (the viewer's default view: claims, condition
+tables, counterexample traces, state-space figures, the `dt` envelope):
+
+```sh
 make casestudies
+cd viewer && npm install && npm run dev   # http://127.0.0.1:5173/
 ```
 
 ## Engine
@@ -100,10 +108,14 @@ make casestudies
 - `labs/legacy/` - the verification-problem v3/v4 IR, its package writer,
   stub adapters, reachability hand-off and exporters
   (`python -m labs.legacy.scripts.generate_verification_problems`, `make
-  legacy-data`), which the current viewer still reads until it switches to
-  `verification-result/v1`.
-- `viewer/` - Vite/TypeScript/Three.js/KaTeX; lab-only views under
-  `viewer/src/labs/`.
+  legacy-data`), read only by the legacy Verification dossier under the
+  viewer's Labs.
+- `schemas/` - JSON Schema of `verification-result/v1` and its index, written
+  by `engine/package_schema.py` (`make schemas`); the viewer's types are
+  generated from it.
+- `viewer/` - Vite/TypeScript/React/Three.js/KaTeX: the Lab (verification
+  results, the default view), the Gallery (the systems) and the Labs;
+  lab-only code under `viewer/src/labs/`. See `docs/FRONTEND.md`.
 
 ## Examples
 
@@ -152,25 +164,29 @@ surface:
 ```sh
 make test       # uv run pytest -q   (tests/, labs/tests/, labs/legacy/tests/)
 make test-core  # uv run pytest -q tests
-make data       # uv run python -m scripts.generate_all_examples
-make casestudies  # uv run python -m casestudies
+make data       # case studies, then uv run python -m scripts.generate_all_examples
+make casestudies  # uv run python -m casestudies --viewer viewer/public/data/casestudies
+make schemas    # JSON Schema of the package (checked in)
 make viewer     # cd viewer && npm run build
 make check      # test, then viewer
 ```
 
 Install viewer dependencies once with `cd viewer && npm install`; run it with
-`cd viewer && npm run dev`. Generate only the Fourier lesson bundle before
-opening `http://127.0.0.1:5173/#fourier`:
+`cd viewer && npm run dev` (Lab at `#/lab`, Gallery at `#/gallery`, Labs at
+`#/labs`). Generate only the Fourier lesson bundle before opening
+`http://127.0.0.1:5173/#/labs/fourier`:
 
 ```sh
 uv run python -m labs.scripts.generate_fourier_lab
 ```
 
-Visual tests expect the Vite dev server at `http://127.0.0.1:5173/`:
+Viewer tests (Playwright starts the dev server itself; the Lab tests need
+`make casestudies` first):
 
 ```sh
 cd viewer
-npm run test:visual
+npm run test:unit    # vitest (plot kit)
+npm run test:visual  # Playwright, with screenshot baselines
 ```
 
 For small changes, run the narrowest relevant test/build first. Use the full
@@ -181,6 +197,6 @@ CI (`.github/workflows/ci.yml`) runs the Python tests and the viewer build.
 
 Verification lives in the engine, centred on Z3 and cvc5: claims are limited
 to what an SMT query can close or refute, with no proof assistants. The
-framework is small and general; each case study is one test case of it. Next
-is the viewer (Phase 5), which will read `verification-result/v1`. Simulation
-is never presented as proof. See `docs/VISION.md` and `task-queue.md`.
+framework is small and general; each case study is one test case of it. The
+viewer's Lab renders every `verification-result/v1` package from the exported
+data alone. Simulation is never presented as proof. See `docs/VISION.md` and `task-queue.md`.

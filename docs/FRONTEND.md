@@ -1,185 +1,130 @@
-# Frontend Status
+# Frontend
 
-The frontend is a Vite/TypeScript viewer. It consumes Python-generated manifest
-and trajectory data; it must not re-derive physics.
+The viewer (`viewer/`, Vite + TypeScript, React for the Lab and the Labs) draws
+what Python exports. It never derives physics and never decides a standing.
 
-## Layout
+## Running it
 
-Lab-only views live under `viewer/src/labs/`: the EVENT HORIZON demo
-(`labs/blackhole/`, entry `viewer/blackhole.html`), the Fourier Lab
-(`labs/fourier/`), and the covariant-EM, twin-paradox, scalar-field-density and
-wavefront canvases/readouts. Everything else, including the spacetime canvas
-(it also renders the core relativistic-particle-in-a-potential system) and the
-generic scalar/vector field canvases, stays in `viewer/src/`. `vite.config.ts`
-builds both `index.html` and `blackhole.html`.
+```sh
+make casestudies          # verification packages -> viewer/public/data/casestudies/
+make data                 # the Gallery's manifest and trajectories (also runs casestudies)
+cd viewer && npm run dev  # http://127.0.0.1:5173/
+```
 
-## Current Capabilities
+## Views (one shell, hash routes)
 
-- Systems workbench shell: top bar, About dialog, always-visible system
-  catalog, visualization stage, and inspector. The app boots straight into the
-  Systems workbench.
-- Parameter-family switch: for systems exporting manifest `variants` (e.g. the
-  Lorenz rho family and ideal-spring stiffness family), the inspector loads each
-  backend-generated variant's data in place.
-- A lazy Fourier Learning Lab domain mounted entirely by TypeScript and directly
-  addressable at `#fourier`. It renders four backend-generated lessons on the
-  shared dark-stage design language (compact lesson rail, dominant animated
-  canvas, transport scrub, contextual inspector) with KaTeX captions,
-  reduced-motion behavior, and mobile layouts. See `docs/FOURIER_LAB.md`.
-- Mathematical structure panels for symbolic backend exports.
-- Diagnostics panel for exported phase-space structure: finite-time Lyapunov
-  estimate, Poincare-section crossings, per-invariant conservation-drift lanes,
-  and measured geodesic-deviation lanes where exported.
-- 2D canvas lenses for pendulum, effective-potential views, normal modes,
-  wave/string systems, Poincare sections, scalar fields, vector fields,
-  wavefront/ray bundles, and spacetime diagrams.
-- Three.js scenes for configuration-space, phase-space, orbit, field, spring,
-  attitude, rigid-body, N-body, membrane, and attractor views.
-- Rigid-body lenses driven by exported geometry: the heavy symmetric top's
-  attitude playback and the free asymmetric top's polhode lens both render
-  backend-exported attitude/geometry data.
-- N-body orbit lens: per-body trails and live markers, framed on exported
-  center-of-mass data, with backend-generated variants loading in place.
-- Normal-mode lens: exported mode shapes, frequencies, and superposition scrub
-  are rendered without solving the eigenproblem in the browser.
-- Measured overlay channels: derived-series lanes (extra `trajectory.series`
-  entries described by `metadata.seriesMetadata`, e.g. the drone's
-  `safety_margin` / `control_magnitude` and the Kepler / bead-on-hoop
-  `kinetic_energy` / `potential_energy`) and `metadata.events` markers (e.g. the
-  drone's guard-band-firing events) are backend-sampled evidence tagged
-  `rigor="measured"`. The viewer renders these verbatim: it must not recompute
-  them and must never present them as certified or proved. Contract in
-  `docs/BACKEND.md`.
-- Renderer-hint-based camera framing and a fit-to-system reset control.
-- Playwright visual regression coverage for all examples and fit-to-system
-  behavior on desktop/mobile.
+`src/shell/app.ts` owns the app bar, navigation, theme toggle and routing
+(`src/shell/router.ts`). Each view loads lazily on first visit.
 
-### Render pipeline & presentation (FE-080–FE-090)
+| Route | View |
+|---|---|
+| `#/lab` (default) | **Lab**: the case-study list |
+| `#/lab/<study>/<claim>?probe=&field=&trace=&step=` | a study page, scrolled to a claim, with the selected survey probe, heat-map field and trace step |
+| `#/gallery/<system>/<lens>` | **Gallery**: the Systems workbench (`src/main.ts`) |
+| `#/labs`, `#/labs/fourier`, `#/labs/verification` | **Labs**: Fourier Lab, the Event Horizon demo (`blackhole.html`), the legacy Verification dossier (`#fourier` still works) |
 
-- **Stage core** (`render/stage.ts`): the shared renderer/scene/camera/
-  controls/lights, with ACES filmic tone mapping, explicit sRGB output, and
-  image-based lighting from a PMREM'd RoomEnvironment
-  (`render/environment.ts`) balanced against the analytic lights.
-- **Post-processing** (`render/post.ts`): half-resolution UnrealBloom (high
-  threshold — only emissive elements glow) + FXAA + OutputPass + a
-  premultiply-alpha pass that keeps the transparent stage compositing
-  correctly; toggleable quality flag, off under `prefers-reduced-motion`.
-- **System adapters** (`render/SystemAdapter.ts`, `render/adapters/*`): every
-  Three.js lens is one adapter behind a registry; `threeScene.ts` is a thin
-  facade over the stage and shared marker/trail/flow plumbing.
-- **Fat-line trails** (`render/Trail.ts`): pixel-width Line2 motion trails
-  with quadratic head fade; per-body N-body trails; node-side unit tests.
-- **Camera rig** (`render/CameraRig.ts`): hero/top/phase/follow presets with
-  damped transitions, plus a slow idle auto-orbit that user interaction
-  disarms (replaces the old per-mode sway hack).
-- **Invariant HUD** (`render/InvariantHUD.ts`): collapsible corner readout of
-  every exported `Trajectory.series` channel — sparkline, playhead dot, live
-  value; nothing recomputed.
-- **Timeline** (`playback/Timeline.ts`): scrubber + wrapped-time readout over
-  the exported span, 0.25× slow-mo, ramped clock speed.
-- **Capture + cinematic** (`render/capture.ts`): PNG screenshot and WebM
-  recording of the live canvas; a chrome-off cinematic mode (Esc exits).
-- **Drone flagship** (`render/adapters/drone.ts`, `render/RegionMesh.ts`,
-  `render/DroneConstraintDock.ts`): exported geofence/keep-out region meshes
-  labeled "measured", guard-band rollout + thrust-event glyphs, margin HUD.
-  FE-092 adds the Tier-3 disturbance "fan" — the backend-exported one-step
-  reachable successor set (`metadata.disturbanceFan`) rendered at the playhead
-  — and a self-contained constraint dock: a measured constraint list plus a
-  top-down (q1, q2) phase inset where selecting a constraint emphasizes its 3D
-  geometry and inset locus. The dock stays inside the Systems view (no
-  Verification cross-link). See `docs/demos/drone.md`.
+### The Lab (`src/lab/`)
 
-Flagship demo notes live in `docs/demos/` (drone, kepler, double-pendulum,
-geodesic), each stating what is shown, its rigor labels, and MVP vs stretch.
+Generic over any `verification-result/v1` package (`docs/verification-result.md`);
+no file, branch or string in it names a case study or a system.
 
-## Verification Dossier
+- Study list: title, summary, standing counts (`index.json`).
+- Study page: the system (description, dynamics in KaTeX, state, bound
+  parameters), then one card per claim.
+- Claim card: statement; reduction and side conditions (collapsed); standing
+  badge with vacuity and any solver disagreement; condition table (meaning,
+  logic, one column per solver, condition standing, `.smt2` download) with
+  witnesses in a separate table; the counterexample (model, trace or
+  between-samples points, exact values verbatim); evidence (invariant,
+  inference iterations, level-search number line with the certified level,
+  decoupling).
+- State-space figure: selectable field as a heat map with contours (an
+  indicator field as a shaded set), vector-field strokes, curves, measured and
+  simulated trajectories, counterexample traces; layer toggles; a text
+  alternative on the canvas.
+- Trace player: steps through the exact samples and the exact flow arcs to the
+  exported exit (`trace.exit`, at a sample or between samples); exact rational
+  readout; keyboard (← → Home End); no autoplay.
+- Envelope strip: a survey's probes on the parameter axis, each coloured by its
+  own standing, the bisection bracket and its stated assumption; selecting a
+  probe shows that part's card and figure.
+- `standing.ts` is the only place that words a standing. The honesty note
+  ("closed" is a solver result on the stated queries, not a machine-checked
+  proof; figures are illustrations, not evidence) is shown at the top of every
+  Lab page.
+- Missing or broken data shows the regenerate command (`make casestudies`).
 
-The Verification domain is a clean React island mounted behind a single boundary
-at `#verificationDomain` (lazy chunk, no Systems bundle impact). It renders all
-12 exported verification problems from the `verification-problem/v4` schema under
-`viewer/public/data/verification/`, regenerable via
-`uv run python -m scripts.generate_verification_problems`.
+### Contract
 
-Capabilities shipped (FE-073–FE-079):
+Types for the package and `index.json` are generated from the checked-in JSON
+Schema (`schemas/`, written by `engine/package_schema.py`) into
+`src/lab/contract.gen.ts` by `npm run contract`. `npm run build` fails when
+the generated file is stale.
 
-- **Docket rail** — typeset catalog of all problems with rung glyphs and
-  obligation/candidate counts; collapses to a horizontal scroll strip below
-  1040 px.
-- **Masthead** — problem title, model-id, claim-status line, and the
-  **certification scale** (horizontal four-rung rigor gauge from ① measured to
-  ④ proved, with the gap to higher rungs drawn explicitly).
-- **State-space figure** — light-paper canvas showing the safe set, barrier
-  sublevel contours, controlled rollout, and worst sampled point; driven by a
-  shared `PlaybackClock`; selected obligation is highlighted.
-- **Playback bar** — shared scrubber that drives the figure and certificate
-  traces.
-- **Obligation table** — theorem-environment rows: claim as math (KaTeX),
-  assumptions, signed margin, and status badge in its semantic hue; row
-  selection links to the figure.
-- **SMT conditions** (`SmtConditionTable.tsx`, v4 problems only) — one plain
-  table per claim: condition meaning, logic, Z3 and cvc5 verdicts, the
-  standing exported by Python, and a download link to each `.smt2` file in the
-  package. Rendering only; the standing is never recomputed in TypeScript.
-- **Certificate traces** — small-multiple sparklines per candidate on a shared
-  playhead.
-- **Appendix** — collapsed `<details>` IR: dynamics, regions, candidates,
-  assumptions, certified enclosures with rational strings verbatim, and
-  package download links.
-- **Honesty spine** — `status.ts` is the single source of claim/obligation
-  standing, rung, and copy; claim status is the minimum across obligations;
-  nothing reads as "proved" or "guaranteed" from the current data.
-- **Quality floor** — AA contrast on paper, visible keyboard focus rings,
-  `prefers-reduced-motion` applied to all CSS transitions.
+## Design system
 
-Backend verification IR/export support is documented in `docs/BACKEND.md`.
+- `src/design/tokens.css`: the Gallery's dark ink tokens, plus the interface
+  theme (`--ui-*`, standing hues `--st-*`, plot colours `--plot-*`) in light and
+  dark. Light by default, dark under `prefers-color-scheme: dark`, and a manual
+  toggle (`<html data-theme>`, remembered in `localStorage`). The Lab, the
+  shell and the Labs index use only these tokens; canvas colours are read from
+  them at draw time (`src/figure/palette.ts`).
+- `src/figure/`: the one 2-D plot kit (linear scales and ticks, DPR-aware
+  canvas and resize, axes and grid, heat map, marching-squares contours,
+  polylines, points, vector strokes). The Lab uses only this kit. The Gallery's
+  older canvases (`phasePotentialCanvas.ts`, `labs/fourier/plot.ts`, the
+  dossier's `render/stateSpace.ts`) are not migrated.
+- Accessibility in the Lab: canvases carry a text alternative, toggles expose
+  `aria-pressed`, visible focus rings, reduced motion disables transitions and
+  the spinner, AA contrast for the standing pairs in both themes.
 
-## Scope
+## Gallery and labs layout
 
-- In: manifest-driven rendering, controls, lens polish, diagnostics display,
-  visual regression coverage, frontend ergonomics, and viewer-only styling.
-- Out: physics derivation, solver behavior, new systems, export-contract design,
-  generated data shape, backend diagnostics, and proof discharge. Those belong in
-  `docs/BACKEND.md`.
+- `src/main.ts` is the Gallery (catalog, stage, inspector). Three.js lenses go
+  through the adapter registry `src/render/adapters/index.ts` (lens id ->
+  adapter); optional per-lens docks through `src/render/lensPanels.ts`.
+- `src/labs/` holds lab-only code: `drone/` (the drone geofence adapter and
+  constraint dock, registered by `labs/galleryExtensions.ts` through the
+  generic tables), `fourier/`, `blackhole/`, `verification/` (the legacy
+  dossier over `verification-problem/v4`, data from `make legacy-data`), and the
+  covariant-EM, twin-paradox, scalar-field-density and wavefront canvases.
+- A failed manifest load shows an error on the stage with `make data`.
 
-The Fourier Lab follows the same boundary: TypeScript selects frames and draws
-exported arrays but does not compute coefficients, transforms, convolution
-integrals, or `L2` norms.
+## Remaining debt (Gallery)
+
+System-specific code still in the core Gallery:
+
+- `src/render/adapters/*.ts`: one adapter per Three.js lens id (pendulum,
+  sphere/surface geodesic, wormhole, charged particle, uniform gravity, ideal
+  spring, Kepler, bead on hoop, Lorenz, Hénon–Heiles, symmetric top, free rigid
+  body, N-body, membrane). They are keyed by exported lens id, not by branch,
+  but each is written for one system.
+- `src/main.ts`: the `CanvasMode` union of per-system 2-D lens ids and the
+  `pendulumBounds` special case (`example.id === "pendulum"`);
+  `src/rendererRegistry.ts` lists lens ids per surface.
+
+Physics still evaluated in TypeScript:
+
+- `render/adapters/pendulumHamiltonian.ts` (`pendulumHamiltonian`, g = 9.81):
+  the H(θ, p) surface and the fallback flow; the pendulum export carries no H
+  grid.
+- `render/adapters/henonHeiles.ts`: the force glyphs evaluate the closed-form
+  `-∇V`; points are now lifted onto the exported potential grid by
+  interpolation (the closed-form `henonPotential` is gone).
+- `render/primitives.ts` `symbolicFlowField`: closed-form flows for the
+  exported flow kinds (`pendulumHamiltonian`, `magneticRotation`,
+  `centralAttraction`) evaluated from exported parameters.
 
 ## Checks
 
-Build/type-check (or `make viewer` from the repo root):
-
 ```sh
 cd viewer
-npm run build
+npm run build        # contract check + tsc + vite build
+npm run test:unit    # vitest: plot-kit scales and contouring
+npm run test:visual  # Playwright; starts the dev server itself (webServer)
 ```
 
-Visual regression tests require the Vite dev server at `http://127.0.0.1:5173/`:
-
-```sh
-cd viewer && npm run dev        # in one shell
-cd viewer && npm run test:visual  # in another
-```
-
-The Vite main-bundle chunk-size warning is known and non-fatal.
-
-## Next Work
-
-The render-pipeline/presentation program (FE-080–FE-092) is complete: stage
-core, ACES+IBL, bloom/FXAA composer, adapter registry (no mode `if/else`
-remains), fat-line trails, camera rig, invariant HUD, timeline, capture/
-cinematic mode, and the geofenced-drone flagship (MVP + FE-092 disturbance fan
-and self-contained constraint dock / phase inset).
-
-Remaining:
-
-- Prefer exported flow/potential descriptors everywhere as the backend adds
-  them, and delete the remaining TS-side fallbacks (pendulum
-  H surface, Hénon potential lift).
-- Fill the remaining graceful fallbacks when their exports justify them:
-  `doublePendulumMotion`, `schwarzschildOrbit` (see `docs/demos/`).
-
-The next frontend program is Phase 5 in `task-queue.md` (one shell and design
-system, typed contract, and the Lab view for SMT verdicts and traces). Until
-then, verification frontend work stays driven by new backend export contracts
-or Playwright-caught regressions.
+The Lab tests (`tests/lab.spec.ts`) read the generated packages, so run
+`make casestudies` first. Screenshot baselines live in
+`tests/lab.spec.ts-snapshots/` (darwin). The Vite chunk-size warning for the
+Three.js bundle is known and non-fatal.

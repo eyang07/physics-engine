@@ -127,9 +127,13 @@ export interface ManifestDynamicsEquation {
 }
 
 export interface ManifestDynamics {
-  vector_field: ManifestDynamicsEquation[];
-  divergence_latex: string;
-  jacobian_latex: string;
+  kind?: string;
+  /** Continuous systems: x' = f(x). */
+  vector_field?: ManifestDynamicsEquation[];
+  /** Discrete maps: x+ = F(x). */
+  update_map?: ManifestDynamicsEquation[];
+  divergence_latex?: string;
+  jacobian_latex?: string;
 }
 
 /**

@@ -2,7 +2,7 @@
 
 The Fourier Learning Lab is an early-study companion for the first Fourier
 analysis concepts in Stein and Shakarchi. It is a third viewer domain mounted by
-TypeScript at `#fourier`; it does not add or modify an HTML entry point.
+TypeScript at `#/labs/fourier` (the old `#fourier` still works); it does not add or modify an HTML entry point.
 
 The lab shares the Systems visual language: a dark ink stage where the animated
 figure dominates, luminous amber/cool data accents, a compact lesson rail, one

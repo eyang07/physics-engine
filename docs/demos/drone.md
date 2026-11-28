@@ -48,8 +48,8 @@ artifact (`droneGeometry.regionGeometry` mirrors the verification
 
 ## Files
 
-- `viewer/src/render/adapters/drone.ts` — the lens (`droneGeofence`) + fan.
-- `viewer/src/render/DroneConstraintDock.ts` — the constraint dock + phase inset.
+- `viewer/src/labs/drone/adapter.ts` — the lens (`droneGeofence`) + fan.
+- `viewer/src/labs/drone/ConstraintDock.ts` — the constraint dock + phase inset (both registered by `viewer/src/labs/galleryExtensions.ts`).
 - `viewer/src/render/RegionMesh.ts` — translucent region box/cylinder.
 - `viewer/src/render/InvariantHUD.ts` — the measured-series readout.
 - `systems/drone_point_mass.py`, `scripts/generate_drone.py` — the backend

@@ -36,7 +36,7 @@ for (const viewport of [
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/#fourier");
     await page.waitForSelector("#fourierDomain.domain--active .fx-canvas");
-    await expect(page.locator("#domainFourier")).toHaveClass(/domain-switch__button--active/);
+    await expect(page.locator("#navLabs")).toHaveClass(/domain-switch__button--active/);
 
     // Lesson 1 — series reconstruction.
     await expect(page.locator(".fx-header h1")).toHaveText("Build a function from frequencies");
@@ -79,14 +79,15 @@ for (const viewport of [
     const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(documentWidth).toBeLessThanOrEqual(viewport.width);
 
-    // Domain switching away clears the route and restores Systems.
-    await page.locator("#domainSystems").click();
+    // Navigating away to the Gallery clears the route and restores Systems.
+    await page.locator("#navGallery").click();
     await expect(page.locator("#systemsDomain.domain--active")).toBeVisible();
-    await expect(page).not.toHaveURL(/#fourier$/);
+    await expect(page).not.toHaveURL(/fourier$/);
 
-    // And switching back re-enters the lab through the same #fourier route.
-    await page.locator("#domainFourier").click();
-    await expect(page).toHaveURL(/#fourier$/);
+    // And Labs -> Fourier re-enters the lab through its route.
+    await page.locator("#navLabs").click();
+    await page.locator("#labsFourier").click();
+    await expect(page).toHaveURL(/#\/labs\/fourier$/);
     await page.waitForSelector("#fourierDomain.domain--active .fx-canvas");
   });
 }

@@ -38,9 +38,15 @@ Important directories:
 - `labs/` - relativity, electrodynamics, fields, field theory, Fourier
   analysis, media/metric/ray optics, with `labs/systems/`, `labs/scripts/`
   and `labs/tests/`. `labs/legacy/` holds the verification-problem v3/v4 IR,
-  its packaging and exporters (still read by the viewer). Labs may import
+  its packaging and exporters (read only by the legacy dossier under the
+  viewer's Labs). Labs may import
   `engine`; `engine/` must never import `labs` (`tests/test_import_direction.py`).
-- `viewer/` - Vite/TypeScript viewer; lab-only views in `viewer/src/labs/`.
+- `schemas/` - JSON Schema of `verification-result/v1` and its index
+  (`engine/package_schema.py`, `make schemas`); checked in.
+- `viewer/` - Vite/TypeScript viewer: `src/shell/` (navigation, routing,
+  theme), `src/lab/` (the Lab, generic over any package; types generated into
+  `src/lab/contract.gen.ts`), `src/figure/` (the 2-D plot kit), `src/main.ts`
+  (the Gallery); lab-only and system-specific views in `viewer/src/labs/`.
 
 ## Working Principles
 
@@ -60,13 +66,15 @@ Important directories:
 ```sh
 make test        # uv run pytest -q (tests/, labs/tests/, labs/legacy/tests/)
 make test-core   # uv run pytest -q tests
-make data        # uv run python -m scripts.generate_all_examples
-make casestudies # uv run python -m casestudies
+make data        # make casestudies, then uv run python -m scripts.generate_all_examples
+make casestudies # uv run python -m casestudies (+ viewer/public/data/casestudies)
+make schemas     # JSON Schema of the package
 make legacy-data # legacy verification files the current viewer reads
 make viewer      # cd viewer && npm run build
 make check       # test + viewer
 cd viewer && npm run dev
-cd viewer && npm run test:visual
+cd viewer && npm run test:unit
+cd viewer && npm run test:visual   # starts the dev server itself
 ```
 
 The Python environment is the `uv` project in `pyproject.toml`/`uv.lock`

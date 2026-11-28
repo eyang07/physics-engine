@@ -71,10 +71,10 @@ export function TracePlayer({ trace, step, onStep }: Props): JSX.Element {
   return (
     <div className="lab-player" onKeyDown={onKey} role="group" aria-label="Counterexample trace player">
       <div className="lab-player__controls">
-        <button type="button" onClick={() => go(0)} disabled={step === 0} aria-label="First step">
+        <button type="button" onClick={() => go(0)} aria-disabled={step === 0} aria-label="First step">
           ⏮
         </button>
-        <button type="button" onClick={() => go(step - 1)} disabled={step === 0} aria-label="Previous step">
+        <button type="button" onClick={() => go(step - 1)} aria-disabled={step === 0} aria-label="Previous step">
           ◀
         </button>
         <button
@@ -88,10 +88,10 @@ export function TracePlayer({ trace, step, onStep }: Props): JSX.Element {
         >
           {playing ? "Pause" : "Play"}
         </button>
-        <button type="button" onClick={() => go(step + 1)} disabled={step >= count - 1} aria-label="Next step">
+        <button type="button" onClick={() => go(step + 1)} aria-disabled={step >= count - 1} aria-label="Next step">
           ▶
         </button>
-        <button type="button" onClick={() => go(exit)} disabled={atExit} className="lab-player__exit">
+        <button type="button" onClick={() => go(exit)} aria-disabled={atExit} className="lab-player__exit">
           Go to exit
         </button>
         <input

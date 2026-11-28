@@ -79,8 +79,8 @@ for (const viewport of [
     // suite shares the machine with the backend agent's generation runs.
     test.setTimeout(120_000);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await page.goto("/");
-    // Boot straight into the Systems workbench — no splash gate, no gallery page.
+    await page.goto("/#/gallery");
+    // The Gallery boots straight into the Systems workbench — no splash gate.
     await page.waitForSelector("#systemsDomain.domain--active");
     await page.waitForSelector("#scene.stage__canvas--active");
     await page.waitForTimeout(500);
@@ -589,7 +589,7 @@ for (const viewport of [
     // same headroom the sibling "renders all example systems" sweep already uses.
     test.setTimeout(60_000);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await page.goto("/");
+    await page.goto("/#/gallery");
     await page.waitForSelector("#systemsDomain.domain--active");
     await page.waitForSelector("#scene.stage__canvas--active");
 
@@ -608,10 +608,8 @@ for (const viewport of [
   test(`verification obligation table selection links to figure at ${viewport.name}`, async ({ page }, testInfo) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await page.goto("/");
-    await page.waitForSelector("#systemsDomain.domain--active");
-
-    await page.locator("#domainVerification").click();
+    // The legacy dossier lives under Labs.
+    await page.goto("/#/labs/verification");
     await page.waitForSelector(".v-docket-rail", { timeout: 10_000 });
     await page.waitForSelector(".v-obl-table", { timeout: 10_000 });
     await page.waitForTimeout(400);
@@ -649,10 +647,8 @@ for (const viewport of [
   test(`verification appendix renders enclosures and downloads at ${viewport.name}`, async ({ page }, testInfo) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await page.goto("/");
-    await page.waitForSelector("#systemsDomain.domain--active");
-
-    await page.locator("#domainVerification").click();
+    // The legacy dossier lives under Labs.
+    await page.goto("/#/labs/verification");
     await page.waitForSelector(".v-docket-rail", { timeout: 10_000 });
     await page.waitForTimeout(400);
 
@@ -717,10 +713,8 @@ for (const viewport of [
   test(`verification state-space figures non-blank for all problems at ${viewport.name}`, async ({ page }, testInfo) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await page.goto("/");
-    await page.waitForSelector("#systemsDomain.domain--active");
-
-    await page.locator("#domainVerification").click();
+    // The legacy dossier lives under Labs.
+    await page.goto("/#/labs/verification");
     await page.waitForSelector(".v-docket-rail", { timeout: 10000 });
     await page.waitForSelector(".v-masthead", { timeout: 8000 });
     await page.waitForSelector(".v-state-space__canvas", { timeout: 8000 });

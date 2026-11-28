@@ -68,14 +68,15 @@ export class StructurePanel {
   private renderPrinciples(system: SystemManifest): void {
     this.principles.replaceChildren();
     if (system.dynamics) {
-      this.principles.append(
-        principleBlock(
-          "Vector Field",
-          system.dynamics.vector_field.map((equation) => equation.equation_latex),
-        ),
-      );
-      this.principles.append(principleBlock("Divergence", [system.dynamics.divergence_latex]));
-      this.principles.append(principleBlock("Jacobian", [system.dynamics.jacobian_latex]));
+      const { vector_field, update_map, divergence_latex, jacobian_latex } = system.dynamics;
+      if (vector_field) {
+        this.principles.append(principleBlock("Vector Field", vector_field.map((e) => e.equation_latex)));
+      }
+      if (update_map) {
+        this.principles.append(principleBlock("Update Map", update_map.map((e) => e.equation_latex)));
+      }
+      if (divergence_latex) this.principles.append(principleBlock("Divergence", [divergence_latex]));
+      if (jacobian_latex) this.principles.append(principleBlock("Jacobian", [jacobian_latex]));
       return;
     }
 

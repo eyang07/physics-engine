@@ -110,9 +110,11 @@ and verification-package JSON contracts.
   systems, generators and tests. Labs may import `engine`; nothing under
   `engine/` imports `labs` (enforced by `tests/test_import_direction.py`).
 - Legacy (`labs/legacy/`): the verification-problem v3/v4 IR and its
-  package writer, stub adapters and exporters, kept for the current viewer
-  until it reads `verification-result/v1`.
-- Viewer (`viewer/src/`, lab-only views under `viewer/src/labs/`).
+  package writer, stub adapters and exporters, read only by the legacy
+  dossier under the viewer's Labs.
+- Viewer (`viewer/src/`): the Lab (`src/lab/`, any `verification-result/v1`
+  package, types generated from `schemas/`), the Gallery, and lab-only views
+  under `viewer/src/labs/`.
 
 Core packages: `engine/smt/` (lowering, solvers, queries, standing, bounded
 search at and between samples, induction, Horn clauses, inference, envelope,
@@ -140,9 +142,11 @@ Execution is tracked in `task-queue.md`, one phase at a time:
    for the double integrator, drone, controlled spring, damped pendulum,
    reversed Van der Pol and Lorenz, each an equal test case; the legacy IR
    moved to `labs/legacy/`.
-5. **Frontend** — one shell and design system, a typed contract for
-   `verification-result/v1`, and the Lab view: state-space figure, trace
-   player, condition table, envelope strip.
+5. **Frontend** (done) — one shell and design system (light/dark), a typed
+   contract generated from the package's JSON Schema, and the Lab view:
+   state-space figure, trace player, condition table, envelope strip. Gallery
+   debt (per-system adapters, a little TypeScript physics) is listed in
+   `docs/FRONTEND.md`.
 
 ## 7. Non-Goals
 

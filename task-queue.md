@@ -17,19 +17,22 @@ under `data/generated/` or `viewer/public/data/*.json`.
 
 ## Frontend Queue
 
-1. **FE-100: Phase 5 - one shell and the Lab view for SMT results**
-   - Goal: One React/canvas shell with deep links and one design system, and a
-     Lab view that reads `verification-result/v1` packages
-     (`docs/verification-result.md`): state-space figure from the exported
-     figure blocks, trace player, per-query condition table (Z3 and cvc5
-     verdicts side by side, `.smt2` download) and envelope strip.
-   - Scope: `viewer/src/` (shell, router, plot kit, typed contract), new
-     `viewer/src/lab/`; remove the physics still computed in core TypeScript;
-     drone-only views become generic or move to `viewer/src/labs/`.
-   - Acceptance: every case-study package from `make casestudies` renders its
-     claims, queries, verdicts, traces and figures from exported data only; a
-     contract test fails on schema drift; Playwright screenshot baselines exist.
-   - Check: `make casestudies`, `make viewer`, `cd viewer && npm run test:visual`.
+1. **FE-101: Move the remaining hand-rolled 2-D plots onto the plot kit**
+   - Goal: `phasePotentialCanvas.ts`, `labs/fourier/plot.ts` and the legacy
+     dossier's `render/stateSpace.ts` draw through `viewer/src/figure/`.
+   - Scope: those files and `viewer/src/figure/` (only additions the kit lacks).
+   - Acceptance: no local scale/tick/DPR code left in them; their Playwright
+     tests pass unchanged.
+   - Check: `cd viewer && npm run build && npm run test:unit && npm run test:visual`.
+
+2. **FE-102: Remove the last physics evaluated in Gallery TypeScript**
+   - Goal: the pendulum H surface, the Hénon–Heiles force glyphs and the
+     closed-form `symbolicFlowField` kinds draw exported grids instead.
+   - Scope: the generators that would export the grids (backend), then
+     `render/adapters/pendulumHamiltonian.ts`, `render/adapters/henonHeiles.ts`,
+     `render/primitives.ts`; the debt list in `docs/FRONTEND.md`.
+   - Acceptance: no closed-form dynamics in `viewer/src/render/`.
+   - Check: `make data`, `cd viewer && npm run build && npm run test:visual`.
 
 ## Backend Queue
 

@@ -869,7 +869,7 @@
   color: var(--ui-on-accent);
 }
 
-.lab-player button:disabled {
+.lab-player button[aria-disabled="true"] {
   color: var(--ui-fg-faint);
   cursor: default;
 }

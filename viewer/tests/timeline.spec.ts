@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 
 test("timeline scrub seeks the trajectory and slow-mo latches", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 820 });
-  await page.goto("/");
+  await page.goto("/#/gallery");
   await page.waitForSelector("#systemsDomain.domain--active");
   await page.waitForSelector("#scene.stage__canvas--active");
   // Let the first trajectory load; the readout leaves its "—" placeholder.
