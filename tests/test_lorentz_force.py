@@ -5,7 +5,7 @@ import pytest
 import sympy as sp
 
 from engine.dynamics import invariant_residuals
-from engine.electrodynamics import (
+from labs.electrodynamics import (
     CovariantLorentzForce,
     lorentz_force_operator,
     lorentz_force_system,

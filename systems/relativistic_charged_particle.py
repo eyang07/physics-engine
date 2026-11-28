@@ -6,7 +6,7 @@ import numpy as np
 import sympy as sp
 
 from engine.dynamics import FirstOrderSystem
-from engine.electrodynamics import electromagnetic_invariants, lorentz_force_system
+from labs.electrodynamics import electromagnetic_invariants, lorentz_force_system
 from engine.export.render_hints import renderer_hints
 from engine.relativity import ProperTimeWorldline
 

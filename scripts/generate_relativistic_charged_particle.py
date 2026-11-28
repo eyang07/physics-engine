@@ -6,10 +6,11 @@ from typing import Sequence
 
 import sympy as sp
 
-from engine.electrodynamics import maxwell_source_constraint_diagnostics
+from labs.electrodynamics import maxwell_source_constraint_diagnostics
 from engine.export import Trajectory
 from engine.numerics import integrate_fixed_step
-from engine.verification import VerificationProblem, em_invariant_verification_problem
+from engine.verification import VerificationProblem
+from labs.verification import em_invariant_verification_problem
 from scripts.generation import invariant_residual_records, write_trajectory_outputs
 from systems.relativistic_charged_particle import (
     coordinate_time_series,

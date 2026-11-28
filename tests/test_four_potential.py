@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import sympy as sp
 
-from engine.electrodynamics import FourPotential, four_potential
+from labs.electrodynamics import FourPotential, four_potential
 
 
 def test_field_strength_is_exterior_derivative_and_antisymmetric() -> None:

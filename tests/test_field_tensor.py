@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import sympy as sp
 
-from engine.electrodynamics import (
+from labs.electrodynamics import (
     FaradayTensor,
     electromagnetic_invariants,
     faraday_tensor,

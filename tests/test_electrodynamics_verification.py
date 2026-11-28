@@ -6,10 +6,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from engine.electrodynamics import maxwell_source_constraint_diagnostics
+from labs.electrodynamics import maxwell_source_constraint_diagnostics
 from engine.verification import (
     ObligationSpec,
     VerificationProblem,
+)
+from labs.verification import (
     em_invariant_obligations,
 )
 from scripts.generate_relativistic_charged_particle import (
