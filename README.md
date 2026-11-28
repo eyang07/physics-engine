@@ -46,7 +46,7 @@ Every example is an equal, small, declarative file under `casestudies/`:
 
 | Study | Claims (standing) |
 |---|---|
-| `double_integrator` | inferred invariant at `dt = 1/4` (closed by both); `dt` envelope (1/8, 1/4, 3/8 safe; 1/2, 3/4 unsafe); an explicit set inductive at the samples of `dt = 1/8` (closed by both) but refuted between them |
+| `double_integrator` | inferred invariant at `dt = 1/4` (closed by both); `dt` envelope, surveyed (1/8, 1/4, 3/8 safe; 1/2, 3/4 unsafe); an explicit set inductive at the samples of `dt = 1/8` (closed by both) but refuted between them |
 | `drone` | vertical axis (closed by both); 3-D geofence by composition (closed by both); wind `\|w\| <= 1/2` on either axis and the obstacle keep-out (refuted, replayed traces) |
 | `controlled_spring` | global asymptotic stability (closed by both) |
 | `damped_pendulum` | from its Lagrangian: LaSalle region of attraction `V <= 511/256` (closed by both); the separatrix level `2` (refuted); undamped energy conserved |

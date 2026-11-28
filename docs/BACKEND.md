@@ -283,7 +283,7 @@ Capabilities below are listed by topic; lab items say so.
     a separate definedness query, automatic `QF_LRA`/`QF_NRA`), `query`
     (`Query`, `Verdict`, witnesses), `solvers` (Z3 and cvc5 on the same text,
     fixed seed, rlimits, every `sat` model re-validated by exact
-    substitution), `standing` (condition, claim and compound standing,
+    substitution), `standing` (condition and claim standing, `surveyed`/`open` for a compound survey,
     vacuity, disagreement flagged), `bmc` (bounded search at sample times and
     between samples, exact trace replay), `induction` (one invariant-condition
     builder for the sample-time and continuous-time lemmas; k-induction),

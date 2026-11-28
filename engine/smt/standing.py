@@ -29,7 +29,9 @@ validated model (and no solver says ``unsat``), ``vacuous`` when some witness
 is ``unsat``, otherwise ``unchecked``. A claim that would be ``closed`` or
 ``closed-by-both`` but is not ``non-vacuous`` is reported ``open`` with that
 vacuity flag. Refutations are unaffected: a validated counterexample already
-satisfies its condition's hypotheses. ``claim_standing`` without
+satisfies its condition's hypotheses. A result made of separately decided parts (an envelope's probes) is a
+survey, not a claim: :func:`compound_standing` gives it ``surveyed`` (every
+part decided) or ``open``, never a claim standing. ``claim_standing`` without
 ``witness_ids`` is the bare condition algebra (vacuity ``not-assessed``);
 every reporting path (``decide``, the v4 records) passes witness ids.
 
@@ -48,6 +50,10 @@ STANDING_OPEN = "open"
 STANDING_CLOSED = "closed"
 STANDING_CLOSED_BY_BOTH = "closed-by-both"
 STANDINGS = (STANDING_REFUTED, STANDING_OPEN, STANDING_CLOSED, STANDING_CLOSED_BY_BOTH)
+# A compound result (a survey of separately decided parts) is not a claim and
+# never carries a claim standing: it is ``surveyed`` or ``open``.
+STANDING_SURVEYED = "surveyed"
+COMPOUND_STANDINGS = (STANDING_SURVEYED, STANDING_OPEN)
 _STRENGTH = {STANDING_OPEN: 0, STANDING_CLOSED: 1, STANDING_CLOSED_BY_BOTH: 2}
 VACUITY_NON_VACUOUS = "non-vacuous"
 VACUITY_VACUOUS = "vacuous"
@@ -207,37 +213,38 @@ def claim_standing(
 
 
 def compound_standing(parts: Sequence[tuple[str, str]]) -> tuple[str, str]:
-    """``(standing, vacuity)`` of a claim made of separately decided parts
-    (the probes of an envelope): "every part is decided".
+    """``(standing, vacuity)`` of a result made of separately decided parts
+    (the probes of an envelope).
 
-    Each part keeps its own standing; the compound is ``open`` if any part is
-    open or there are none, else ``closed-by-both`` when every part is
-    ``closed-by-both`` or ``refuted`` and ``closed`` otherwise. A refuted part
-    is a decided part (an unsafe value, established by a replayed trace), not a
-    refutation of the compound. Vacuity: ``vacuous`` if any part is,
-    ``non-vacuous`` if all are, else ``unchecked``.
+    A survey is not a claim: it asserts nothing beyond its parts, each of
+    which keeps its own standing (``closed``/``closed-by-both`` for a value
+    decided safe, ``refuted`` for a value decided unsafe by a replayed trace).
+    Its standing is ``surveyed`` when every part is decided and ``open`` when
+    any part is open or there are none. It is never ``closed`` or ``refuted``.
+    Vacuity: ``vacuous`` if any part is, ``non-vacuous`` if all are, else
+    ``unchecked``; a survey with a part that is not non-vacuous is ``open``.
     """
 
     standings = [s for s, _ in parts]
     vacuities = [v for _, v in parts]
-    if not parts or STANDING_OPEN in standings:
-        standing = STANDING_OPEN
-    elif all(s in (STANDING_CLOSED_BY_BOTH, STANDING_REFUTED) for s in standings):
-        standing = STANDING_CLOSED_BY_BOTH
+    decided = (STANDING_CLOSED, STANDING_CLOSED_BY_BOTH, STANDING_REFUTED)
+    if parts and all(s in decided for s in standings):
+        standing = STANDING_SURVEYED
     else:
-        standing = STANDING_CLOSED
+        standing = STANDING_OPEN
     if VACUITY_VACUOUS in vacuities:
         vacuity = VACUITY_VACUOUS
     elif parts and all(v == VACUITY_NON_VACUOUS for v in vacuities):
         vacuity = VACUITY_NON_VACUOUS
     else:
         vacuity = VACUITY_UNCHECKED
-    if standing != STANDING_OPEN and vacuity != VACUITY_NON_VACUOUS:
+    if vacuity != VACUITY_NON_VACUOUS:
         standing = STANDING_OPEN
     return standing, vacuity
 
 
 __all__ = [
+    "COMPOUND_STANDINGS",
     "ClaimStanding",
     "ConditionStanding",
     "STANDINGS",
@@ -245,6 +252,7 @@ __all__ = [
     "STANDING_CLOSED_BY_BOTH",
     "STANDING_OPEN",
     "STANDING_REFUTED",
+    "STANDING_SURVEYED",
     "VACUITIES",
     "VACUITY_NON_VACUOUS",
     "VACUITY_NOT_ASSESSED",

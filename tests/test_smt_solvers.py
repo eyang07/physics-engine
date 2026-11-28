@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 import sympy as sp
 
+from engine.smt.standing import COMPOUND_STANDINGS, compound_standing
 from engine.smt import (
     STANDING_CLOSED,
     STANDING_CLOSED_BY_BOTH,
@@ -153,6 +154,24 @@ def test_claim_standing_is_the_weakest_and_refutation_wins() -> None:
     assert claim_standing(["a", "b"], both + one).standing == STANDING_CLOSED
     assert claim_standing(["a", "b", "c"], both + one + open_).standing == STANDING_OPEN
     assert claim_standing(["a", "c", "d"], both + open_ + refuted).standing == STANDING_REFUTED
+
+
+@pytest.mark.parametrize(
+    ("parts", "expected"),
+    [
+        ((("closed-by-both", "non-vacuous"), ("refuted", "non-vacuous")), ("surveyed", "non-vacuous")),
+        ((("closed", "non-vacuous"), ("closed-by-both", "non-vacuous")), ("surveyed", "non-vacuous")),
+        ((("refuted", "non-vacuous"),), ("surveyed", "non-vacuous")),
+        ((("closed-by-both", "non-vacuous"), ("open", "non-vacuous")), ("open", "non-vacuous")),
+        ((("closed-by-both", "non-vacuous"), ("open", "vacuous")), ("open", "vacuous")),
+        ((("closed-by-both", "non-vacuous"), ("closed", "unchecked")), ("open", "unchecked")),
+        ((), ("open", "unchecked")),
+    ],
+)
+def test_compound_standing_is_a_survey_not_a_claim(parts, expected) -> None:
+    assert compound_standing(parts) == expected
+    assert compound_standing(parts)[0] in COMPOUND_STANDINGS
+    assert compound_standing(parts)[0] not in (STANDING_CLOSED, STANDING_CLOSED_BY_BOTH, STANDING_REFUTED)
 
 
 def test_injected_disagreement_is_flagged_on_the_claim() -> None:

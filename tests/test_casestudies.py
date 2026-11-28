@@ -15,7 +15,7 @@ R = sp.Rational
 EXPECTED = {
     "double_integrator": {
         "safety-dt-1-4": "closed-by-both",
-        "dt-envelope": "closed-by-both",
+        "dt-envelope": "surveyed",
         "explicit-k-samples-dt-1-8": "closed-by-both",
         "explicit-k-between-dt-1-8": "refuted",
     },

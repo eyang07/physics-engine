@@ -105,7 +105,10 @@ class SampledSafety:
 
 @dataclass(frozen=True)
 class Envelope:
-    """Continuous-time safety of ``loop_at(p)`` for probed values of one parameter."""
+    """A survey: continuous-time safety of ``loop_at(p)`` decided separately at each probed value.
+
+    The result is ``surveyed`` (every probe decided) or ``open``, never a claim standing.
+    """
 
     id: str
     parameter: str
@@ -294,8 +297,10 @@ def _envelope(claim: Envelope, solvers, rlimits) -> Result:
     outcomes = {str(v): probes[v].outcome for v in sorted(probes)}
     return Result(
         claim.id, "envelope",
-        f"continuous-time safety of the loop for each probed value of {claim.parameter}",
-        "each probe is decided separately (invariant or replayed trace); " + BISECTION_CAVEAT,
+        f"a survey over {claim.parameter}: each probed value is decided separately, either safe "
+        f"(continuous-time safety closed by an invariant) or unsafe (refuted by a replayed trace); "
+        f"nothing is claimed between probed values",
+        "each probe is its own sampled-safety claim (invariant or replayed trace); " + BISECTION_CAVEAT,
         SAMPLED_SIDE, None, evidence={"parameter": claim.parameter, "outcomes": outcomes, "bisection": bisection},
         parts=parts,
     )

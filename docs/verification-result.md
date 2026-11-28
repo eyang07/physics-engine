@@ -26,7 +26,7 @@ A **claim** (one `engine.verify.Result`):
 |---|---|
 | `id`, `kind` | claim id (query prefix) and claim type, e.g. `sampled-safety`, `region-of-attraction`, `barrier-strict`, `envelope` |
 | `statement`, `reduction`, `sideConditions` | what is claimed, the lemma that reduces it to the queries, and the side conditions it rests on |
-| `standing` | `refuted` / `closed` / `closed-by-both` / `open`, recomputed on read |
+| `standing` | a claim: `refuted` / `closed` / `closed-by-both` / `open`; a survey (a claim with `parts`): `surveyed` / `open`; recomputed on read |
 | `vacuity` | `non-vacuous` / `vacuous` / `unchecked`, recomputed on read; only a non-vacuous claim can be closed |
 | `disagreement` | a solver returned `unsat` and another `sat` on one query (the claim is then `open`) |
 | `conditions` | `[{ query, standing, detail }]` per condition query, in order |
@@ -39,11 +39,14 @@ A **claim** (one `engine.verify.Result`):
 
 **Standing of a claim with conditions** is `engine.smt.standing.claim_standing`
 over its condition and witness verdicts. **A claim with parts** (an envelope)
-has no queries of its own; its standing is "every part is decided": `open` if
-any part is open, `closed-by-both` if every part is `closed-by-both` or
-`refuted`, else `closed` (a refuted part is an unsafe value established by a
-replayed trace). Bisection assumes one safe/unsafe boundary; that assumption is
-stated in `evidence.bisection.assumption` and is not proved.
+is a survey, not a claim: it has no queries of its own and asserts nothing
+beyond its parts. Each part keeps its own claim standing (a value decided
+safe is `closed`/`closed-by-both`; a value decided unsafe is `refuted` by a
+replayed trace). The survey's standing is `surveyed` when every part is
+decided and `open` otherwise (or when any part is not non-vacuous); it is
+never `closed` or `refuted` (`engine.smt.standing.compound_standing`).
+Bisection assumes one safe/unsafe boundary; that assumption is stated in
+`evidence.bisection.assumption` and is not proved.
 
 The reader rejects the package if any `.smt2` file is missing, extra, or does
 not match its `sha256`; if a query id repeats; or if any recorded condition
