@@ -7,16 +7,18 @@ from typing import Sequence
 import numpy as np
 
 from engine.export import (
-    DRONE_STATE_NAMES,
     Trajectory,
-    drone_disturbance_fan_metadata,
-    drone_systems_metadata,
     measured_event_marker,
     measured_series_record,
+)
+from labs.legacy.export import (
+    DRONE_STATE_NAMES,
+    drone_disturbance_fan_metadata,
+    drone_systems_metadata,
     validate_drone_systems_trajectory,
 )
 from engine.export.render_hints import bounds, camera, reference_geometry, renderer_hints
-from scripts.export_verification_problems import drone_geofence_obstacle_problem
+from labs.legacy.scripts.export_verification_problems import drone_geofence_obstacle_problem
 from scripts.generation import write_trajectory_outputs
 from systems.drone_point_mass import (
     DEFAULT_DISTURBANCE,

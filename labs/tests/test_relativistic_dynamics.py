@@ -6,7 +6,7 @@ import sympy as sp
 from engine.dynamics import invariant_residuals
 from engine.numerics import integrate_fixed_step
 from labs.relativity import ProperTimeWorldline
-from engine.verification import AssumptionSpec
+from labs.legacy.verification import AssumptionSpec
 
 
 def test_momentum_dynamics_integrates_four_force_and_preserves_mass_shell() -> None:

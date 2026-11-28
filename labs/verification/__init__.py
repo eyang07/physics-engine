@@ -1,6 +1,6 @@
 """Lab verification adapters (electrodynamics and relativity obligations).
 
-These build ``engine.verification`` IR problems for lab systems; they carry
+These build ``labs.legacy.verification`` IR problems for lab systems; they carry
 measured evidence only, never proof.
 """
 

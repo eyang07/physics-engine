@@ -3,8 +3,8 @@ import json
 import numpy as np
 import sympy as sp
 
-from engine.verification import certificate_series_for_trajectory
-from scripts.export_verification_problems import (
+from labs.legacy.verification import certificate_series_for_trajectory
+from labs.legacy.scripts.export_verification_problems import (
     upright_pendulum_problem,
     upright_pendulum_trajectory,
 )

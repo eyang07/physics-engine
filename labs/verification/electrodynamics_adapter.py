@@ -9,16 +9,16 @@ import numpy as np
 import sympy as sp
 
 from engine.dynamics import FirstOrderSystem
-from engine.verification.ir import (
+from labs.legacy.verification.ir import (
     ObligationSpec,
     ParameterSpec,
     VariableSpec,
     VerificationProblem,
     problem_from_parts,
 )
-from engine.verification.measured import trajectory_obligation_proof_status
-from engine.verification.sympy_codec import expression_spec
-from engine.verification.system_codec import dynamics_spec_from_system
+from labs.legacy.verification.measured import trajectory_obligation_proof_status
+from labs.legacy.verification.sympy_codec import expression_spec
+from labs.legacy.verification.system_codec import dynamics_spec_from_system
 
 _SOURCE = "engine.verification.electrodynamics_adapter"
 _DESCRIPTION = (

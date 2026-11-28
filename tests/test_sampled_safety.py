@@ -18,7 +18,7 @@ from engine.smt import STANDING_CLOSED_BY_BOTH, STANDING_REFUTED, TraceReplayErr
 from engine.smt.bmc_between import bmc_between_samples, replay_between_samples_trace
 from engine.smt.envelope import BISECTION_CAVEAT, SAFE, UNSAFE, probe
 from engine.smt.infer import infer_invariant
-from scripts.drone_sampled_smt import axis_loop, explicit_k
+from labs.legacy.scripts.drone_sampled_smt import axis_loop, explicit_k
 from systems.drone_point_mass import DisturbanceSpec
 
 R = sp.Rational

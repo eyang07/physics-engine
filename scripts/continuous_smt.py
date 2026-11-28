@@ -41,7 +41,7 @@ from engine.stability.energy import lagrangian_energy_candidate
 from engine.stability.linear import quadratic_lyapunov
 from engine.stability.roa import SMALLEST, LevelSearch, MeasuredLevel, bisect_level, measured_attraction_level
 from engine.stability.synthesis import SynthesisResult, monomial_template, synthesize_region_lyapunov
-from engine.verification.smt_obligations import ClaimRecords, claim_records
+from labs.legacy.verification.smt_obligations import ClaimRecords, claim_records
 from systems.controlled_spring import build_system as build_spring
 from systems.lorenz_attractor import build_system as build_lorenz
 from systems.pendulum import build_system as build_pendulum

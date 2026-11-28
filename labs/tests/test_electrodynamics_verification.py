@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from labs.electrodynamics import maxwell_source_constraint_diagnostics
-from engine.verification import (
+from labs.legacy.verification import (
     ObligationSpec,
     VerificationProblem,
 )

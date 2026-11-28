@@ -40,8 +40,8 @@ from engine.dynamics.first_order import FirstOrderSystem
 from engine.mechanics.coordinates import momentum_symbol, velocity_symbol
 from labs.relativity.four_vectors import CONTRAVARIANT, FourVector
 from labs.relativity.minkowski import MinkowskiMetric
-from engine.verification.ir import AssumptionSpec
-from engine.verification.sympy_codec import expression_spec
+from labs.legacy.verification.ir import AssumptionSpec
+from labs.legacy.verification.sympy_codec import expression_spec
 
 
 def _coordinate_symbols(dimension: int) -> tuple[sp.Symbol, ...]:

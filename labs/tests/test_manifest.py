@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from engine.export import Trajectory, validate_viewer_verification_problems
+from engine.export import Trajectory
+from labs.legacy.export import validate_viewer_verification_problems
 from engine.export.manifest import SystemSpec, build_manifest, system_entry
 from engine.dynamics import CotangentHamiltonianSystem, DiscreteSystem
 from engine.mechanics.lagrangian import LagrangianSystem
@@ -30,7 +31,7 @@ from scripts.registry import (
 from labs.scripts.example_specs import (
     WORMHOLE,
 )
-from scripts.export_verification_problems import upright_pendulum_problem
+from labs.legacy.scripts.export_verification_problems import upright_pendulum_problem
 from scripts.generate_double_pendulum import write_double_pendulum_variant_trajectories
 from scripts.generate_ideal_spring import write_ideal_spring_variant_trajectories
 from scripts.generate_lorenz_attractor import write_lorenz_variant_trajectories

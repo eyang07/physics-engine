@@ -5,7 +5,7 @@ from __future__ import annotations
 import sympy as sp
 
 from engine.smt.standing import STANDING_CLOSED_BY_BOTH, STANDING_OPEN, STANDING_REFUTED
-from engine.verification.smt_records import validate_smt_records
+from engine.smt.records import validate_smt_records
 from scripts import continuous_smt as worked
 
 _R = sp.Rational

@@ -8,7 +8,7 @@ import pytest
 import sympy as sp
 
 from engine.numerics import integrate_fixed_step
-from engine.verification import (
+from labs.legacy.verification import (
     ObligationSpec,
     VerificationProblem,
 )

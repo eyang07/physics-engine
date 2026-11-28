@@ -9,7 +9,7 @@ import sympy as sp
 from labs.electrodynamics import maxwell_source_constraint_diagnostics
 from engine.export import Trajectory
 from engine.numerics import integrate_fixed_step
-from engine.verification import VerificationProblem
+from labs.legacy.verification import VerificationProblem
 from labs.verification import em_invariant_verification_problem
 from scripts.generation import invariant_residual_records, write_trajectory_outputs
 from labs.systems.relativistic_charged_particle import (

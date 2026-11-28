@@ -13,7 +13,7 @@ from engine.dynamics import (
     quadratic_lyapunov_from_linearization,
     sample_obligation,
 )
-from engine.verification import verification_problem_from_lyapunov
+from labs.legacy.verification import verification_problem_from_lyapunov
 from systems.controlled_pendulum import build_system
 
 

@@ -2,11 +2,11 @@
 
 Wires the mass-shell identity and four-momentum conservation for a
 proper-time-parameterized relativistic worldline into the backend-agnostic
-verification-problem IR (:mod:`engine.verification.ir`). Both claims are
-built as :class:`~engine.verification.ir.ObligationSpec` records — always
+verification-problem IR (:mod:`labs.legacy.verification.ir`). Both claims are
+built as :class:`~labs.legacy.verification.ir.ObligationSpec` records — always
 ``rigor="external-required"`` — and paired with **measured**
-:class:`~engine.verification.ir.ProofStatusSpec` records sampled from an
-actual rollout via :func:`engine.verification.measured.trajectory_obligation_proof_status`.
+:class:`~labs.legacy.verification.ir.ProofStatusSpec` records sampled from an
+actual rollout via :func:`labs.legacy.verification.measured.trajectory_obligation_proof_status`.
 Nothing here attempts, records, or claims proof discharge; a clean measured
 status is sampled evidence that a stated numerical tolerance held along one
 rollout, never a proof of the underlying exact identity.
@@ -21,16 +21,16 @@ import numpy as np
 import sympy as sp
 
 from engine.dynamics.first_order import FirstOrderSystem
-from engine.verification.ir import (
+from labs.legacy.verification.ir import (
     ObligationSpec,
     ParameterSpec,
     VariableSpec,
     VerificationProblem,
     problem_from_parts,
 )
-from engine.verification.measured import trajectory_obligation_proof_status
-from engine.verification.sympy_codec import expression_spec
-from engine.verification.system_codec import dynamics_spec_from_system
+from labs.legacy.verification.measured import trajectory_obligation_proof_status
+from labs.legacy.verification.sympy_codec import expression_spec
+from labs.legacy.verification.system_codec import dynamics_spec_from_system
 
 _SOURCE = "engine.verification.relativity_adapter"
 _MASS_SHELL_DESCRIPTION = (
