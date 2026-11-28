@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Mapping, Sequence
 
 import numpy as np
@@ -8,14 +8,38 @@ import sympy as sp
 
 
 @dataclass(frozen=True)
+class SideCondition:
+    """A named hypothesis a derivation relied on but did not check.
+
+    ``formula`` is an exact SymPy formula over the system's symbols; a caller
+    poses it as a condition (e.g. "holds on the domain D") before relying on
+    the derived system there.
+    """
+
+    name: str
+    formula: sp.Basic
+    meaning: str
+
+    def __post_init__(self) -> None:
+        if not self.name or not self.meaning:
+            raise ValueError("a side condition needs a name and a meaning")
+
+
+@dataclass(frozen=True)
 class FirstOrderSystem:
-    """A finite-dimensional first-order system dx/dt = f(t, x; params)."""
+    """A finite-dimensional first-order system dx/dt = f(t, x; params).
+
+    ``side_conditions`` record hypotheses of the derivation that produced the
+    system (for example a positive-definite mass matrix); they are not checked
+    here and do not take part in equality.
+    """
 
     state: tuple[sp.Symbol, ...]
     rhs: tuple[sp.Expr, ...]
     parameters: tuple[sp.Symbol, ...] = ()
     time: sp.Symbol = sp.Symbol("t", real=True)
     simplify_derivatives: bool = True
+    side_conditions: tuple[SideCondition, ...] = field(default=(), compare=False)
 
     def __post_init__(self) -> None:
         if len(self.state) != len(self.rhs):

@@ -6,6 +6,7 @@ from typing import Mapping, Sequence
 import numpy as np
 import sympy as sp
 
+from engine.dynamics.first_order import FirstOrderSystem
 from engine.mechanics.coordinates import momentum_symbol
 from engine.mechanics.lagrangian import LagrangianSystem
 from engine.mechanics.poisson import poisson_bracket, time_evolution
@@ -41,6 +42,19 @@ class HamiltonianSystem:
         """Return [dq_i/dt, dp_i/dt] from Hamilton's equations."""
 
         return tuple(hamiltonian_vector_field(self.hamiltonian, self.q, self.p))
+
+    def to_first_order(self) -> FirstOrderSystem:
+        """Hamilton's equations as ``x' = F(x)`` on ``x = (q, p)``."""
+
+        rhs = self.hamilton_equations()
+        state = self.state_symbols
+        free = set().union(*(sp.sympify(e).free_symbols for e in rhs)) - set(state) - {self.time}
+        return FirstOrderSystem(
+            state=state,
+            rhs=rhs,
+            parameters=tuple(sorted(free, key=lambda symbol: symbol.name)),
+            time=self.time,
+        )
 
     def poisson_bracket(self, f: sp.Expr, g: sp.Expr) -> sp.Expr:
         return poisson_bracket(f, g, self.q, self.p)
