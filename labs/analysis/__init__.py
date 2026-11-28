@@ -1,6 +1,6 @@
 """Reusable analytical tools that are not tied to a mechanical system."""
 
-from engine.analysis.fourier import (
+from labs.analysis.fourier import (
     FourierCoefficients,
     dirichlet_kernel,
     fejer_kernel,

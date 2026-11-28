@@ -8,7 +8,7 @@ from typing import Callable, Sequence
 
 import numpy as np
 
-from engine.analysis import (
+from labs.analysis import (
     dirichlet_kernel,
     fejer_kernel,
     l2_inner_product,
@@ -19,7 +19,7 @@ from engine.analysis import (
     poisson_kernel,
     weighted_decay_supremum,
 )
-from engine.export import FourierLesson, FourierLessonBundle
+from labs.export import FourierLesson, FourierLessonBundle
 
 
 def _real(values: np.ndarray) -> list[float]:

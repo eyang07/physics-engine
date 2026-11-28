@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from engine.analysis import (
+from labs.analysis import (
     fejer_kernel,
     fourier_transform,
     l2_inner_product,
@@ -12,7 +12,7 @@ from engine.analysis import (
     poisson_kernel,
     weighted_decay_supremum,
 )
-from engine.export import FOURIER_LESSON_SCHEMA_VERSION
+from labs.export import FOURIER_LESSON_SCHEMA_VERSION
 from scripts.generate_fourier_lab import generate_fourier_lab
 
 

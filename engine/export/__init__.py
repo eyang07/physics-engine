@@ -19,11 +19,6 @@ from engine.export.field_export import (
     scalar_field_grid,
     vector_field_grid,
 )
-from engine.export.fourier_lesson import (
-    FOURIER_LESSON_SCHEMA_VERSION,
-    FourierLesson,
-    FourierLessonBundle,
-)
 from engine.export.drone_systems import (
     DRONE_DISTURBANCE_FAN_KIND,
     DRONE_DISTURBANCE_FAN_SCHEMA_VERSION,
@@ -109,9 +104,6 @@ __all__ = [
     "EVENT_MARKERS_SCHEMA_VERSION",
     "EffectivePotential",
     "FIELD_LINES_HINT",
-    "FOURIER_LESSON_SCHEMA_VERSION",
-    "FourierLesson",
-    "FourierLessonBundle",
     "Lens",
     "SCALAR_FIELD_HINT",
     "VECTOR_FIELD_HINT",
