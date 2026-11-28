@@ -1,0 +1,64 @@
+{
+  "$id": "verification-index.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The list of case-study packages the viewer can load (index.json).",
+  "properties": {
+    "regenerate": {
+      "description": "the command that regenerates the packages",
+      "type": "string"
+    },
+    "schema": {
+      "const": "verification-index/v1"
+    },
+    "studies": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "claims": {
+            "description": "number of top-level claims",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "description": "<id>/result.json, relative to index.json",
+            "type": "string"
+          },
+          "standings": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "top-level claim standing -> count",
+            "type": "object"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "claims",
+          "id",
+          "path",
+          "standings",
+          "summary",
+          "title"
+        ],
+        "title": "IndexEntry",
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "regenerate",
+    "schema",
+    "studies"
+  ],
+  "title": "VerificationIndex",
+  "type": "object"
+}

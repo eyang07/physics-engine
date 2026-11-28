@@ -179,11 +179,14 @@ def trajectory(
 
 
 def trace_curves(loop, samples: Sequence[Sequence[sp.Rational]], disturbances=(), *, exit_tau=None, view: Slice, density: int = 16) -> dict[str, Any]:
-    """Exact sample points of a sampled-loop trace and the exact flow arcs between them.
+    """Exact sample points of a sampled-loop counterexample and the exact flow arcs between them.
 
     ``samples`` are the trace's states; ``disturbances`` one vector per interval
     (and one more for the exit interval when ``exit_tau`` is given, which then
-    draws the last interval only up to the exit time).
+    draws the last interval only up to the exit time). A counterexample leaves
+    the safe set at its last sample (``exit_tau`` None) or at ``exit_tau`` in
+    the interval after its last sample; ``exit`` records which, with the exact
+    exit state, so the viewer never has to infer it.
     """
 
     axes = [loop.state.index(view.axes[k][0]) for k in range(2)]
@@ -192,17 +195,32 @@ def trace_curves(loop, samples: Sequence[Sequence[sp.Rational]], disturbances=()
     intervals = [(j, loop.dt) for j in range(len(samples) - 1)]
     if exit_tau is not None:
         intervals.append((len(samples) - 1, sp.Rational(exit_tau)))
+    exit_state = None
     for j, end in intervals:
         state = dict(zip(loop.state, samples[j]))
         w = dict(zip(ws, disturbances[j] if ws else ()))
         arc = [loop.exact_flow(state, w, end * sp.Rational(k, density)) for k in range(density + 1)]
         arcs.append([[_round(float(p[loop.state[i]])) for i in axes] for p in arc])
+        exit_state = arc[-1]
+    held = [[str(sp.Rational(x)) for x in d] for d in disturbances] if ws else []
+    if exit_tau is None:
+        exit_record = {"at": "sample", "index": len(samples) - 1}
+    else:
+        exit_record = {
+            "at": "between", "interval": len(samples) - 1, "tau": str(exit_tau),
+            "state": [str(exit_state[s]) for s in loop.state],
+            "point": [_round(float(exit_state[loop.state[i]])) for i in axes],
+        }
     return {
         "label": "counterexample",
+        "stateNames": [s.name for s in loop.state],
+        "disturbanceNames": [w.name for w in ws],
+        "disturbances": held,
         "samples": [[str(v) for v in s] for s in samples],
         "sampleAxes": [[_round(float(s[i])) for i in axes] for s in samples],
         "arcs": arcs,
         "exitTau": None if exit_tau is None else str(exit_tau),
+        "exit": exit_record,
     }
 
 
@@ -216,7 +234,8 @@ def sampled_run(loop, start: Mapping[sp.Symbol, sp.Rational], view: Slice, *, st
         state = loop.exact_step(state, w)
         samples.append(tuple(state[s] for s in loop.state))
     run = trace_curves(loop, samples, [tuple(w.values())] * steps, view=view, density=density)
-    return {**run, "label": "simulated"}
+    keep = ("samples", "sampleAxes", "arcs", "exitTau")
+    return {"label": "simulated", **{k: run[k] for k in keep}}
 
 
 def figure(
@@ -234,6 +253,11 @@ def figure(
         "note": "illustration only: floats, grids and numerical integration; not evidence",
         **view.to_dict(),
         "fields": {name: _rounded(view.evaluate(expr)) for name, expr in fields.items()},
+        # "indicator": 1 inside a set, 0 outside; "scalar": a function's values.
+        "fieldKinds": {
+            name: "indicator" if isinstance(sp.sympify(expr), sp.logic.boolalg.Boolean) else "scalar"
+            for name, expr in fields.items()
+        },
         "curves": [dict(c) for c in curves],
         "trajectories": [dict(t) for t in trajectories],
         "traces": [dict(t) for t in traces],

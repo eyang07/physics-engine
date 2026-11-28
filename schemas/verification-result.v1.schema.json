@@ -1,0 +1,1289 @@
+{
+  "$defs": {
+    "claim": {
+      "additionalProperties": false,
+      "properties": {
+        "conditions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "detail": {
+                "type": "string"
+              },
+              "query": {
+                "description": "the condition query id",
+                "type": "string"
+              },
+              "standing": {
+                "enum": [
+                  "refuted",
+                  "open",
+                  "closed",
+                  "closed-by-both"
+                ]
+              }
+            },
+            "required": [
+              "detail",
+              "query",
+              "standing"
+            ],
+            "title": "ConditionStanding",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "counterexample": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/counterexample"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "disagreement": {
+          "type": "boolean"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "description": "claim-specific; every key optional",
+          "properties": {
+            "bisection": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "assumption": {
+                      "type": "string"
+                    },
+                    "safeEnd": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/rational"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "stopped": {
+                      "type": "string"
+                    },
+                    "unsafeEnd": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/rational"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "assumption",
+                    "safeEnd",
+                    "stopped",
+                    "unsafeEnd"
+                  ],
+                  "title": "BisectionRecord",
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "decoupling": {
+              "additionalProperties": false,
+              "properties": {
+                "decoupled": {
+                  "type": "boolean"
+                },
+                "groups": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "dependencies": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "component": {
+                              "type": "string"
+                            },
+                            "control": {
+                              "type": "string"
+                            },
+                            "reads": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "reads"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "group": {
+                        "type": "integer"
+                      },
+                      "state": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "dependencies",
+                      "group",
+                      "state"
+                    ],
+                    "title": "DecouplingGroup",
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "decoupled"
+              ],
+              "title": "DecouplingRecord",
+              "type": "object"
+            },
+            "detail": {
+              "type": "string"
+            },
+            "failed": {
+              "type": "string"
+            },
+            "given": {
+              "description": "the invariant was supplied, not inferred",
+              "type": "boolean"
+            },
+            "inference": {
+              "additionalProperties": false,
+              "properties": {
+                "grid": {
+                  "type": "integer"
+                },
+                "iterationCap": {
+                  "type": "integer"
+                },
+                "iterations": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "candidate": {
+                        "type": "string"
+                      },
+                      "example": {
+                        "anyOf": [
+                          {
+                            "additionalProperties": true,
+                            "properties": {
+                              "kind": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ],
+                            "title": "InferenceExample",
+                            "type": "object"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "failedCondition": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "index": {
+                        "type": "integer"
+                      },
+                      "offsets": {
+                        "anyOf": [
+                          {
+                            "items": {
+                              "$ref": "#/$defs/rational"
+                            },
+                            "type": "array"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "source": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "candidate",
+                      "example",
+                      "failedCondition",
+                      "index",
+                      "offsets",
+                      "source"
+                    ],
+                    "title": "InferenceIteration",
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "normals": {
+                  "items": {
+                    "items": {
+                      "$ref": "#/$defs/rational"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "outcome": {
+                  "type": "string"
+                },
+                "spacerSeed": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "iterations",
+                "method",
+                "outcome"
+              ],
+              "title": "InferenceRecord",
+              "type": "object"
+            },
+            "invariant": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/invariant"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "invariants": {
+              "additionalProperties": {
+                "$ref": "#/$defs/invariant"
+              },
+              "description": "per group",
+              "type": "object"
+            },
+            "level": {
+              "$ref": "#/$defs/rational"
+            },
+            "outcome": {
+              "enum": [
+                "safe",
+                "unsafe",
+                "open"
+              ]
+            },
+            "outcomes": {
+              "additionalProperties": {
+                "enum": [
+                  "safe",
+                  "unsafe",
+                  "open"
+                ]
+              },
+              "description": "probed value -> outcome",
+              "type": "object"
+            },
+            "parameter": {
+              "type": "string"
+            },
+            "proposer": {
+              "type": "string"
+            },
+            "search": {
+              "additionalProperties": false,
+              "properties": {
+                "bracket": {
+                  "items": {
+                    "$ref": "#/$defs/rational"
+                  },
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "type": "array"
+                },
+                "certifiedLevel": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/rational"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "probes": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "conditions": {
+                        "additionalProperties": {
+                          "enum": [
+                            "refuted",
+                            "open",
+                            "closed",
+                            "closed-by-both"
+                          ]
+                        },
+                        "type": "object"
+                      },
+                      "level": {
+                        "$ref": "#/$defs/rational"
+                      },
+                      "standing": {
+                        "enum": [
+                          "refuted",
+                          "open",
+                          "closed",
+                          "closed-by-both"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "conditions",
+                      "level",
+                      "standing"
+                    ],
+                    "title": "LevelProbe",
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "bracket",
+                "certifiedLevel",
+                "probes"
+              ],
+              "title": "LevelSearchRecord",
+              "type": "object"
+            }
+          },
+          "required": [],
+          "title": "Evidence",
+          "type": "object"
+        },
+        "figure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/figure"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/claim"
+          },
+          "type": "array"
+        },
+        "queries": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "logic": {
+                "type": "string"
+              },
+              "meaning": {
+                "type": "string"
+              },
+              "path": {
+                "description": "smt/<file>.smt2, relative to the package",
+                "type": "string"
+              },
+              "role": {
+                "enum": [
+                  "condition",
+                  "witness"
+                ]
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "unsatMeans": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "logic",
+              "meaning",
+              "path",
+              "role",
+              "sha256",
+              "unsatMeans"
+            ],
+            "title": "QueryRecord",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "reduction": {
+          "type": "string"
+        },
+        "sideConditions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "standing": {
+          "description": "claims: refuted/closed/closed-by-both/open; surveys (claims with parts): surveyed/open",
+          "enum": [
+            "refuted",
+            "open",
+            "closed",
+            "closed-by-both",
+            "surveyed"
+          ]
+        },
+        "statement": {
+          "type": "string"
+        },
+        "vacuity": {
+          "enum": [
+            "non-vacuous",
+            "vacuous",
+            "unchecked",
+            "not-assessed"
+          ]
+        },
+        "verdicts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "anyOf": [
+                  {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/rational"
+                    },
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "modelValidated": {
+                "type": "boolean"
+              },
+              "queryId": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "resourceUsage": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "result": {
+                "enum": [
+                  "sat",
+                  "unsat",
+                  "unknown"
+                ]
+              },
+              "solver": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "model",
+              "modelValidated",
+              "queryId",
+              "reason",
+              "resourceUsage",
+              "result",
+              "solver",
+              "version"
+            ],
+            "title": "VerdictRecord",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "conditions",
+        "counterexample",
+        "disagreement",
+        "evidence",
+        "figure",
+        "id",
+        "kind",
+        "parts",
+        "queries",
+        "reduction",
+        "sideConditions",
+        "standing",
+        "statement",
+        "vacuity",
+        "verdicts"
+      ],
+      "title": "Claim",
+      "type": "object"
+    },
+    "counterexample": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "model"
+            },
+            "model": {
+              "additionalProperties": {
+                "$ref": "#/$defs/rational"
+              },
+              "type": "object"
+            },
+            "query": {
+              "type": "string"
+            },
+            "solver": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "model",
+            "query",
+            "solver"
+          ],
+          "title": "ModelCounterexample",
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "exact states; the last one is the first outside the safe set",
+          "properties": {
+            "disturbanceNames": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "disturbances": {
+              "items": {
+                "description": "an exact state vector, in stateNames order",
+                "items": {
+                  "$ref": "#/$defs/rational"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "sample-time-trace"
+            },
+            "solver": {
+              "type": "string"
+            },
+            "stateNames": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "states": {
+              "items": {
+                "description": "an exact state vector, in stateNames order",
+                "items": {
+                  "$ref": "#/$defs/rational"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "disturbanceNames",
+            "disturbances",
+            "kind",
+            "solver",
+            "stateNames",
+            "states"
+          ],
+          "title": "SampleTimeTrace",
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "exact states; the flow leaves the safe set at tau after the last state",
+          "properties": {
+            "disturbanceNames": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "disturbances": {
+              "items": {
+                "description": "an exact state vector, in stateNames order",
+                "items": {
+                  "$ref": "#/$defs/rational"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "exitDisturbance": {
+              "description": "an exact state vector, in stateNames order",
+              "items": {
+                "$ref": "#/$defs/rational"
+              },
+              "type": "array"
+            },
+            "exitInterval": {
+              "type": "integer"
+            },
+            "exitModes": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "exitState": {
+              "description": "an exact state vector, in stateNames order",
+              "items": {
+                "$ref": "#/$defs/rational"
+              },
+              "type": "array"
+            },
+            "heldInputs": {
+              "items": {
+                "description": "an exact state vector, in stateNames order",
+                "items": {
+                  "$ref": "#/$defs/rational"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "between-samples-trace"
+            },
+            "solver": {
+              "type": "string"
+            },
+            "stateNames": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "states": {
+              "items": {
+                "description": "an exact state vector, in stateNames order",
+                "items": {
+                  "$ref": "#/$defs/rational"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "tau": {
+              "$ref": "#/$defs/rational"
+            }
+          },
+          "required": [
+            "disturbanceNames",
+            "disturbances",
+            "exitDisturbance",
+            "exitInterval",
+            "exitModes",
+            "exitState",
+            "heldInputs",
+            "kind",
+            "solver",
+            "stateNames",
+            "states",
+            "tau"
+          ],
+          "title": "BetweenSamplesTrace",
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "between-samples-point"
+            },
+            "points": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "disturbance": {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/rational"
+                    },
+                    "type": "object"
+                  },
+                  "exitState": {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/rational"
+                    },
+                    "type": "object"
+                  },
+                  "heldInput": {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/rational"
+                    },
+                    "type": "object"
+                  },
+                  "modes": {
+                    "additionalProperties": {
+                      "type": "integer"
+                    },
+                    "type": "object"
+                  },
+                  "solver": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "additionalProperties": {
+                      "$ref": "#/$defs/rational"
+                    },
+                    "type": "object"
+                  },
+                  "tau": {
+                    "$ref": "#/$defs/rational"
+                  }
+                },
+                "required": [
+                  "disturbance",
+                  "exitState",
+                  "heldInput",
+                  "modes",
+                  "solver",
+                  "state",
+                  "tau"
+                ],
+                "title": "BetweenSamplesPointRecord",
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kind",
+            "points"
+          ],
+          "title": "BetweenSamplesPoint",
+          "type": "object"
+        }
+      ]
+    },
+    "figure": {
+      "additionalProperties": false,
+      "description": "illustration only, not evidence",
+      "properties": {
+        "axes": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "range": {
+                "$ref": "#/$defs/point"
+              }
+            },
+            "required": [
+              "name",
+              "range"
+            ],
+            "title": "FigureAxis",
+            "type": "object"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "curves": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "level-set",
+                  "polygon"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "polylines": {
+                "items": {
+                  "$ref": "#/$defs/polyline"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "label",
+              "polylines"
+            ],
+            "title": "FigureCurve",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "embedding": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "state name -> expression in the axes",
+          "type": "object"
+        },
+        "fieldKinds": {
+          "additionalProperties": {
+            "enum": [
+              "indicator",
+              "scalar"
+            ]
+          },
+          "description": "indicator: 1 inside a set, 0 outside",
+          "type": "object"
+        },
+        "fields": {
+          "additionalProperties": {
+            "$ref": "#/$defs/grid"
+          },
+          "type": "object"
+        },
+        "note": {
+          "type": "string"
+        },
+        "resolution": {
+          "type": "integer"
+        },
+        "traces": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "arcs": {
+                "items": {
+                  "$ref": "#/$defs/polyline"
+                },
+                "type": "array"
+              },
+              "disturbanceNames": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "disturbances": {
+                "items": {
+                  "description": "an exact state vector, in stateNames order",
+                  "items": {
+                    "$ref": "#/$defs/rational"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "exit": {
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "at": {
+                        "const": "sample"
+                      },
+                      "index": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "index"
+                    ],
+                    "title": "ExitAtSample",
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "at": {
+                        "const": "between"
+                      },
+                      "interval": {
+                        "type": "integer"
+                      },
+                      "point": {
+                        "$ref": "#/$defs/point"
+                      },
+                      "state": {
+                        "description": "an exact state vector, in stateNames order",
+                        "items": {
+                          "$ref": "#/$defs/rational"
+                        },
+                        "type": "array"
+                      },
+                      "tau": {
+                        "$ref": "#/$defs/rational"
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "interval",
+                      "point",
+                      "state",
+                      "tau"
+                    ],
+                    "title": "ExitBetweenSamples",
+                    "type": "object"
+                  }
+                ]
+              },
+              "exitTau": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/rational"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "label": {
+                "const": "counterexample"
+              },
+              "sampleAxes": {
+                "$ref": "#/$defs/polyline"
+              },
+              "samples": {
+                "items": {
+                  "description": "an exact state vector, in stateNames order",
+                  "items": {
+                    "$ref": "#/$defs/rational"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "stateNames": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "arcs",
+              "disturbanceNames",
+              "disturbances",
+              "exit",
+              "exitTau",
+              "label",
+              "sampleAxes",
+              "samples",
+              "stateNames"
+            ],
+            "title": "FigureTrace",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "trajectories": {
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "description": "fixed-step RK4 integration (floats)",
+                "properties": {
+                  "label": {
+                    "const": "measured"
+                  },
+                  "points": {
+                    "$ref": "#/$defs/polyline"
+                  },
+                  "start": {
+                    "additionalProperties": {
+                      "description": "a float rounded to six significant digits (null: not finite)",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "label",
+                  "points",
+                  "start"
+                ],
+                "title": "MeasuredTrajectory",
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "description": "an exact undisturbed sampled-loop run",
+                "properties": {
+                  "arcs": {
+                    "items": {
+                      "$ref": "#/$defs/polyline"
+                    },
+                    "type": "array"
+                  },
+                  "exitTau": {
+                    "type": "null"
+                  },
+                  "label": {
+                    "const": "simulated"
+                  },
+                  "sampleAxes": {
+                    "$ref": "#/$defs/polyline"
+                  },
+                  "samples": {
+                    "items": {
+                      "description": "an exact state vector, in stateNames order",
+                      "items": {
+                        "$ref": "#/$defs/rational"
+                      },
+                      "type": "array"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "arcs",
+                  "exitTau",
+                  "label",
+                  "sampleAxes",
+                  "samples"
+                ],
+                "title": "SimulatedRun",
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "vectorField": {
+          "items": {
+            "$ref": "#/$defs/grid"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "note",
+        "axes",
+        "embedding",
+        "resolution",
+        "fields",
+        "fieldKinds",
+        "curves",
+        "trajectories",
+        "traces"
+      ],
+      "title": "Figure",
+      "type": "object"
+    },
+    "grid": {
+      "description": "n x n values, rows along the second axis",
+      "items": {
+        "items": {
+          "description": "a float rounded to six significant digits (null: not finite)",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "type": "array"
+      },
+      "type": "array"
+    },
+    "invariant": {
+      "additionalProperties": false,
+      "properties": {
+        "display": {
+          "type": "string"
+        },
+        "source": {
+          "description": "SymPy srepr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "display",
+        "source"
+      ],
+      "title": "InvariantRecord",
+      "type": "object"
+    },
+    "point": {
+      "items": {
+        "description": "a float rounded to six significant digits (null: not finite)",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
+    "polyline": {
+      "items": {
+        "$ref": "#/$defs/point"
+      },
+      "type": "array"
+    },
+    "rational": {
+      "description": "an exact rational as a string, e.g. \"589/256\"",
+      "type": "string"
+    }
+  },
+  "$id": "verification-result.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One case-study package (result.json); see docs/verification-result.md.",
+  "properties": {
+    "claims": {
+      "items": {
+        "$ref": "#/$defs/claim"
+      },
+      "type": "array"
+    },
+    "schema": {
+      "const": "verification-result/v1"
+    },
+    "study": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "summary",
+        "title"
+      ],
+      "title": "StudyInfo",
+      "type": "object"
+    },
+    "system": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "dynamics": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "latex": {
+                "type": "string"
+              },
+              "lhs": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "latex",
+              "lhs",
+              "text"
+            ],
+            "title": "DynamicsLine",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "$ref": "#/$defs/rational"
+          },
+          "type": "object"
+        },
+        "state": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "description",
+        "dynamics",
+        "kind",
+        "parameters",
+        "state"
+      ],
+      "title": "SystemInfo",
+      "type": "object"
+    }
+  },
+  "required": [
+    "claims",
+    "schema",
+    "study",
+    "system"
+  ],
+  "title": "VerificationResult",
+  "type": "object"
+}

@@ -12,3 +12,4 @@ viewer/node_modules/
 viewer/dist/
 viewer/test-results/
 viewer/playwright-report/
+viewer/public/data/casestudies/

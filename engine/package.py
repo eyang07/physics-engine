@@ -23,7 +23,9 @@ from engine.smt.records import ROLE_CONDITION, ROLE_WITNESS, QuerySpec, VerdictS
 from engine.smt.standing import claim_standing, compound_standing
 
 SCHEMA = "verification-result/v1"
+INDEX_SCHEMA = "verification-index/v1"
 RESULT_FILENAME = "result.json"
+INDEX_FILENAME = "index.json"
 
 
 @dataclass(frozen=True)
@@ -230,5 +232,32 @@ def read_study(directory: Path) -> dict[str, Any]:
     return payload
 
 
-__all__ = ["RESULT_FILENAME", "SCHEMA", "Study", "SystemInfo", "describe", "describe_system", "read_study",
-           "study_payload", "validate_payload", "write_study"]
+def write_index(directory: Path, study_ids: Sequence[str], *, regenerate: str = "") -> Path:
+    """Write ``directory/index.json`` listing the packages ``directory/<id>/`` (each re-checked on read).
+
+    One entry per study in ``study_ids`` order that has a package: id, title,
+    summary, path, number of top-level claims and how many have each standing.
+    """
+
+    directory = Path(directory)
+    studies = []
+    for study_id in study_ids:
+        if not (directory / study_id / RESULT_FILENAME).exists():
+            continue
+        payload = read_study(directory / study_id)
+        counts: dict[str, int] = {}
+        for claim in payload["claims"]:
+            counts[claim["standing"]] = counts.get(claim["standing"], 0) + 1
+        studies.append({
+            **payload["study"],
+            "path": f"{study_id}/{RESULT_FILENAME}",
+            "claims": len(payload["claims"]),
+            "standings": counts,
+        })
+    target = directory / INDEX_FILENAME
+    target.write_text(_json({"schema": INDEX_SCHEMA, "regenerate": regenerate, "studies": studies}), encoding="utf-8")
+    return target
+
+
+__all__ = ["INDEX_FILENAME", "INDEX_SCHEMA", "RESULT_FILENAME", "SCHEMA", "Study", "SystemInfo", "describe", "describe_system", "read_study",
+           "study_payload", "validate_payload", "write_index", "write_study"]
