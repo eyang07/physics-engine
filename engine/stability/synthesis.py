@@ -16,12 +16,18 @@ The template is ``V_a(x) = sum_k a_k m_k(x - x*)`` over fixed monomials
    rounding reasons).
 2. **Verifier**: the ordinary strict-form region-of-attraction conditions of
    :func:`engine.properties.lyapunov.region_of_attraction_conditions` at the
-   level ``c``, on every requested solver. The candidate is accepted only if
+   level ``c``. Candidates are screened on Z3 with a small budget
+   (``screen_rlimit``, ``screen_seconds``); one that the screen closes is
+   re-decided on every requested solver under the ordinary limits, and only
+   that decision counts. The candidate is accepted only if
    that claim is ``closed`` or ``closed-by-both``; nothing about the learner
    enters the verdict.
 3. Otherwise the model of every failed condition becomes a new example of
    that condition's kind. A validated model is used as is; an algebraic model is
-   approximated to a rational point (a learner hint only, never evidence).
+   approximated to a rational point; when the screen gives no model (e.g.
+   ``unknown`` under the screening resource limit) an exact rational grid
+   point of a box domain that violates the condition is used. All of these
+   are learner hints only, never evidence.
 
 Every iteration is recorded. The loop stops with standing ``open`` at the
 iteration cap, when the learner finds no coefficients, or when no solver
@@ -41,8 +47,9 @@ from engine.dynamics.first_order import FirstOrderSystem
 from engine.properties.continuous import StateDomain, exact_point, lie
 from engine.properties.lyapunov import BOUNDARY, DECREASE, POSITIVITY, region_of_attraction_conditions
 from engine.smt.query import Query, build_query
-from engine.smt.solvers import SOLVERS, run_cvc5
-from engine.smt.standing import STANDING_CLOSED, STANDING_CLOSED_BY_BOTH, STANDING_OPEN
+from engine.smt.solvers import SOLVERS, run_cvc5, run_z3
+from engine.smt.standing import STANDING_CLOSED, STANDING_CLOSED_BY_BOTH, STANDING_OPEN, claim_standing
+from engine.smt.transition import DecidedConditions
 
 Point = tuple[sp.Rational, ...]
 
@@ -101,11 +108,11 @@ def _snap(value: Fraction, grid: int) -> sp.Rational:
 
 def _snapped(learner: Query, model, coefficients, grid: int) -> tuple[sp.Rational, ...]:
     """The model on the coarsest grid ``Z / (grid * 2^j)`` that still fits every
-    learner constraint exactly; the exact model if none does by ``2^20``."""
+    learner constraint exactly; the exact model if none does by ``2^10``."""
 
     exact = tuple(sp.Rational(model.get(a.name, Fraction(0))) for a in coefficients)
     step = grid
-    while step <= grid << 20:
+    while step <= grid << 10:
         values = tuple(_snap(Fraction(int(v.p), int(v.q)), step) for v in exact)
         mapping = dict(zip(coefficients, values, strict=True))
         if all(h.xreplace(mapping) is sp.true for h in learner.hypotheses):
@@ -157,6 +164,48 @@ def _counterexample_point(query: Query, verdicts, state) -> Point | None:
     return tuple(values)
 
 
+def _screen(conditions, rlimit: int, seconds: float) -> DecidedConditions:
+    """Z3 alone, with a small budget: only used to reject candidates quickly."""
+
+    queries = (*conditions.queries, *conditions.witnesses)
+    verdicts = tuple(run_z3(q, rlimit=rlimit, wall_cap_seconds=seconds) for q in queries)
+    standing = claim_standing(
+        [q.id for q in conditions.queries], verdicts, [w.id for w in conditions.witnesses]
+    )
+    return DecidedConditions(conditions.queries, verdicts, standing, conditions.witnesses)
+
+
+def _grid_points(domain: StateDomain, state, per_axis: int) -> list[Point]:
+    """A deterministic rational grid over a pure box domain (``[]`` with circles)."""
+
+    if domain.circles or per_axis < 2:
+        return []
+    axes = {s: [lo + (hi - lo) * sp.Rational(k, per_axis - 1) for k in range(per_axis)] for s, lo, hi in domain.bounds}
+    points: list[Point] = [()]
+    for x in state:
+        points = [p + (v,) for p in points for v in axes[x]]
+    return points
+
+
+def _grid_hint(kind, V, Vdot, point, domain, level, grid_points) -> Point | None:
+    """An exact rational grid point violating condition ``kind`` (learner hint only)."""
+
+    bounds = {s: (lo, hi) for s, lo, hi in domain.bounds}
+    state = tuple(point)
+    for p in grid_points:
+        values = dict(zip(state, p, strict=True))
+        if all(values[x] == point[x] for x in state):
+            continue
+        v = V.xreplace(values)
+        if kind == POSITIVITY and v <= 0:
+            return p
+        if kind == DECREASE and v <= level and Vdot.xreplace(values) >= 0:
+            return p
+        if kind == BOUNDARY and v <= level and any(values[x] in bounds[x] for x in state):
+            return p
+    return None
+
+
 def synthesize_region_lyapunov(
     system: FirstOrderSystem,
     monomials: Sequence[sp.Expr],
@@ -172,6 +221,9 @@ def synthesize_region_lyapunov(
     bound: object = 10,
     grid: int = 64,
     max_iterations: int = 20,
+    hint_grid: int = 25,
+    screen_rlimit: int = 5_000_000,
+    screen_seconds: float = 10.0,
     solvers: Sequence[str] = SOLVERS,
     rlimits: Mapping[str, int] | None = None,
     prefix: str = "synthesis",
@@ -199,6 +251,7 @@ def synthesize_region_lyapunov(
         BOUNDARY: list(boundary_samples),
         "target": list(targets),
     }
+    grid_points = _grid_points(domain, state, hint_grid)
     records: list[SynthesisIteration] = []
     for index in range(max_iterations):
         learner = _learner_query(
@@ -211,18 +264,33 @@ def synthesize_region_lyapunov(
         values = _snapped(learner, answer.rational_model(), coefficients, grid)
         V = sp.expand(sum((v * b for v, b in zip(values, basis, strict=True)), sp.Integer(0)))
         conditions = region_of_attraction_conditions(system, V, point, domain, level, prefix=f"{prefix}:{index}")
-        decided = conditions.decide(solvers=solvers, rlimits=rlimits)
+        # Screen on Z3 with a small budget. A candidate the screen closes, or
+        # one it neither closes nor refutes with a usable hint, is re-decided on
+        # every requested solver under the ordinary limits; only that counts.
+        Vdot = lie(V, system)
+
+        def hints(decided: DecidedConditions) -> list[tuple[str, Point]]:
+            found = []
+            for kind in (POSITIVITY, BOUNDARY, DECREASE):
+                query = next(q for q in conditions.queries if q.id == f"{prefix}:{index}:{kind}")
+                hint = _counterexample_point(query, decided.verdicts_for(query.id), state)
+                if hint is None and decided.condition(query.id) not in (STANDING_CLOSED, STANDING_CLOSED_BY_BOTH):
+                    hint = _grid_hint(kind, V, Vdot, point, domain, level, grid_points)
+                if hint is not None:
+                    found.append((kind, hint))
+            return found
+
+        decided = _screen(conditions, screen_rlimit, screen_seconds)
+        found = [] if decided.standing.standing in (STANDING_CLOSED, STANDING_CLOSED_BY_BOTH) else hints(decided)
+        if not found:
+            decided = conditions.decide(solvers=solvers, rlimits=rlimits)
         standing = decided.standing.standing
         by_query = tuple((c.query_id, c.standing) for c in decided.standing.conditions)
         if standing in (STANDING_CLOSED, STANDING_CLOSED_BY_BOTH):
             records.append(SynthesisIteration(index, values, standing, by_query, ()))
             return SynthesisResult(standing, V, level, tuple(records), "accepted by the ordinary conditions")
-        found = []
-        for kind in (POSITIVITY, BOUNDARY, DECREASE):
-            query = next(q for q in conditions.queries if q.id == f"{prefix}:{index}:{kind}")
-            hint = _counterexample_point(query, decided.verdicts_for(query.id), state)
-            if hint is not None:
-                found.append((kind, hint))
+        if not found:
+            found = hints(decided)
         records.append(SynthesisIteration(index, values, standing, by_query, tuple(found)))
         if not found:
             return SynthesisResult(STANDING_OPEN, None, level, tuple(records), "no counterexample to learn from")
