@@ -16,6 +16,7 @@ import { Masthead } from "./Masthead";
 import { StateSpaceFigure } from "./StateSpaceFigure";
 import { PlaybackBar } from "./PlaybackBar";
 import { ObligationTable } from "./ObligationTable";
+import { SmtConditionTable } from "./SmtConditionTable";
 import { CertificateTraces } from "./CertificateTraces";
 import { Appendix } from "./Appendix";
 import { PlaybackClock } from "./playback";
@@ -133,6 +134,7 @@ export function VerificationApp(): JSX.Element {
               selectedObligationId={selectedObligationId}
               onSelectObligation={setSelectedObligationId}
             />
+            <SmtConditionTable problem={selectedProblem} summary={selectedSummary} />
             <CertificateTraces
               problem={selectedProblem}
               clock={clock}

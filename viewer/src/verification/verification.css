@@ -429,6 +429,60 @@
   overflow: hidden;
 }
 
+/* ---- SMT condition table (v4) ---- */
+.v-smt {
+  margin: 0 0 var(--space-4);
+}
+
+.v-smt__claim {
+  margin: 0 0 var(--space-3);
+  overflow-x: auto;
+}
+
+.v-smt__claim-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.v-smt__table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--hairline);
+  font-size: var(--text-xs);
+}
+
+.v-smt__table th,
+.v-smt__table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+  text-align: left;
+  vertical-align: top;
+}
+
+.v-smt__table th {
+  color: var(--text-muted);
+  font-weight: var(--weight-bold);
+}
+
+.v-smt__standing {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.v-smt__standing--refuted,
+.v-smt__disagreement {
+  color: var(--violated);
+  font-weight: var(--weight-bold);
+}
+
+.v-smt__standing--open {
+  color: var(--text-muted);
+}
+
 /* ---- Obligation row ---- */
 .v-obl-row {
   display: flex;

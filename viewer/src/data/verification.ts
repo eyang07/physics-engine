@@ -188,6 +188,41 @@ export interface EnclosureStatus {
   note: string | null;
 }
 
+/** v4: one SMT-LIB query per claim condition, shipped as a package file. */
+export interface SmtQuery {
+  id: string;
+  claimId: string;
+  obligationId: string | null;
+  logic: string;
+  sha256: string;
+  path: string;
+  meaning: string;
+  unsatMeans: string;
+}
+
+/** v4: one solver's stored answer to one query. */
+export interface SmtVerdict {
+  queryId: string;
+  solver: string;
+  version: string;
+  result: string;
+  model: Record<string, string> | null;
+  modelValidated: boolean;
+  resourceUsage: number | null;
+  reason: string;
+}
+
+/** v4: a claim and the standing the Python engine computed for it. */
+export interface SmtClaim {
+  id: string;
+  statement: string;
+  reduction: string;
+  queryIds: string[];
+  standing: string;
+  conditionStandings: Record<string, string>;
+  disagreement: boolean;
+}
+
 export interface VerificationProblem {
   schemaVersion: string;
   id: string;
@@ -206,6 +241,9 @@ export interface VerificationProblem {
   dynamics: IrDynamics | null;
   trajectory: VerificationTrajectory | null;
   metadata: Record<string, unknown>;
+  queries: SmtQuery[];
+  verdicts: SmtVerdict[];
+  claims: SmtClaim[];
 }
 
 export interface VerificationProblemSummary {
@@ -624,6 +662,53 @@ function parseDynamics(value: unknown): IrDynamics | null {
   };
 }
 
+function parseSmtQuery(value: unknown): SmtQuery | null {
+  const record = asRecord(value);
+  if (!record || typeof record.id !== "string" || typeof record.path !== "string") return null;
+  return {
+    id: record.id,
+    claimId: asString(record.claimId),
+    obligationId: asOptionalString(record.obligationId),
+    logic: asString(record.logic),
+    sha256: asString(record.sha256),
+    path: record.path,
+    meaning: asString(record.meaning),
+    unsatMeans: asString(record.unsatMeans),
+  };
+}
+
+function parseSmtVerdict(value: unknown): SmtVerdict | null {
+  const record = asRecord(value);
+  if (!record || typeof record.queryId !== "string" || typeof record.solver !== "string") {
+    return null;
+  }
+  const model = asRecord(record.model);
+  return {
+    queryId: record.queryId,
+    solver: record.solver,
+    version: asString(record.version),
+    result: asString(record.result, "unknown"),
+    model: model ? asStringRecord(model) : null,
+    modelValidated: record.modelValidated === true,
+    resourceUsage: asOptionalNumber(record.resourceUsage),
+    reason: asString(record.reason),
+  };
+}
+
+function parseSmtClaim(value: unknown): SmtClaim | null {
+  const record = asRecord(value);
+  if (!record || typeof record.id !== "string" || typeof record.standing !== "string") return null;
+  return {
+    id: record.id,
+    statement: asString(record.statement),
+    reduction: asString(record.reduction),
+    queryIds: asStringArray(record.queryIds),
+    standing: record.standing,
+    conditionStandings: asStringRecord(record.conditionStandings),
+    disagreement: record.disagreement === true,
+  };
+}
+
 export function parseVerificationProblem(raw: unknown): VerificationProblem {
   const record = asRecord(raw) ?? {};
   return {
@@ -644,6 +729,9 @@ export function parseVerificationProblem(raw: unknown): VerificationProblem {
     dynamics: parseDynamics(record.dynamics),
     trajectory: parseVerificationTrajectory(record.trajectory),
     metadata: asRecord(record.metadata) ?? {},
+    queries: parseArray(record.queries, parseSmtQuery),
+    verdicts: parseArray(record.verdicts, parseSmtVerdict),
+    claims: parseArray(record.claims, parseSmtClaim),
   };
 }
 
