@@ -30,15 +30,7 @@ under `data/generated/` or `viewer/public/data/*.json`.
 
 ## Backend Queue
 
-1. **BE-202: Phase 3 - continuous-time lane**
-   - Goal: Lagrangian/Hamiltonian to first-order bridge, exact trig recast,
-     Lyapunov candidates and synthesis, regions of attraction by bisection.
-   - Scope: `engine/mechanics/`, `engine/stability/`, `engine/properties/`.
-   - Acceptance: `B = x^2, x' = 1` refuted as a barrier; Lie derivative
-     commutes with the recast; certified regions of attraction lie inside the
-     measured ones.
-   - Check: `make test`.
-2. **BE-203: Phase 4 - case studies CLI**
+1. **BE-203: Phase 4 - case studies CLI**
    - Goal: `python -m casestudies [id]` for double-integrator geofence, drone,
      controlled spring, damped pendulum, reversed Van der Pol and Lorenz.
    - Scope: `casestudies/`; supersede `scripts/export_verification_problems.py`

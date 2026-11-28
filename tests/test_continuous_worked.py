@@ -102,3 +102,11 @@ def test_continuous_claims_export_as_v4_records() -> None:
     assert standing["drift-barrier-strict"] == STANDING_REFUTED
     assert standing["drift-barrier-exponential"] == STANDING_REFUTED
     assert not any(c.disagreement for c in claims)
+
+
+def test_van_der_pol_synthesis_capped_run_is_open() -> None:
+    result = worked.van_der_pol_synthesis(max_iterations=1)
+    assert result.standing == STANDING_OPEN and result.function is None
+    assert result.reason == "iteration cap reached"
+    (record,) = result.iterations
+    assert record.standing == STANDING_REFUTED and record.counterexamples

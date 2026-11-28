@@ -40,6 +40,7 @@ from engine.smt.recast import RecastSystem, recast_system
 from engine.stability.energy import lagrangian_energy_candidate
 from engine.stability.linear import quadratic_lyapunov
 from engine.stability.roa import SMALLEST, LevelSearch, MeasuredLevel, bisect_level, measured_attraction_level
+from engine.stability.synthesis import SynthesisResult, monomial_template, synthesize_region_lyapunov
 from engine.verification.smt_obligations import ClaimRecords, claim_records
 from systems.controlled_spring import build_system as build_spring
 from systems.lorenz_attractor import build_system as build_lorenz
@@ -130,6 +131,37 @@ def van_der_pol_measured(points_per_axis: int = 121) -> MeasuredLevel:
     axis = np.linspace(-3.0, 3.0, points_per_axis)
     samples = np.array([(a, b) for a in axis for b in axis])
     return measured_attraction_level(system, V, origin, samples, horizon=30.0)
+
+
+def van_der_pol_synthesis(
+    *, degrees: tuple[int, ...] = (2, 4), goal: object = 3, max_iterations: int = 25
+) -> SynthesisResult:
+    """CEGIS for a larger region: certify ``{V <= 1}`` containing ``{V_quad <= goal}``.
+
+    Targets are the half-integer grid points of ``{V_quad <= goal}`` (inside the
+    measured region of attraction for ``goal < 3.85``); the even template suits
+    the odd vector field. Whatever the learner proposes, only the ordinary
+    strict-form conditions on Z3 and cvc5 can accept it.
+    """
+
+    system, V_quad, origin, domain = van_der_pol()
+    x, y = system.state
+    half = [_R(k, 2) for k in range(-6, 7)]
+    grid = [(a, b) for a in half for b in half if (a, b) != (0, 0)]
+    targets = [p for p in grid if V_quad.xreplace({x: p[0], y: p[1]}) <= sp.Rational(goal)]
+    edge = [p for p in grid if VDP_BOX in (abs(p[0]), abs(p[1]))]
+    return synthesize_region_lyapunov(
+        system,
+        monomial_template((x, y), degrees),
+        origin,
+        domain,
+        targets=targets,
+        positivity_samples=grid,
+        boundary_samples=edge,
+        grid=16,
+        max_iterations=max_iterations,
+        prefix="vdp-synthesis",
+    )
 
 
 def lorenz():
@@ -248,4 +280,5 @@ __all__ = [
     "van_der_pol_measured",
     "van_der_pol_roa",
     "van_der_pol_search",
+    "van_der_pol_synthesis",
 ]

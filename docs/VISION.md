@@ -65,7 +65,9 @@ quantifier-free queries whose `unsat` means "holds".
 | Sampled | safety **between** samples for a held input | QF_NRA |
 | Sampled | robustness to a bounded disturbance; safe-parameter envelope | same |
 | Continuous | Lyapunov positivity and decrease on a compact set | QF_NRA |
-| Continuous | region of attraction `{V <= c}`; exponential barrier; conserved quantity | QF_NRA |
+| Continuous | region of attraction `{V <= c}` (strict or LaSalle form); global stability (quadratic `V`) | QF_NRA |
+| Continuous | barrier (strict boundary or exponential form); conserved quantity | QF_NRA |
+| Continuous | Lyapunov synthesis: linear learner, both-solver verifier | QF_LRA + QF_NRA |
 
 Not supported, by design: quantifier alternation over nonlinear terms,
 unbounded liveness, general transcendental flows in the sampled lane, and
@@ -110,8 +112,10 @@ and verification-package JSON contracts.
 
 Core packages: `engine/smt/` (lowering, solvers, queries, BMC and
 between-samples BMC, induction, Horn clauses, inference, envelope),
-`engine/properties/` (claim to conditions), `engine/sampled/` (exact ZOH,
-sampled loops, decoupling). Planned: `engine/stability/`, `casestudies/`.
+`engine/properties/` (claim to conditions: sampled, Lyapunov, barrier,
+conserved), `engine/sampled/` (exact ZOH, sampled loops, decoupling),
+`engine/stability/` (exact Lyapunov equation, energy candidates, level
+bisection, synthesis). Planned: `casestudies/`.
 
 ## 6. Roadmap
 
@@ -123,9 +127,9 @@ Execution is tracked in `task-queue.md`, one phase at a time:
 2. **Sampled-data safety** (done) — exact zero-order-hold maps, invariant
    inference with between-samples safety, counterexample traces, a safe-`dt`
    envelope; the drone flagship repaired (see `docs/BACKEND.md`).
-3. **Continuous-time lane** — Lagrangian/Hamiltonian to first-order bridge,
-   exact trig recast, Lyapunov candidates and synthesis, regions of
-   attraction.
+3. **Continuous-time lane** (done) — Lagrangian/Hamiltonian to first-order
+   bridge, exact trig recast, Lyapunov candidates and synthesis, regions of
+   attraction by bisection, LaSalle and barrier forms, conserved quantities.
 4. **Case studies** — one CLI (`python -m casestudies`) for double-integrator
    geofence, drone, controlled spring, damped pendulum, reversed Van der Pol
    and Lorenz.

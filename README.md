@@ -42,6 +42,14 @@ diagnostics, controlled dynamics, safety metadata, and verification artifacts.
     safety conditions (between samples included, disturbance quantified),
     between-samples counterexample search, example-guided invariant inference
     and a safe-parameter envelope. The drone flagship is decided with them.
+  - Continuous-time lane (`engine/properties/{lyapunov,barrier,conserved}.py`,
+    `engine/stability/`, `engine/smt/recast.py`): Lagrangian/Hamiltonian to
+    first-order bridge with Rayleigh dissipation, exact trig-to-polynomial
+    recast, exact rational Lyapunov equation, regions of attraction by
+    level bisection (compared against a measured simulation estimate),
+    LaSalle and barrier forms, conserved quantities, and counterexample-guided
+    Lyapunov synthesis. Worked: controlled spring, damped pendulum, reversed
+    Van der Pol, Lorenz (`scripts/continuous_smt.py`).
   - Backend-agnostic verification-problem IR v4 encoding continuous and
     discrete dynamics, control/disturbance channels, explicit assumptions,
     candidate certificates, and obligations for external inspection/discharge,

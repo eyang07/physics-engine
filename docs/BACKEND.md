@@ -297,6 +297,24 @@ Capabilities below are listed by topic; lab items say so.
     and `engine.smt.envelope` (probes and bisection; bisection assumes a
     single boundary, which is not proved). `scripts/drone_sampled_smt.py` and
     `scripts/drone_keepout_smt.py` export the flagship claims.
+  - Continuous-time lane: `LagrangianSystem.to_first_order(forces=,
+    dissipation=)` (Rayleigh dissipation; records the positive-definite mass
+    matrix as a `SideCondition`; refuses explicit time), `energy_balance`
+    (`dE/dt = qdot . Q`, `holds` or `inconclusive`), and
+    `HamiltonianSystem.to_first_order()`. `engine.smt.recast` replaces
+    `sin(theta)`/`cos(theta)` by `s`, `c` on `s^2 + c^2 = 1` (bare `theta`
+    refused). `engine.properties.{lyapunov,barrier,conserved}` pose, each with
+    its lemma in the module docstring: strict-form region of attraction on a
+    compact box/circle domain, global stability for homogeneous quadratic `V`,
+    LaSalle form (non-increase posed on all of `D`; on the sublevel set alone
+    it is not sufficient), strict and exponential barriers (both refute
+    `B = x^2, x' = 1`), and `L_f I = 0`. `engine.stability` has the exact
+    rational Lyapunov equation (`linear`), energy candidates (`energy`), level
+    bisection with a measured simulation comparison (`roa`) and
+    counterexample-guided polynomial synthesis (`synthesis`, cvc5 LP learner,
+    both-solver verifier). `scripts/continuous_smt.py` builds the worked
+    systems (controlled spring, damped pendulum, reversed Van der Pol, Lorenz,
+    conserved charges) and their v4 claim records.
   - Backend-agnostic verification-problem IR v4 in `engine.verification`
     (spec in `docs/verification-ir.md`): continuous and discrete dynamics,
     control/disturbance channels, explicit assumptions, first-class candidate
