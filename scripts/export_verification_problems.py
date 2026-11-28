@@ -3181,6 +3181,12 @@ def drone_disturbed_geofence_obstacle_trajectory(
     return time, result.states[:, :2]
 
 
+def _drone_geofence_problem_with_smt() -> VerificationProblem:
+    from scripts.drone_axis_smt import drone_geofence_problem_with_smt
+
+    return drone_geofence_problem_with_smt()
+
+
 def viewer_verification_examples() -> tuple[ViewerVerificationExample, ...]:
     """Every self-contained verification problem exported to the viewer."""
 
@@ -3196,7 +3202,8 @@ def viewer_verification_examples() -> tuple[ViewerVerificationExample, ...]:
             variable_to_state_axis=_SPRING_PHASE_AXES,
         ),
         ViewerVerificationExample(
-            problem_factory=drone_geofence_problem,
+            # The flagship axis also carries its v4 SMT queries and verdicts.
+            problem_factory=_drone_geofence_problem_with_smt,
             trajectory_factory=drone_geofence_trajectory,
             variable_to_state_axis=_DRONE_PHASE_AXES,
         ),
