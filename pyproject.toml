@@ -5,7 +5,7 @@ description = "A theory-first analytical mechanics and dynamical-systems engine 
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-  "numpy>=1.26",
+  "numpy>=1.26,<2.4",
   "scipy>=1.10",
   "sympy>=1.14",
   "mpmath>=1.3",
