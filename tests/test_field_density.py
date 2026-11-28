@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import sympy as sp
 
-from engine.fieldtheory import (
+from labs.fieldtheory import (
     LagrangianFieldDensity,
     measured_stress_energy_conservation_residual,
     stress_energy_tensor,

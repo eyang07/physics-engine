@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from engine.fieldtheory.density import (
+from labs.fieldtheory.density import (
     LagrangianFieldDensity,
     measured_stress_energy_conservation_residual,
     stress_energy_tensor,

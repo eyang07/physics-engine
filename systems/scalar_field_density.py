@@ -6,7 +6,7 @@ from typing import Mapping, Sequence
 import numpy as np
 import sympy as sp
 
-from engine.fieldtheory import LagrangianFieldDensity
+from labs.fieldtheory import LagrangianFieldDensity
 
 
 @dataclass(frozen=True)
