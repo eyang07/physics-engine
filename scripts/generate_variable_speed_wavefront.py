@@ -16,7 +16,7 @@ from labs.dynamics import (
 )
 from engine.export import Trajectory
 from engine.export.render_hints import renderer_hints
-from systems.variable_speed_wavefront import build_system, wave_speed
+from labs.systems.variable_speed_wavefront import build_system, wave_speed
 
 
 def _initial_covector(

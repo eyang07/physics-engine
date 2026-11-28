@@ -15,7 +15,7 @@ from labs.dynamics import (
     wavefront_envelope_records,
 )
 from scripts.generate_variable_speed_wavefront import generate_variable_speed_wavefront
-from systems.variable_speed_wavefront import build_system, wave_speed
+from labs.systems.variable_speed_wavefront import build_system, wave_speed
 
 
 def _homogeneous_bundle(speed: float = 2.0, ray_count: int = 5):

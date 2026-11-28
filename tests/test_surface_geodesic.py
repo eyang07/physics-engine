@@ -11,7 +11,7 @@ from scripts.generate_surface_geodesic import (
     generate_surface_geodesic_trajectory,
     write_surface_geodesic_trajectory,
 )
-from systems.surface_geodesic import (
+from labs.systems.surface_geodesic import (
     cone_surface,
     hyperboloid_surface,
     paraboloid_surface,

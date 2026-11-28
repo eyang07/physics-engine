@@ -11,7 +11,7 @@ from scripts.generate_twin_paradox import (
     generate_twin_paradox,
     write_twin_paradox_trajectory,
 )
-from systems.twin_paradox import closed_form_proper_times, twin_worldline_samples
+from labs.systems.twin_paradox import closed_form_proper_times, twin_worldline_samples
 
 
 def test_traveling_twin_accumulates_less_proper_time_than_inertial_twin() -> None:

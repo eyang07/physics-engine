@@ -14,7 +14,7 @@ from labs.dynamics import (
     ray_travel_times,
 )
 from scripts.generate_variable_speed_wavefront import generate_variable_speed_wavefront
-from systems.variable_speed_wavefront import build_system, wave_speed
+from labs.systems.variable_speed_wavefront import build_system, wave_speed
 
 
 def test_cotangent_hamiltonian_system_equations() -> None:

@@ -9,7 +9,7 @@ import numpy as np
 from engine.export import SCALAR_FIELD_HINT, Trajectory
 from engine.export.render_hints import renderer_hints
 from scripts.generation import write_trajectory_outputs
-from systems.scalar_field_density import build_system
+from labs.systems.scalar_field_density import build_system
 
 
 DEFAULT_PARAMETERS = {

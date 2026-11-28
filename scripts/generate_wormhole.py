@@ -16,7 +16,7 @@ from scripts.generation import (
     write_parameter_variant_trajectories,
     write_trajectory_outputs,
 )
-from systems.wormhole import (
+from labs.systems.wormhole import (
     WormholeGeodesicKind,
     angular_reflected_initial_state,
     build_system,

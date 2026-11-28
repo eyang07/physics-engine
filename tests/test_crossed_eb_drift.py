@@ -11,7 +11,7 @@ from scripts.generate_crossed_eb_drift import (
     generate_crossed_eb_drift,
     write_crossed_eb_drift_trajectory,
 )
-from systems.crossed_eb_drift import (
+from labs.systems.crossed_eb_drift import (
     analytic_drift_velocity,
     build_system,
     drift_velocity_y_expression,

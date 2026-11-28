@@ -12,7 +12,7 @@ from scripts.generate_scalar_field_density import (
     generate_scalar_field_density,
     write_scalar_field_density,
 )
-from systems.scalar_field_density import build_system
+from labs.systems.scalar_field_density import build_system
 
 
 def test_scalar_field_density_symbolic_mode_is_on_shell() -> None:

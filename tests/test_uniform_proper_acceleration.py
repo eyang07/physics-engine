@@ -11,12 +11,12 @@ from scripts.generate_uniform_proper_acceleration import (
     generate_uniform_proper_acceleration,
     write_uniform_proper_acceleration_trajectory,
 )
-from systems.uniform_proper_acceleration import (
+from labs.systems.uniform_proper_acceleration import (
     closed_form_worldline,
     initial_state,
     interval_rate_expression,
 )
-from systems.uniform_proper_acceleration import build_system
+from labs.systems.uniform_proper_acceleration import build_system
 
 
 def test_hyperbolic_worldline_matches_closed_form() -> None:

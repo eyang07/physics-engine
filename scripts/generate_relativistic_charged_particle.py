@@ -12,7 +12,7 @@ from engine.numerics import integrate_fixed_step
 from engine.verification import VerificationProblem
 from labs.verification import em_invariant_verification_problem
 from scripts.generation import invariant_residual_records, write_trajectory_outputs
-from systems.relativistic_charged_particle import (
+from labs.systems.relativistic_charged_particle import (
     coordinate_time_series,
     em_invariant_series,
     four_velocity_norm_series,
@@ -21,7 +21,7 @@ from systems.relativistic_charged_particle import (
     spacetime_renderer_hints,
     worldline_payload,
 )
-from systems.relativistic_charged_particle import build_system
+from labs.systems.relativistic_charged_particle import build_system
 
 
 def generate_relativistic_charged_particle(

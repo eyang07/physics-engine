@@ -28,7 +28,7 @@ from engine.mechanics.symmetries import InfinitesimalSymmetry
 from systems.bead_on_hoop import build_system as build_bead_on_hoop
 from systems.charged_particle import build_uniform_magnetic_field_system
 from systems.coupled_oscillators import build_system as build_coupled_oscillators
-from systems.crossed_eb_drift import (
+from labs.systems.crossed_eb_drift import (
     build_system as build_crossed_eb_drift,
     drift_velocity_y_expression as crossed_eb_drift_velocity_y,
     electric_magnetic_invariant_expression as crossed_eb_e_dot_b,
@@ -39,7 +39,7 @@ from systems.crossed_eb_drift import (
 )
 from systems.double_pendulum import build_system as build_double_pendulum
 from systems.drone_point_mass import closed_loop as build_drone_closed_loop
-from systems.electromagnetic_field import build_system as build_electromagnetic_field
+from labs.systems.electromagnetic_field import build_system as build_electromagnetic_field
 from systems.free_rigid_body import (
     angular_momentum_magnitude as free_rigid_body_angular_momentum_magnitude,
     build_system as build_free_rigid_body,
@@ -58,11 +58,11 @@ from systems.n_body_gravity import (
     total_momentum_y,
 )
 from systems.pendulum import build_system as build_pendulum
-from systems.relativistic_free_particle import (
+from labs.systems.relativistic_free_particle import (
     build_system as build_relativistic_free_particle,
     interval_rate_expression as relativistic_free_particle_interval_rate,
 )
-from systems.relativistic_cyclotron import (
+from labs.systems.relativistic_cyclotron import (
     build_system as build_relativistic_cyclotron,
     electric_magnetic_invariant_expression as relativistic_cyclotron_e_dot_b,
     faraday_scalar_expression as relativistic_cyclotron_faraday_scalar,
@@ -71,7 +71,7 @@ from systems.relativistic_cyclotron import (
     mass_shell_expression as relativistic_cyclotron_mass_shell,
     p_z_expression as relativistic_cyclotron_p_z,
 )
-from systems.relativistic_charged_particle import (
+from labs.systems.relativistic_charged_particle import (
     build_system as build_relativistic_charged_particle,
     electric_magnetic_invariant_expression as relativistic_charged_particle_e_dot_b,
     faraday_scalar_expression as relativistic_charged_particle_faraday_scalar,
@@ -84,24 +84,24 @@ from systems.relativistic_particle_in_potential import (
     proper_interval_rate_expression as relativistic_particle_interval_rate,
     total_energy_expression as relativistic_particle_total_energy,
 )
-from systems.scalar_field_density import build_system as build_scalar_field_density
+from labs.systems.scalar_field_density import build_system as build_scalar_field_density
 from systems.sphere_geodesic import build_system as build_sphere_geodesic
-from systems.surface_geodesic import build_system as build_surface_geodesic
-from systems.schwarzschild import build_system as build_schwarzschild
+from labs.systems.surface_geodesic import build_system as build_surface_geodesic
+from labs.systems.schwarzschild import build_system as build_schwarzschild
 from systems.symmetric_top import (
     build_system as build_symmetric_top,
     effective_potential as symmetric_top_effective_potential,
 )
-from systems.twin_paradox import build_system as build_twin_paradox
-from systems.uniform_proper_acceleration import (
+from labs.systems.twin_paradox import build_system as build_twin_paradox
+from labs.systems.uniform_proper_acceleration import (
     build_system as build_uniform_proper_acceleration,
     interval_rate_expression as uniform_proper_acceleration_interval_rate,
 )
 from systems.uniform_gravity import build_system as build_uniform_gravity
-from systems.variable_speed_wavefront import build_system as build_variable_speed_wavefront
+from labs.systems.variable_speed_wavefront import build_system as build_variable_speed_wavefront
 from systems.vibrating_string import build_system as build_vibrating_string
 from systems.wave_packet import build_system as build_wave_packet
-from systems.wormhole import build_system as build_wormhole
+from labs.systems.wormhole import build_system as build_wormhole
 
 
 def _time_translation(system):

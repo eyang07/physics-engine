@@ -6,7 +6,7 @@ import sympy as sp
 from engine.export import FIELD_LINES_HINT, SCALAR_FIELD_HINT, VECTOR_FIELD_HINT, system_entry
 from scripts.example_specs import ELECTROMAGNETIC_FIELD
 from scripts.generate_electromagnetic_field import generate_electromagnetic_field
-from systems.electromagnetic_field import (
+from labs.systems.electromagnetic_field import (
     current_loop_axis_field,
     magnetic_dipole_field,
     point_charge_electric_field,

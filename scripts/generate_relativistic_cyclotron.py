@@ -10,7 +10,7 @@ import sympy as sp
 from engine.export import Trajectory
 from engine.numerics import integrate_fixed_step
 from scripts.generation import invariant_residual_records, write_trajectory_outputs
-from systems.relativistic_cyclotron import (
+from labs.systems.relativistic_cyclotron import (
     coordinate_time_series,
     em_invariant_series,
     four_velocity_norm_series,
@@ -21,7 +21,7 @@ from systems.relativistic_cyclotron import (
     spacetime_renderer_hints,
     worldline_payload,
 )
-from systems.relativistic_cyclotron import build_system
+from labs.systems.relativistic_cyclotron import build_system
 
 
 def generate_relativistic_cyclotron(

@@ -9,7 +9,7 @@ import sympy as sp
 from engine.export.manifest import system_entry
 from scripts.example_specs import WORMHOLE
 from scripts.generate_wormhole import generate_wormhole_trajectory, write_wormhole_trajectory
-from systems.wormhole import (
+from labs.systems.wormhole import (
     build_system,
     classify_radial_geodesic,
     domain_assumptions,

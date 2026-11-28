@@ -9,7 +9,7 @@ import sympy as sp
 from engine.export import Trajectory
 from engine.numerics import integrate_fixed_step
 from scripts.generation import invariant_residual_records, write_trajectory_outputs
-from systems.uniform_proper_acceleration import (
+from labs.systems.uniform_proper_acceleration import (
     closed_form_residual_series,
     closed_form_worldline,
     coordinate_time_series,
@@ -20,7 +20,7 @@ from systems.uniform_proper_acceleration import (
     spacetime_renderer_hints,
     worldline_payload,
 )
-from systems.uniform_proper_acceleration import build_system
+from labs.systems.uniform_proper_acceleration import build_system
 
 
 def generate_uniform_proper_acceleration(

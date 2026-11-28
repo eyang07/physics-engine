@@ -9,7 +9,7 @@ from engine.numerics import integrate_fixed_step
 from engine.verification import VerificationProblem
 from labs.verification import worldline_conservation_verification_problem
 from scripts.generation import invariant_residual_records, write_trajectory_outputs
-from systems.relativistic_free_particle import (
+from labs.systems.relativistic_free_particle import (
     coordinate_time_series,
     initial_state_from_velocity,
     interval_rate_expression,
@@ -17,7 +17,7 @@ from systems.relativistic_free_particle import (
     spacetime_renderer_hints,
     worldline_payload,
 )
-from systems.relativistic_free_particle import build_system
+from labs.systems.relativistic_free_particle import build_system
 
 
 def generate_relativistic_free_particle(

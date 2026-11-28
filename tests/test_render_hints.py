@@ -28,24 +28,24 @@ from scripts.generate_symmetric_top import symmetric_top_renderer_hints
 from scripts.generate_uniform_gravity import uniform_gravity_renderer_hints
 from scripts.generate_variable_speed_wavefront import wavefront_renderer_hints
 from scripts.generate_wormhole import _renderer_hints as wormhole_renderer_hints
-from systems.crossed_eb_drift import (
+from labs.systems.crossed_eb_drift import (
     spacetime_renderer_hints as crossed_eb_drift_hints,
 )
-from systems.relativistic_charged_particle import (
+from labs.systems.relativistic_charged_particle import (
     spacetime_renderer_hints as relativistic_charged_particle_hints,
 )
-from systems.relativistic_cyclotron import (
+from labs.systems.relativistic_cyclotron import (
     spacetime_renderer_hints as relativistic_cyclotron_hints,
 )
-from systems.relativistic_free_particle import (
+from labs.systems.relativistic_free_particle import (
     spacetime_renderer_hints as relativistic_free_particle_hints,
 )
 from systems.relativistic_particle_in_potential import (
     spacetime_renderer_hints as relativistic_particle_in_potential_hints,
 )
-from systems.surface_geodesic import sphere_surface
-from systems.twin_paradox import twin_renderer_hints
-from systems.uniform_proper_acceleration import (
+from labs.systems.surface_geodesic import sphere_surface
+from labs.systems.twin_paradox import twin_renderer_hints
+from labs.systems.uniform_proper_acceleration import (
     spacetime_renderer_hints as uniform_proper_acceleration_hints,
 )
 

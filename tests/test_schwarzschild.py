@@ -13,7 +13,7 @@ from scripts.generate_schwarzschild import (
     generate_schwarzschild_trajectory,
     write_schwarzschild_trajectory,
 )
-from systems.schwarzschild import (
+from labs.systems.schwarzschild import (
     assert_outside_horizon,
     build_system,
     domain_assumptions,

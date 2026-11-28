@@ -26,8 +26,8 @@ from typing import Any, Sequence
 import numpy as np
 
 from engine.numerics import integrate_fixed_step
-from systems import kerr
-from systems.schwarzschild import (
+from labs.systems import kerr
+from labs.systems.schwarzschild import (
     assert_outside_horizon,
     build_system,
     embedding_xy,

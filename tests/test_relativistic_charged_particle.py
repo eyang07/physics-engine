@@ -13,7 +13,7 @@ from scripts.generate_relativistic_charged_particle import (
     write_relativistic_charged_particle_trajectory,
 )
 from systems.charged_particle import build_uniform_magnetic_field_system
-from systems.relativistic_charged_particle import (
+from labs.systems.relativistic_charged_particle import (
     build_system,
     electric_magnetic_invariant_expression,
     faraday_scalar_expression,

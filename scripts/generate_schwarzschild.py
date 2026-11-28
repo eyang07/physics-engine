@@ -15,7 +15,7 @@ from engine.export import Trajectory
 from engine.export.render_hints import renderer_hints
 from engine.numerics import integrate_fixed_step
 from scripts.generation import invariant_residual_records, write_trajectory_outputs
-from systems.schwarzschild import (
+from labs.systems.schwarzschild import (
     SchwarzschildGeodesicKind,
     assert_outside_horizon,
     build_system,

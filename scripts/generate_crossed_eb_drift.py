@@ -9,7 +9,7 @@ import sympy as sp
 from engine.export import Trajectory
 from engine.numerics import integrate_fixed_step
 from scripts.generation import invariant_residual_records, write_trajectory_outputs
-from systems.crossed_eb_drift import (
+from labs.systems.crossed_eb_drift import (
     analytic_drift_velocity,
     coordinate_time_series,
     em_invariant_series,
@@ -21,7 +21,7 @@ from systems.crossed_eb_drift import (
     spacetime_renderer_hints,
     worldline_payload,
 )
-from systems.crossed_eb_drift import build_system
+from labs.systems.crossed_eb_drift import build_system
 
 
 def generate_crossed_eb_drift(

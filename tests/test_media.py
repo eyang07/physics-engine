@@ -11,7 +11,7 @@ from labs.dynamics import (
     gaussian_lens_speed,
     integrate_ray_bundle,
 )
-from systems.variable_speed_wavefront import build_system, wave_speed
+from labs.systems.variable_speed_wavefront import build_system, wave_speed
 
 
 def test_scalar_speed_medium_symbol_and_system() -> None:

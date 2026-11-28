@@ -12,7 +12,7 @@ from scripts.generate_relativistic_cyclotron import (
     generate_relativistic_cyclotron,
     write_relativistic_cyclotron_trajectory,
 )
-from systems.relativistic_cyclotron import (
+from labs.systems.relativistic_cyclotron import (
     build_system,
     electric_magnetic_invariant_expression,
     faraday_scalar_expression,

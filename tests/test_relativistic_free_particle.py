@@ -11,7 +11,7 @@ from scripts.generate_relativistic_free_particle import (
     generate_relativistic_free_particle,
     write_relativistic_free_particle_trajectory,
 )
-from systems.relativistic_free_particle import (
+from labs.systems.relativistic_free_particle import (
     build_system,
     initial_state_from_velocity,
     interval_rate_expression,

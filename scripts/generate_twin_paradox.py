@@ -6,7 +6,7 @@ from typing import Sequence
 
 from engine.export import Trajectory
 from scripts.generation import write_trajectory_outputs
-from systems.twin_paradox import (
+from labs.systems.twin_paradox import (
     state_series,
     twin_renderer_hints,
     twin_worldline_samples,

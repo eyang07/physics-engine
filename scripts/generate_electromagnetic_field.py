@@ -9,7 +9,7 @@ import numpy as np
 from engine.export import Trajectory
 from labs.export import field_lines, scalar_field_grid, vector_field_grid
 from labs.fields import integrate_field_lines, seeds_on_segment
-from systems.electromagnetic_field import build_system
+from labs.systems.electromagnetic_field import build_system
 
 
 DEFAULT_PARAMETERS = {
