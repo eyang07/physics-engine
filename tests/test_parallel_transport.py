@@ -4,7 +4,7 @@ import numpy as np
 import sympy as sp
 
 from labs.dynamics import MetricGeometry, two_sphere_metric
-from scripts.generate_surface_geodesic import generate_surface_geodesic_trajectory
+from labs.scripts.generate_surface_geodesic import generate_surface_geodesic_trajectory
 
 
 def test_parallel_transport_on_flat_space_is_trivial() -> None:

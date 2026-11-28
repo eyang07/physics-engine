@@ -14,7 +14,7 @@ from engine.verification import (
 from labs.verification import (
     em_invariant_obligations,
 )
-from scripts.generate_relativistic_charged_particle import (
+from labs.scripts.generate_relativistic_charged_particle import (
     generate_relativistic_charged_particle,
     generate_relativistic_charged_particle_verification,
     write_relativistic_charged_particle_verification,

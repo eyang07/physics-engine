@@ -9,7 +9,7 @@ import sympy as sp
 from engine.export.manifest import build_manifest, write_manifest
 from scripts.registry import LENSES, SPECS
 from labs.scripts.example_specs import RELATIVISTIC_CHARGED_PARTICLE
-from scripts.generate_relativistic_charged_particle import (
+from labs.scripts.generate_relativistic_charged_particle import (
     generate_relativistic_charged_particle,
     write_relativistic_charged_particle_trajectory,
 )

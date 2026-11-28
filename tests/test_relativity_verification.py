@@ -17,7 +17,7 @@ from labs.verification import (
     mass_shell_conservation_obligation,
     worldline_conservation_verification_problem,
 )
-from scripts.generate_relativistic_free_particle import (
+from labs.scripts.generate_relativistic_free_particle import (
     generate_relativistic_free_particle_verification,
     write_relativistic_free_particle_verification,
 )

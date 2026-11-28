@@ -5,7 +5,7 @@ import json
 import numpy as np
 import pytest
 
-from scripts.generate_blackhole_demo import (
+from labs.scripts.generate_blackhole_demo import (
     COMPANIONS,
     ISCO_RADIUS,
     SCHWARZSCHILD_RADIUS,

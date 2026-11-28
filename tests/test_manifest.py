@@ -35,7 +35,7 @@ from scripts.generate_double_pendulum import write_double_pendulum_variant_traje
 from scripts.generate_ideal_spring import write_ideal_spring_variant_trajectories
 from scripts.generate_lorenz_attractor import write_lorenz_variant_trajectories
 from scripts.generate_n_body_gravity import write_n_body_variant_trajectories
-from scripts.generate_wormhole import write_wormhole_variant_trajectories
+from labs.scripts.generate_wormhole import write_wormhole_variant_trajectories
 
 
 def _write_ideal_spring_variants(

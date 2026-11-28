@@ -8,7 +8,7 @@ import numpy as np
 from engine.export.manifest import build_manifest
 from scripts.registry import LENSES, SPECS
 from labs.scripts.example_specs import TWIN_PARADOX
-from scripts.generate_twin_paradox import (
+from labs.scripts.generate_twin_paradox import (
     generate_twin_paradox,
     write_twin_paradox_trajectory,
 )

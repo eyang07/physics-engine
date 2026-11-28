@@ -9,7 +9,7 @@ import sympy as sp
 from engine.export.manifest import build_manifest, write_manifest
 from scripts.registry import LENSES, SPECS
 from labs.scripts.example_specs import RELATIVISTIC_CYCLOTRON
-from scripts.generate_relativistic_cyclotron import (
+from labs.scripts.generate_relativistic_cyclotron import (
     generate_relativistic_cyclotron,
     write_relativistic_cyclotron_trajectory,
 )

@@ -13,7 +13,7 @@ from labs.analysis import (
     weighted_decay_supremum,
 )
 from labs.export import FOURIER_LESSON_SCHEMA_VERSION
-from scripts.generate_fourier_lab import generate_fourier_lab
+from labs.scripts.generate_fourier_lab import generate_fourier_lab
 
 
 def test_trigonometric_signal_has_expected_complex_coefficients() -> None:

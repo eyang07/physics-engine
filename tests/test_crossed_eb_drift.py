@@ -8,7 +8,7 @@ import numpy as np
 from engine.export.manifest import build_manifest, write_manifest
 from labs.scripts.example_specs import CROSSED_EB_DRIFT
 from scripts.registry import LENSES, SPECS
-from scripts.generate_crossed_eb_drift import (
+from labs.scripts.generate_crossed_eb_drift import (
     generate_crossed_eb_drift,
     write_crossed_eb_drift_trajectory,
 )

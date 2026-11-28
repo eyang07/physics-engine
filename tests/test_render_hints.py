@@ -20,14 +20,14 @@ from scripts.generate_henon_heiles import henon_renderer_hints
 from scripts.generate_kepler_problem import kepler_renderer_hints
 from scripts.generate_lorenz_attractor import lorenz_renderer_hints
 from scripts.generate_n_body_gravity import n_body_renderer_hints
-from scripts.generate_scalar_field_density import scalar_field_density_renderer_hints
-from scripts.generate_schwarzschild import schwarzschild_renderer_hints
+from labs.scripts.generate_scalar_field_density import scalar_field_density_renderer_hints
+from labs.scripts.generate_schwarzschild import schwarzschild_renderer_hints
 from scripts.generate_sphere_geodesic import sphere_renderer_hints
-from scripts.generate_surface_geodesic import _renderer_hints as surface_renderer_hints
+from labs.scripts.generate_surface_geodesic import _renderer_hints as surface_renderer_hints
 from scripts.generate_symmetric_top import symmetric_top_renderer_hints
 from scripts.generate_uniform_gravity import uniform_gravity_renderer_hints
-from scripts.generate_variable_speed_wavefront import wavefront_renderer_hints
-from scripts.generate_wormhole import _renderer_hints as wormhole_renderer_hints
+from labs.scripts.generate_variable_speed_wavefront import wavefront_renderer_hints
+from labs.scripts.generate_wormhole import _renderer_hints as wormhole_renderer_hints
 from labs.systems.crossed_eb_drift import (
     spacetime_renderer_hints as crossed_eb_drift_hints,
 )

@@ -14,7 +14,7 @@ from labs.dynamics import (
     ray_travel_times,
     wavefront_envelope_records,
 )
-from scripts.generate_variable_speed_wavefront import generate_variable_speed_wavefront
+from labs.scripts.generate_variable_speed_wavefront import generate_variable_speed_wavefront
 from labs.systems.variable_speed_wavefront import build_system, wave_speed
 
 

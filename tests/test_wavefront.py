@@ -13,7 +13,7 @@ from labs.dynamics import (
     ray_spreading_factors,
     ray_travel_times,
 )
-from scripts.generate_variable_speed_wavefront import generate_variable_speed_wavefront
+from labs.scripts.generate_variable_speed_wavefront import generate_variable_speed_wavefront
 from labs.systems.variable_speed_wavefront import build_system, wave_speed
 
 
